@@ -101,6 +101,11 @@ fun JournalScreen(vm: JournalViewModel) {
 
         item(span = { full }) { EventCard(ui) }
 
+        item(span = { full }) {
+            val pass by vm.pass.collectAsStateWithLifecycle()
+            MoonPassCard(pass, onClaim = vm::claimTier)
+        }
+
         // — Le lit —
         item(span = { full }) {
             SomniaCard {
@@ -428,6 +433,58 @@ private fun CreatureDialog(
 }
 
 private val dayFormat = DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH)
+
+@Composable
+private fun MoonPassCard(p: JournalViewModel.PassUi, onClaim: (com.somnia.domain.game.PassTier) -> Unit) {
+    val tiers = com.somnia.domain.game.MoonPass.tiers
+    val max = tiers.last().required
+    var open by remember { mutableStateOf(false) }
+    val claimable = tiers.count { p.moons >= it.required && it.index !in p.claimed }
+    SomniaCard(accent = SomniaColors.Lavender) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                SectionLabel("Pass lunaire · ${p.name}")
+                Text("🌙 ${p.moons.coerceAtMost(max)} / $max lunes", style = MaterialTheme.typography.titleLarge, color = SomniaColors.Moon)
+            }
+            Text("${p.daysLeft} j restants", style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted)
+        }
+        // Barre de progression avec les paliers
+        Box(Modifier.fillMaxWidth().height(14.dp).background(Color(0x22FFFFFF), RoundedCornerShape(7.dp))) {
+            Box(Modifier.fillMaxWidth((p.moons.toFloat() / max).coerceIn(0f, 1f)).height(14.dp)
+                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(SomniaColors.Deep, SomniaColors.Lavender, SomniaColors.Gold)),
+                    RoundedCornerShape(7.dp)))
+        }
+        Text("Nuit enregistrée +2 · couché à l'heure +1 · score ≥ 75 +1 · chaque quête +1 · coffre +2. Nouvelle saison chaque mois.",
+            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+        if (claimable > 0) Text("🎁 $claimable récompense${if (claimable > 1) "s" else ""} à récupérer !",
+            style = MaterialTheme.typography.titleSmall, color = SomniaColors.Gold)
+        TextButton(onClick = { open = !open }) { Text(if (open) "Masquer les paliers ▲" else "Voir les paliers ▼") }
+        if (open) tiers.forEach { t ->
+            val reached = p.moons >= t.required
+            val claimed = t.index in p.claimed
+            Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(34.dp).background(
+                        if (claimed) SomniaColors.Teal.copy(alpha = 0.3f) else if (reached) SomniaColors.Gold.copy(alpha = 0.3f) else Color(0x14FFFFFF),
+                        androidx.compose.foundation.shape.CircleShape,
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) { Text("${t.index}", style = MaterialTheme.typography.titleSmall, color = if (reached) SomniaColors.Moon else SomniaColors.Muted) }
+                Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                    Text(t.label + if (t.index == 10) " · grand coffre" else "", style = MaterialTheme.typography.titleSmall,
+                        color = if (reached) SomniaColors.Moon else SomniaColors.Muted)
+                    Text("${t.required} lunes", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                }
+                when {
+                    claimed -> Text("✓", style = MaterialTheme.typography.titleLarge, color = SomniaColors.Teal)
+                    reached -> com.somnia.ui.game.GameButton("Prendre", onClick = { onClaim(t) }, color = SomniaColors.Gold, height = 38.dp,
+                        modifier = Modifier.width(100.dp))
+                    else -> Text("🔒", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun EventCard(ui: JournalUi) {

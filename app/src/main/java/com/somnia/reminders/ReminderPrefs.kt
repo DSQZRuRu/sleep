@@ -94,6 +94,29 @@ class ReminderPrefs(context: Context) {
         _quests.value = q
     }
 
+    // ---------- Roue des rêves ----------
+    private val _wheelDay = MutableStateFlow(sp.getLong("wheel_day", -1))
+    val wheelDay: StateFlow<Long> = _wheelDay.asStateFlow()
+    fun setWheelDay(day: Long) { sp.edit().putLong("wheel_day", day).apply(); _wheelDay.value = day }
+
+    // ---------- Pass lunaire (saison = mois civil « aaaamm ») ----------
+    data class PassState(val month: Int = 0, val questMoons: Int = 0, val claimed: Set<Int> = emptySet())
+
+    private val _pass = MutableStateFlow(
+        PassState(sp.getInt("pass_month", 0), sp.getInt("pass_moons", 0),
+            sp.getStringSet("pass_claimed", emptySet())!!.mapNotNull { it.toIntOrNull() }.toSet())
+    )
+    val pass: StateFlow<PassState> = _pass.asStateFlow()
+
+    /** Applique [transform] à l'état du mois [month] (remis à zéro si la saison a changé). */
+    fun updatePass(month: Int, transform: (PassState) -> PassState) {
+        val cur = _pass.value.let { if (it.month == month) it else PassState(month) }
+        val q = transform(cur)
+        sp.edit().putInt("pass_month", q.month).putInt("pass_moons", q.questMoons)
+            .putStringSet("pass_claimed", q.claimed.map { it.toString() }.toSet()).apply()
+        _pass.value = q
+    }
+
     // ---------- Coach : programme de 7 jours en cours ----------
     data class CoachState(
         val programId: String? = null,

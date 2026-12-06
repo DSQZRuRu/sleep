@@ -391,3 +391,26 @@ class SleepStatsTest {
         org.junit.Assert.assertTrue(r.weekday.all { it == 450 })
     }
 }
+
+class MoonPassTest {
+    @org.junit.Test fun wheelPickCoversRange() {
+        val w = com.somnia.domain.game.DreamWheel
+        org.junit.Assert.assertEquals(0, w.pick(0.0))
+        org.junit.Assert.assertEquals(w.prizes.lastIndex, w.pick(0.9999))
+        val counts = IntArray(w.prizes.size)
+        for (i in 0 until 1000) counts[w.pick(i / 1000.0)]++
+        org.junit.Assert.assertEquals(220, counts[0])
+        org.junit.Assert.assertTrue(counts.all { it > 0 })
+    }
+
+    @org.junit.Test fun passMoonsAndTiers() {
+        val p = com.somnia.domain.game.MoonPass
+        org.junit.Assert.assertEquals(4, p.nightMoons(com.somnia.domain.game.PassNight(true, 80, false)))
+        org.junit.Assert.assertEquals(2, p.nightMoons(com.somnia.domain.game.PassNight(false, 50, false)))
+        val m = p.moons(List(5) { com.somnia.domain.game.PassNight(true, 80, false) }, 3)
+        org.junit.Assert.assertEquals(23, m)
+        org.junit.Assert.assertEquals(2, p.reached(m).size)
+        org.junit.Assert.assertEquals(10, p.tiers.size)
+        org.junit.Assert.assertTrue(p.tiers.all { it.stardust + it.xp > 0 })
+    }
+}

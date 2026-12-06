@@ -162,6 +162,12 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
                 }
             }
         }
+        if (ui.sessions.isNotEmpty()) item {
+            SomniaCard {
+                SectionLabel("Calendrier du sommeil")
+                SleepCalendar(ui.sessions, onOpen)
+            }
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 com.somnia.ui.game.GameButton(

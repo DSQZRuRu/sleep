@@ -175,6 +175,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         val q = todayQuestState()
         if (kind.name in q.claimed) return
         c.reminderPrefs.updateQuests { q.copy(claimed = q.claimed + kind.name) }
+        addPassMoons(com.somnia.domain.game.MoonPass.QUEST_MOONS)
         viewModelScope.launch { c.gameRepository.addStardust(kind.reward) }
     }
 
@@ -182,10 +183,36 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         val q = todayQuestState()
         if (q.chest) return
         c.reminderPrefs.updateQuests { q.copy(chest = true) }
+        addPassMoons(com.somnia.domain.game.MoonPass.CHEST_MOONS)
         viewModelScope.launch {
             c.gameRepository.addStardust(com.somnia.domain.game.DailyQuests.CHEST_STARDUST)
             c.gameRepository.addXp(com.somnia.domain.game.DailyQuests.CHEST_XP)
         }
+    }
+
+    private fun addPassMoons(n: Int) {
+        val month = LocalDate.now().let { it.year * 100 + it.monthValue }
+        c.reminderPrefs.updatePass(month) { it.copy(questMoons = it.questMoons + n) }
+    }
+
+    // ---------- Roue des rêves ----------
+    /** Disponible si la nuit dernière est enregistrée et que la roue n'a pas encore tourné aujourd'hui. */
+    val wheelAvailable: StateFlow<Boolean> = combine(c.sleepRepository.history, c.reminderPrefs.wheelDay) { history, day ->
+        val today = Clock.today()
+        day != today && history.any { Clock.nightDay(it.startTime) == today - 1 }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Tire le lot, l'accorde et renvoie l'index du segment (pour l'animation). */
+    fun spinWheel(): Int? {
+        if (!wheelAvailable.value) return null
+        val i = com.somnia.domain.game.DreamWheel.pick(kotlin.random.Random.nextDouble())
+        val prize = com.somnia.domain.game.DreamWheel.prizes[i]
+        c.reminderPrefs.setWheelDay(Clock.today())
+        viewModelScope.launch {
+            if (prize.stardust > 0) c.gameRepository.addStardust(prize.stardust)
+            if (prize.xp > 0) c.gameRepository.addXp(prize.xp)
+        }
+        return i
     }
 
     fun brumiTouched() {

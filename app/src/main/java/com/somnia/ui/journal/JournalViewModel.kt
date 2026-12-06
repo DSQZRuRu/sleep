@@ -71,6 +71,44 @@ class JournalViewModel(private val c: AppContainer) : ViewModel() {
     val outfit: StateFlow<String?> = c.gameRepository.room.map { it.layout[com.somnia.domain.game.DecorSlot.BRUMI]?.id }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    data class PassUi(
+        val month: Int = 0,
+        val name: String = "",
+        val moons: Int = 0,
+        val claimed: Set<Int> = emptySet(),
+        val daysLeft: Int = 0,
+    )
+
+    val pass: StateFlow<PassUi> = combine(c.sleepRepository.history, c.reminderPrefs.pass) { history, p ->
+        val now = LocalDate.now()
+        val month = now.year * 100 + now.monthValue
+        val first = now.withDayOfMonth(1).toEpochDay()
+        val nights = history.filter { Clock.nightDay(it.startTime) >= first }
+            .groupBy { Clock.nightDay(it.startTime) }.values.map { n ->
+                val s = n.maxBy { it.score }
+                com.somnia.domain.game.PassNight(
+                    onTime = com.somnia.domain.sleep.TimeMath.diff(Clock.minuteOfDay(n.minOf { it.startTime }), s.targetBedMin) <= 15,
+                    score = s.score, exceptional = s.exceptional,
+                )
+            }
+        val state = if (p.month == month) p else com.somnia.reminders.ReminderPrefs.PassState(month)
+        PassUi(
+            month, com.somnia.domain.game.MoonPass.seasonName(now.monthValue),
+            com.somnia.domain.game.MoonPass.moons(nights, state.questMoons), state.claimed,
+            now.lengthOfMonth() - now.dayOfMonth + 1,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PassUi())
+
+    fun claimTier(tier: com.somnia.domain.game.PassTier) {
+        val p = pass.value
+        if (p.moons < tier.required || tier.index in p.claimed) return
+        c.reminderPrefs.updatePass(p.month) { it.copy(claimed = it.claimed + tier.index) }
+        viewModelScope.launch {
+            if (tier.stardust > 0) c.gameRepository.addStardust(tier.stardust)
+            if (tier.xp > 0) c.gameRepository.addXp(tier.xp)
+        }
+    }
+
     val ui: StateFlow<JournalUi> = combine(base, c.gameRepository.owned, c.gamePrefs.eventOverride) { b, owned, override ->
         val byId = owned.associateBy { it.creature.id }
         val weekNights = b.history.map { it.toSummary() }.filter { WeekKey.of(it.nightDay) == week }

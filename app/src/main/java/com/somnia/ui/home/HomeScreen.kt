@@ -118,6 +118,10 @@ fun HomeScreen(
             )
         }
 
+        // Roue des rêves (après une nuit enregistrée)
+        val wheel by vm.wheelAvailable.collectAsStateWithLifecycle()
+        com.somnia.ui.game.DreamWheelCard(wheel, onSpin = vm::spinWheel)
+
         // Quêtes du jour
         val quests by vm.quests.collectAsStateWithLifecycle()
         QuestsCard(quests, onClaim = vm::claimQuest, onChest = vm::openChest)

@@ -2,6 +2,8 @@ package com.somnia.ui.history
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -272,6 +276,72 @@ private fun Legend(items: List<Pair<Color, String>>, dashed: String?, extra: Lis
         (extra + listOfNotNull(dashed?.let { SomniaColors.Moon to it })).forEach { (c, l) ->
             Box(Modifier.size(width = 12.dp, height = 2.dp).background(c))
             Text(l, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
+        }
+    }
+}
+
+/** Calendrier du mois : chaque soir coloré selon le score de la nuit. */
+@Composable
+fun SleepCalendar(sessions: List<com.somnia.data.db.SleepSessionEntity>, onOpen: (Long) -> Unit) {
+    var monthOffset by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val month = java.time.YearMonth.now().minusMonths(monthOffset.toLong())
+    val byDay = androidx.compose.runtime.remember(sessions) {
+        sessions.groupBy { com.somnia.data.repository.Clock.nightDay(it.startTime) }.mapValues { (_, n) -> n.maxBy { it.score } }
+    }
+    val today = com.somnia.data.repository.Clock.today()
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.material3.TextButton(onClick = { monthOffset++ }) { Text("◀") }
+            Text(month.month.getDisplayName(JTextStyle.FULL_STANDALONE, Locale.FRENCH).replaceFirstChar { it.uppercase() } + " ${month.year}",
+                Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            androidx.compose.material3.TextButton(onClick = { if (monthOffset > 0) monthOffset-- }, enabled = monthOffset > 0) { Text("▶") }
+        }
+        Row(Modifier.fillMaxWidth()) {
+            listOf("L", "M", "M", "J", "V", "S", "D").forEach {
+                Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted, textAlign = TextAlign.Center)
+            }
+        }
+        val lead = month.atDay(1).dayOfWeek.value - 1
+        val cells = List(lead) { null } + (1..month.lengthOfMonth()).map { month.atDay(it) }
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                (0 until 7).forEach { i ->
+                    val date = week.getOrNull(i)
+                    Box(Modifier.weight(1f).height(38.dp), contentAlignment = Alignment.Center) {
+                        if (date != null) {
+                            val s = byDay[date.toEpochDay()]
+                            val bg = when {
+                                s == null -> Color(0x10FFFFFF)
+                                s.exceptional -> SomniaColors.Gold.copy(alpha = 0.55f)
+                                s.score >= 80 -> SomniaColors.Teal.copy(alpha = 0.85f)
+                                s.score >= 65 -> SomniaColors.Teal.copy(alpha = 0.45f)
+                                s.score >= 50 -> SomniaColors.Light.copy(alpha = 0.40f)
+                                else -> SomniaColors.Awake.copy(alpha = 0.55f)
+                            }
+                            val isToday = date.toEpochDay() == today
+                            Box(
+                                Modifier.fillMaxWidth().height(38.dp)
+                                    .background(bg, RoundedCornerShape(10.dp))
+                                    .then(if (isToday) Modifier.border(1.5.dp, SomniaColors.Lavender, RoundedCornerShape(10.dp)) else Modifier)
+                                    .then(if (s != null) Modifier.clickable { onOpen(s.id) } else Modifier),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text("${date.dayOfMonth}", style = MaterialTheme.typography.labelMedium,
+                                    color = if (s != null) SomniaColors.Moon else SomniaColors.Muted)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically) {
+            listOf(SomniaColors.Teal.copy(alpha = 0.85f) to "≥ 80", SomniaColors.Teal.copy(alpha = 0.45f) to "65–79",
+                SomniaColors.Light.copy(alpha = 0.4f) to "50–64", SomniaColors.Awake.copy(alpha = 0.55f) to "< 50",
+                SomniaColors.Gold.copy(alpha = 0.55f) to "except.").forEach { (c, l) ->
+                Box(Modifier.size(10.dp).background(c, RoundedCornerShape(3.dp)))
+                Text(l, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
+            }
         }
     }
 }
