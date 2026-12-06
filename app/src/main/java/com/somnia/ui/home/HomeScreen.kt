@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -336,7 +337,8 @@ private fun QuestsCard(
                 }
                 when {
                     r.claimed -> Text("✓", style = MaterialTheme.typography.titleLarge, color = SomniaColors.Teal)
-                    r.done -> GameButton("+${r.kind.reward} ✦", onClick = { onClaim(r.kind) }, color = SomniaColors.Gold, height = 40.dp)
+                    r.done -> GameButton("+${r.kind.reward} ✦", onClick = { onClaim(r.kind) }, color = SomniaColors.Gold, height = 40.dp,
+                        modifier = Modifier.padding(start = 8.dp).width(92.dp))
                     else -> Text("${r.kind.reward} ✦", style = MaterialTheme.typography.labelLarge, color = SomniaColors.Muted)
                 }
             }
