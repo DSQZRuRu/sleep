@@ -80,7 +80,8 @@ fun HomeScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        GameHud(ui.level, ui.game.streak, ui.game.stardust, ui.stage, ui.mood, trackingStreak = ui.trackingStreak, onSettings = onSettings)
+        GameHud(ui.level, ui.game.streak, ui.game.stardust, ui.stage, ui.mood, trackingStreak = ui.trackingStreak, onSettings = onSettings,
+            outfit = room?.layout?.get(com.somnia.domain.game.DecorSlot.BRUMI)?.id)
 
         event?.let { e ->
             val accent = Color(e.accent)
@@ -104,6 +105,7 @@ fun HomeScreen(
             bedMin = ui.idealBed,
             debtMin = ui.debt?.debtMin ?: 0,
             onClick = onOpenRoom,
+            onBrumiTouched = vm::brumiTouched,
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("${greeting()} · ${ui.stage.label}", style = MaterialTheme.typography.titleMedium)
@@ -114,6 +116,10 @@ fun HomeScreen(
                 style = MaterialTheme.typography.bodySmall, color = SomniaColors.Lavender,
             )
         }
+
+        // Quêtes du jour
+        val quests by vm.quests.collectAsStateWithLifecycle()
+        QuestsCard(quests, onClaim = vm::claimQuest, onChest = vm::openChest)
 
         // Soirée exceptionnelle (2 par semaine)
         val excDays by vm.exceptionalDays.collectAsStateWithLifecycle()
@@ -306,4 +312,41 @@ private fun greeting(): String = when (LocalTime.now().hour) {
     in 5..11 -> "Bonjour"
     in 12..17 -> "Bon après-midi"
     else -> "Bonsoir"
+}
+
+@Composable
+private fun QuestsCard(
+    q: HomeViewModel.QuestsUi,
+    onClaim: (com.somnia.domain.game.QuestKind) -> Unit,
+    onChest: () -> Unit,
+) {
+    if (q.rows.isEmpty()) return
+    SomniaCard(accent = SomniaColors.Lavender) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionLabel("Quêtes du jour", Modifier.weight(1f))
+            Text("${q.rows.count { it.claimed }}/${q.rows.size}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Gold)
+        }
+        q.rows.forEach { r ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(r.kind.emoji, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(end = 10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(r.kind.title, style = MaterialTheme.typography.titleSmall,
+                        color = if (r.claimed) SomniaColors.Muted else MaterialTheme.colorScheme.onSurface)
+                    Text(r.kind.hint, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                }
+                when {
+                    r.claimed -> Text("✓", style = MaterialTheme.typography.titleLarge, color = SomniaColors.Teal)
+                    r.done -> GameButton("+${r.kind.reward} ✦", onClick = { onClaim(r.kind) }, color = SomniaColors.Gold, height = 40.dp)
+                    else -> Text("${r.kind.reward} ✦", style = MaterialTheme.typography.labelLarge, color = SomniaColors.Muted)
+                }
+            }
+        }
+        if (q.allClaimed) {
+            if (q.chestClaimed) Text("🎁 Coffre ouvert · à demain pour de nouvelles quêtes !", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold)
+            else GameButton("Ouvrir le coffre : +${com.somnia.domain.game.DailyQuests.CHEST_STARDUST} ✦ · +${com.somnia.domain.game.DailyQuests.CHEST_XP} XP",
+                onClick = onChest, leading = "🎁", color = SomniaColors.Gold, height = 46.dp, modifier = Modifier.fillMaxWidth())
+        } else {
+            Text("Validez les 3 quêtes pour ouvrir le coffre du jour 🎁", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+        }
+    }
 }

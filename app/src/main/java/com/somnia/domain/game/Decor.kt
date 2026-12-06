@@ -3,6 +3,8 @@ package com.somnia.domain.game
 /** Emplacements de la chambre, dans l'ordre d'affichage (du fond vers l'avant). */
 enum class DecorSlot(val label: String) {
     WALL("Mur"), CURTAINS("Rideaux"), RUG("Tapis"), LAMP("Veilleuse"), PLANT("Plante"), QUILT("Couette"), MOBILE("Mobile"),
+    /** Tenue de Brumi (cosmétique). */
+    BRUMI("Tenue de Brumi"),
 }
 
 /**
@@ -52,6 +54,13 @@ object DecorCatalog {
         DecorItem("wall_none", "Mur nu", DecorSlot.WALL, 0, "Le papier peint étoilé d'origine."),
         DecorItem("wall_garland", "Guirlande lumineuse", DecorSlot.WALL, 140, "De petites lumières chaudes le long du mur.", BonusKind.STARDUST, 2),
         DecorItem("wall_constellations", "Constellations", DecorSlot.WALL, 240, "Vos propres constellations peintes au mur.", BonusKind.HEALTHY_DURATION, 2),
+        // Tenues de Brumi
+        DecorItem("acc_none", "Sans tenue", DecorSlot.BRUMI, 0, "Brumi tel qu'il est, tout de brume."),
+        DecorItem("acc_nightcap", "Bonnet de nuit", DecorSlot.BRUMI, 120, "Un grand bonnet rayé avec son pompon, pour les longues nuits."),
+        DecorItem("acc_beanie", "Bonnet de laine", DecorSlot.BRUMI, 120, "Tricoté main pour les nuits d'hiver."),
+        DecorItem("acc_flowers", "Couronne de fleurs", DecorSlot.BRUMI, 160, "Cueillie dans la Prairie des Premiers Rêves."),
+        DecorItem("acc_stars", "Serre-tête étoilé", DecorSlot.BRUMI, 180, "Deux petites étoiles qui scintillent au-dessus de sa tête."),
+        DecorItem("acc_moon_crown", "Couronne de lune", DecorSlot.BRUMI, 300, "Offerte par les gardiens du Phare de la Lune.", BonusKind.STARDUST, 2),
     )
 
     fun byId(id: String?) = all.firstOrNull { it.id == id }

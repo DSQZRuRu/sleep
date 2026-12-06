@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +45,6 @@ import com.somnia.ui.components.SectionLabel
 import com.somnia.ui.components.SomniaCard
 import com.somnia.ui.components.StageLegend
 import com.somnia.ui.components.StatItem
-import com.somnia.ui.components.WeeklyBars
 import com.somnia.ui.theme.SomniaColors
 import java.time.Instant
 import java.time.format.DateTimeFormatter
@@ -75,39 +75,103 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
                 vm.addManualNight(day, bed, wake)
             }
         }
+        val st = ui.stats
         item {
-            SomniaCard {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = vm::previousWeek) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Semaine précédente") }
-                    Text(if (ui.weekOffset == 0) "7 dernières nuits" else "Il y a ${ui.weekOffset} semaine${if (ui.weekOffset > 1) "s" else ""}",
-                        Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    IconButton(onClick = vm::nextWeek, enabled = ui.weekOffset > 0) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Semaine suivante") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                listOf(7 to "7 jours", 30 to "30 jours", 90 to "3 mois").forEach { (d, l) ->
+                    FilterChip(selected = ui.period == d, onClick = { vm.setPeriod(d) }, label = { Text(l) })
                 }
-                WeeklyBars(ui.week)
-                Text("Zone verte : 7 à 9 h recommandées. Bleu foncé : sommeil profond estimé.",
+            }
+            st?.let {
+                Text("${it.nightsCount} nuit${if (it.nightsCount > 1) "s" else ""} suivie${if (it.nightsCount > 1) "s" else ""} sur ${it.days} · tendances comparées aux ${it.days} jours d'avant",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    StatItem("Moyenne", if (ui.avgSleep > 0) TimeMath.formatDuration(ui.avgSleep) else "—")
-                    StatItem("Score moyen", if (ui.avgScore > 0) "${ui.avgScore}" else "—", color = SomniaColors.Lavender)
-                    StatItem("Régularité", ui.regularity?.let { "${it.score}" } ?: "—", color = SomniaColors.Teal)
+            }
+        }
+        if (st != null) {
+            item {
+                val dur: (Int) -> String = { TimeMath.formatDuration(it) }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiTile("Sommeil moyen", st.avgSleep, dur, Modifier.weight(1f), deltaFormat = { "$it min" })
+                        KpiTile("Score moyen", st.avgScore, { "$it" }, Modifier.weight(1f), color = SomniaColors.Lavender)
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiTile("Régularité", st.regularity, { "$it/100" }, Modifier.weight(1f), color = SomniaColors.Teal)
+                        KpiTile("Endormissement", st.latency, { "$it min" }, Modifier.weight(1f), higherIsBetter = false, deltaFormat = { "$it min" })
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiTile("Sommeil profond", st.deepPct, { "$it %" }, Modifier.weight(1f), color = SomniaColors.Light, deltaFormat = { "$it pts" })
+                        KpiTile("Nuits 7–9 h", com.somnia.domain.sleep.Kpi(st.inRangePct, null), { "$it %" }, Modifier.weight(1f), color = SomniaColors.Teal)
+                    }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    com.somnia.ui.game.GameButton(
-                        "Bilan", onClick = { onOpenRecap(ui.weekOffset) }, leading = "✦",
-                        height = 46.dp, color = SomniaColors.Teal, modifier = Modifier.weight(1f),
-                    )
-                    com.somnia.ui.game.GameButton(
-                        "Rêves", onClick = onOpenDreams, leading = "☾",
-                        height = 46.dp, color = SomniaColors.Lavender, modifier = Modifier.weight(1f),
-                    )
+            }
+            val weekly = st.days > 31
+            item {
+                SomniaCard {
+                    SectionLabel(if (weekly) "Durée · moyenne par semaine" else "Durée de sommeil")
+                    DurationChart(st.points, st.avgSleep.value, weekly)
                 }
-                ui.regularity?.let { r ->
+            }
+            item {
+                SomniaCard {
+                    SectionLabel("Horaires · du coucher au lever")
+                    ScheduleChart(st.points, ui.idealBed, ui.targetWake, weekly)
                     Text(
-                        "Coucher moyen ${r.meanBed?.let(TimeMath::format) ?: "—"} (±${r.bedtimeSd} min) · " +
-                            "lever moyen ${r.meanWake?.let(TimeMath::format) ?: "—"} (±${r.wakeSd} min)",
+                        "Coucher moyen ${st.meanBed?.let(TimeMath::format) ?: "—"} · lever moyen ${st.meanWake?.let(TimeMath::format) ?: "—"}. " +
+                            "Des barres bien alignées = une horloge interne stable.",
                         style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
                     )
                 }
+            }
+            item {
+                SomniaCard {
+                    SectionLabel("Évolution du score")
+                    ScoreChart(st.points, weekly)
+                }
+            }
+            st.stagePct?.let { (light, deep, awake) ->
+                item {
+                    SomniaCard {
+                        SectionLabel("Répartition moyenne · nuits mesurées")
+                        StageSplit(light, deep, awake)
+                        Text("Repères adultes : environ 13 à 23 % de sommeil profond. L'estimation par mouvements reste approximative.",
+                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                    }
+                }
+            }
+            if (st.weekday.count { it != null } >= 2) item {
+                SomniaCard {
+                    SectionLabel("Par jour de la semaine")
+                    WeekdayChart(st.weekday)
+                    val wk = st.weekday.take(4).filterNotNull(); val we = st.weekday.drop(4).filterNotNull()
+                    if (wk.isNotEmpty() && we.isNotEmpty()) {
+                        val diff = we.average().toInt() - wk.average().toInt()
+                        Text(
+                            if (kotlin.math.abs(diff) < 30) "Vos nuits du week-end ressemblent à celles de la semaine : parfait."
+                            else if (diff > 0) "Vous dormez ${TimeMath.formatDuration(diff)} de plus le week-end : signe d'une petite dette en semaine."
+                            else "Vous dormez ${TimeMath.formatDuration(-diff)} de moins le week-end.",
+                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
+                        )
+                    }
+                }
+            }
+            if (ui.best != null) item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ui.best?.let { RecordCard("🏆 Meilleure nuit", it, SomniaColors.Gold, Modifier.weight(1f)) { onOpen(it.id) } }
+                    ui.worst?.let { RecordCard("🌧 Nuit difficile", it, SomniaColors.Awake, Modifier.weight(1f)) { onOpen(it.id) } }
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.somnia.ui.game.GameButton(
+                    "Bilan de la semaine", onClick = { onOpenRecap(0) }, leading = "✦",
+                    height = 46.dp, color = SomniaColors.Teal, modifier = Modifier.weight(1f),
+                )
+                com.somnia.ui.game.GameButton(
+                    "Rêves", onClick = onOpenDreams, leading = "☾",
+                    height = 46.dp, color = SomniaColors.Lavender, modifier = Modifier.weight(0.6f),
+                )
             }
         }
         ui.jetlag?.let { j ->
@@ -128,6 +192,7 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
         if (ui.sessions.isEmpty()) {
             item { Text("Aucune nuit enregistrée pour l'instant. Lancez votre première nuit ce soir !", color = SomniaColors.Muted) }
         }
+        if (ui.sessions.isNotEmpty()) item { SectionLabel("Toutes les nuits") }
         items(ui.sessions, key = { it.id }) { s ->
             SomniaCard(Modifier.clickable { onOpen(s.id) }) {
                 Text(nightTitle(s).replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleMedium)
@@ -142,6 +207,16 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun RecordCard(title: String, s: SleepSessionEntity, color: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) {
+    SomniaCard(modifier.clickable(onClick = onClick), accent = color) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = color)
+        Text("${s.score}", style = MaterialTheme.typography.headlineMedium, color = SomniaColors.Moon)
+        Text(java.time.LocalDate.ofEpochDay(Clock.nightDay(s.startTime)).format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.FRENCH)) +
+            " · " + TimeMath.formatDuration(s.totalSleepMin), style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
     }
 }
 

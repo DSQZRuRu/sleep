@@ -159,7 +159,7 @@ fun CoachScreen(vm: CoachViewModel, onOpenRitual: () -> Unit) {
 
         // --- Bibliothèque (repliée) ---
         item {
-            Row(Modifier.fillMaxWidth().clickable { libraryOpen = !libraryOpen }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { libraryOpen = !libraryOpen; if (libraryOpen) vm.tipRead() }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel("Bibliothèque · ${SleepTipsCatalog.all.size} conseils sourcés", Modifier.weight(1f))
                 Text(if (libraryOpen) "▲" else "▼", color = SomniaColors.Muted)
             }

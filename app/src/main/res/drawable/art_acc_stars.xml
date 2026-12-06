@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par tools/art/svg2vd.py depuis art/svg : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp" android:height="96dp"
+    android:viewportWidth="128" android:viewportHeight="96">
+    <path android:pathData="M18 88 C26 60 102 60 110 88"
+          android:strokeColor="#FFB9A8FF"
+          android:strokeWidth="7"
+          android:strokeLineCap="round"
+          android:strokeLineJoin="round" />
+    <path android:pathData="M40 68 C30 56 46 48 36 36 M88 68 C98 56 82 48 92 36"
+          android:strokeColor="#FFC9B9FF"
+          android:strokeWidth="3"
+          android:strokeLineCap="round"
+          android:strokeLineJoin="round" />
+    <path android:pathData="M36,16 Q38.52,27.48 50,30 Q38.52,32.52 36,44 Q33.48,32.52 22,30 Q33.48,27.48 36,16 Z"
+          android:fillColor="#FFFFD98A" />
+    <path android:pathData="M92,16 Q94.52,27.48 106,30 Q94.52,32.52 92,44 Q89.48,32.52 78,30 Q89.48,27.48 92,16 Z"
+          android:fillColor="#FFFFD98A" />
+    <path android:pathData="M32,30 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z"
+          android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M88,30 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z"
+          android:fillColor="#FFFFFFFF" />
+</vector>

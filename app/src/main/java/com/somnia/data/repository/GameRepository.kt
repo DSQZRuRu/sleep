@@ -140,8 +140,10 @@ class GameRepository(private val db: SomniaDatabase) {
         val owned = item.isDefault || dao.decorOwned().any { it.itemId == itemId }
         if (!owned) {
             val state = dao.state() ?: GameStateEntity()
-            if (state.stardust < item.price) return@withTransaction "Il manque ${item.price - state.stardust} ✦"
-            dao.upsertState(state.copy(stardust = state.stardust - item.price))
+            // Offre du jour : prix réduit.
+            val price = com.somnia.domain.game.DailyDeal.price(item, Clock.today())
+            if (state.stardust < price) return@withTransaction "Il manque ${price - state.stardust} ✦"
+            dao.upsertState(state.copy(stardust = state.stardust - price))
             dao.insertDecorOwned(DecorOwnedEntity(itemId, System.currentTimeMillis()))
         }
         dao.upsertLayout(RoomLayoutEntity(item.slot.name, itemId))
@@ -170,6 +172,11 @@ class GameRepository(private val db: SomniaDatabase) {
         dao.clearLayout()
         val state = dao.state() ?: GameStateEntity()
         dao.upsertState(state.copy(stardust = dao.stardustEarnedFromNights()))
+    }
+
+    suspend fun addXp(amount: Int) = db.withTransaction {
+        val state = dao.state() ?: GameStateEntity()
+        dao.upsertState(state.copy(totalXp = state.totalXp + amount))
     }
 
     /** Outil développeur. */

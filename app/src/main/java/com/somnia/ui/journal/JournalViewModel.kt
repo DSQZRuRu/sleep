@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -66,6 +67,9 @@ class JournalViewModel(private val c: AppContainer) : ViewModel() {
         c.sleepRepository.history,
         c.gameRepository.completions(week),
     ) { game, badges, history, completions -> Base(game, badges.map { it.badgeId }.toSet(), history, completions.map { it.challengeId }.toSet()) }
+
+    val outfit: StateFlow<String?> = c.gameRepository.room.map { it.layout[com.somnia.domain.game.DecorSlot.BRUMI]?.id }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val ui: StateFlow<JournalUi> = combine(base, c.gameRepository.owned, c.gamePrefs.eventOverride) { b, owned, override ->
         val byId = owned.associateBy { it.creature.id }

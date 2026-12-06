@@ -9,6 +9,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -150,9 +153,30 @@ private fun EvolutionAura(creature: DreamCreature, level: Int, modifier: Modifie
     }
 }
 
+/** Tenues de Brumi : illustration, et position du sommet de la tête / largeur selon le stade. */
+object BrumiOutfit {
+    @DrawableRes fun art(id: String?): Int? = when (id) {
+        "acc_nightcap" -> R.drawable.art_acc_nightcap
+        "acc_beanie" -> R.drawable.art_acc_beanie
+        "acc_flowers" -> R.drawable.art_acc_flowers
+        "acc_stars" -> R.drawable.art_acc_stars
+        "acc_moon_crown" -> R.drawable.art_acc_moon_crown
+        else -> null
+    }
+
+    /** (sommet de la tête en fraction de hauteur, largeur de la tenue en fraction) ; null = pas de tenue (œuf). */
+    fun placement(stage: CompanionStage): Pair<Float, Float>? = when (stage) {
+        CompanionStage.EGG -> null
+        CompanionStage.SPROUT -> 0.40f to 0.42f
+        CompanionStage.YOUNG -> 0.32f to 0.55f
+        CompanionStage.GROWN -> 0.27f to 0.58f
+        CompanionStage.ASTRAL -> 0.25f to 0.52f
+    }
+}
+
 /** Brumi illustré : respiration, clignement des yeux, yeux fermés quand il est fatigué. */
 @Composable
-fun CompanionView(stage: CompanionStage, mood: CompanionMood, modifier: Modifier = Modifier) {
+fun CompanionView(stage: CompanionStage, mood: CompanionMood, modifier: Modifier = Modifier, outfit: String? = null) {
     val sleepy = mood == CompanionMood.SLEEPY || mood == CompanionMood.TIRED
     var blink by remember { mutableStateOf(false) }
     LaunchedEffect(sleepy, stage) {
@@ -179,6 +203,21 @@ fun CompanionView(stage: CompanionStage, mood: CompanionMood, modifier: Modifier
                 }
             },
         )
+        val outfitArt = BrumiOutfit.art(outfit)
+        val place = BrumiOutfit.placement(stage)
+        if (outfitArt != null && place != null) {
+            // La tenue suit la respiration de Brumi.
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val w = maxWidth * place.second
+                val h = w * (96f / 128f)
+                Image(
+                    painterResource(outfitArt), null,
+                    Modifier.size(w, h)
+                        .offset(x = (maxWidth - w) / 2, y = maxHeight * place.first - h * 0.78f)
+                        .graphicsLayer { translationY = -t * maxHeight.toPx() * 0.025f - t * 0.04f * size.height },
+                )
+            }
+        }
         if (sleepy) ZzzOverlay(Modifier.fillMaxSize(), t)
     }
 }

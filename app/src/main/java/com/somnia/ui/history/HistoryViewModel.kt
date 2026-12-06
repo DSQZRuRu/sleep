@@ -7,9 +7,7 @@ import com.somnia.data.db.SleepSessionEntity
 import com.somnia.data.repository.Clock
 import com.somnia.data.repository.hasStages
 import com.somnia.data.repository.wakeTime
-import com.somnia.domain.sleep.RegularityCalculator
 import com.somnia.domain.sleep.SleepStage
-import com.somnia.ui.components.BarDatum
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,42 +22,33 @@ import java.util.Locale
 
 data class HistoryUi(
     val sessions: List<SleepSessionEntity> = emptyList(),
-    val week: List<BarDatum> = emptyList(),
-    val regularity: RegularityCalculator.Result? = null,
-    val avgSleep: Int = 0,
-    val avgScore: Int = 0,
-    val weekOffset: Int = 0,
+    val period: Int = 7,
+    val stats: com.somnia.domain.sleep.SleepStatsResult? = null,
+    val best: SleepSessionEntity? = null,
+    val worst: SleepSessionEntity? = null,
+    val idealBed: Int? = null,
+    val targetWake: Int? = null,
     val jetlag: com.somnia.domain.sleep.SocialJetlag.Result? = null,
 )
 
 class HistoryViewModel(private val c: AppContainer) : ViewModel() {
-    private val offset = MutableStateFlow(0)
+    private val period = MutableStateFlow(7)
 
-    val ui: StateFlow<HistoryUi> = kotlinx.coroutines.flow.combine(c.sleepRepository.history, offset) { sessions, off ->
+    fun setPeriod(days: Int) { period.value = days }
+
+    val ui: StateFlow<HistoryUi> = kotlinx.coroutines.flow.combine(
+        c.sleepRepository.history, period, c.profileRepository.profile,
+    ) { sessions, days, profile ->
         val today = Clock.today()
-        val days = (6 downTo 0).map { today - it - 1 - off * 7L }
-        val byNight = sessions.groupBy { Clock.nightDay(it.startTime) }
-        val week = days.map { d ->
-            val nights = byNight[d].orEmpty()
-            BarDatum(
-                label = LocalDate.ofEpochDay(d).dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.FRENCH).take(3),
-                sleepMin = nights.sumOf { it.totalSleepMin },
-                deepMin = nights.sumOf { it.deepMin },
-                score = nights.maxOfOrNull { it.score },
-            )
-        }
-        val inWeek = sessions.filter { Clock.nightDay(it.startTime) in days }
-        val forRegularity = inWeek.filter { !it.exceptional }
-        val reg = if (forRegularity.size >= 2) RegularityCalculator.compute(
-            forRegularity.map { Clock.minuteOfDay(it.startTime) }, forRegularity.map { Clock.minuteOfDay(it.wakeTime) },
-        ) else null
+        val stats = com.somnia.domain.sleep.SleepStats.compute(sessions.map { it.toStatNight() }, today, days)
         HistoryUi(
             sessions = sessions,
-            week = week,
-            regularity = reg,
-            avgSleep = if (inWeek.isEmpty()) 0 else inWeek.sumOf { it.totalSleepMin } / inWeek.size,
-            avgScore = if (inWeek.isEmpty()) 0 else inWeek.sumOf { it.score } / inWeek.size,
-            weekOffset = off,
+            period = days,
+            stats = stats,
+            best = sessions.firstOrNull { it.id == stats.bestId },
+            worst = sessions.firstOrNull { it.id == stats.worstId },
+            idealBed = com.somnia.data.repository.ProfileRepository.idealBedtime(profile),
+            targetWake = profile.targetWakeMin,
             jetlag = com.somnia.domain.sleep.SocialJetlag.compute(
                 sessions.filter { Clock.nightDay(it.startTime) >= today - 14 && it.hasStages && !it.exceptional }.map {
                     com.somnia.domain.sleep.SocialJetlag.Night(
@@ -90,9 +79,23 @@ class HistoryViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
-    fun previousWeek() { offset.value += 1 }
-    fun nextWeek() { if (offset.value > 0) offset.value -= 1 }
 }
+
+private fun SleepSessionEntity.toStatNight() = com.somnia.domain.sleep.StatNight(
+    id = id,
+    nightDay = Clock.nightDay(startTime),
+    dayOfWeek = LocalDate.ofEpochDay(Clock.nightDay(startTime)).dayOfWeek.value,
+    bedMin = Clock.minuteOfDay(startTime),
+    wakeMin = Clock.minuteOfDay(wakeTime),
+    sleepMin = totalSleepMin,
+    score = score,
+    measured = hasStages,
+    latencyMin = latencyMin,
+    lightMin = lightMin,
+    deepMin = deepMin,
+    awakeMin = awakeMin,
+    exceptional = exceptional,
+)
 
 data class NightDetailUi(
     val session: SleepSessionEntity? = null,

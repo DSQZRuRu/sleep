@@ -70,6 +70,30 @@ class ReminderPrefs(context: Context) {
         get() = sp.getBoolean("last_poll_off", false)
         set(v) = sp.edit().putBoolean("last_poll_off", v).apply()
 
+    // ---------- Quêtes du jour ----------
+    data class QuestState(
+        val day: Long = -1,
+        val claimed: Set<String> = emptySet(),
+        val chest: Boolean = false,
+        val brumiDay: Long = -1,
+        val tipDay: Long = -1,
+    )
+
+    private val _quests = MutableStateFlow(
+        QuestState(
+            sp.getLong("q_day", -1), sp.getStringSet("q_claimed", emptySet())!!.toSet(), sp.getBoolean("q_chest", false),
+            sp.getLong("q_brumi", -1), sp.getLong("q_tip", -1),
+        )
+    )
+    val quests: StateFlow<QuestState> = _quests.asStateFlow()
+
+    fun updateQuests(transform: (QuestState) -> QuestState) {
+        val q = transform(_quests.value)
+        sp.edit().putLong("q_day", q.day).putStringSet("q_claimed", q.claimed).putBoolean("q_chest", q.chest)
+            .putLong("q_brumi", q.brumiDay).putLong("q_tip", q.tipDay).apply()
+        _quests.value = q
+    }
+
     // ---------- Coach : programme de 7 jours en cours ----------
     data class CoachState(
         val programId: String? = null,

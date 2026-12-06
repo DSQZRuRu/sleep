@@ -338,3 +338,56 @@ class CoachTest {
         assertTrue(plan.any { it.emoji == "⏳" }) // latence élevée
     }
 }
+
+class QuestsAndDealTest {
+    @Test
+    fun threeDistinctQuestsEveryDay() {
+        for (d in 20000L..20060L) {
+            val q = com.somnia.domain.game.DailyQuests.forDay(d)
+            assertEquals(3, q.size)
+            assertEquals(3, q.toSet().size)
+        }
+    }
+
+    @Test
+    fun dealIsDiscountedAndPaid() {
+        val item = com.somnia.domain.game.DailyDeal.itemFor(20000)
+        assertTrue(item.price > 0)
+        assertTrue(com.somnia.domain.game.DailyDeal.price(item, 20000) < item.price)
+    }
+}
+
+class SleepStatsTest {
+    private fun n(id: Long, day: Long, bed: Int, wake: Int, sleep: Int, score: Int, deep: Int = 90) =
+        com.somnia.domain.sleep.StatNight(id, day, ((day + 3) % 7 + 1).toInt(), bed, wake, sleep, score, true,
+            latencyMin = 15, lightMin = sleep - deep, deepMin = deep, awakeMin = 30)
+
+    @org.junit.Test fun kpisAndTrends() {
+        val nights = listOf(
+            n(1, 90, 23 * 60, 7 * 60, 420, 70), n(2, 91, 23 * 60, 7 * 60, 480, 80), // période précédente (7 j)
+            n(3, 95, 23 * 60, 7 * 60, 480, 90), n(4, 96, 23 * 60 + 30, 7 * 60 + 30, 450, 60),
+        )
+        val r = com.somnia.domain.sleep.SleepStats.compute(nights, 100, 7)
+        org.junit.Assert.assertEquals(2, r.nightsCount)
+        org.junit.Assert.assertEquals(465, r.avgSleep.value)
+        org.junit.Assert.assertEquals(450, r.avgSleep.previous)
+        org.junit.Assert.assertEquals(15, r.avgSleep.delta)
+        org.junit.Assert.assertEquals(3L, r.bestId)
+        org.junit.Assert.assertEquals(4L, r.worstId)
+        org.junit.Assert.assertEquals(7, r.points.size)
+        org.junit.Assert.assertEquals(100, r.inRangePct)
+        val s = r.stagePct!!
+        org.junit.Assert.assertEquals(100, s.first + s.second + s.third)
+        // Axe 18 h : coucher 23 h → 300, lever 7 h → 780
+        org.junit.Assert.assertEquals(300, r.points[2].bedAxis) // jour 95
+        org.junit.Assert.assertEquals(780, r.points[2].wakeAxis)
+    }
+
+    @org.junit.Test fun ninetyDaysAggregatesWeeks() {
+        val nights = (10L until 100L).map { n(it, it, 23 * 60, 7 * 60, 450, 75) }
+        val r = com.somnia.domain.sleep.SleepStats.compute(nights, 100, 90)
+        org.junit.Assert.assertEquals(13, r.points.size)
+        org.junit.Assert.assertEquals(450, r.points.first().sleepMin)
+        org.junit.Assert.assertTrue(r.weekday.all { it == 450 })
+    }
+}

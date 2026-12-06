@@ -42,6 +42,7 @@ fun GameHud(
     mood: CompanionMood,
     modifier: Modifier = Modifier,
     trackingStreak: Int? = null,
+    outfit: String? = null,
     onSettings: (() -> Unit)? = null,
 ) {
     Row(
@@ -56,7 +57,7 @@ fun GameHud(
                 Modifier.size(52.dp).background(Brush.radialGradient(listOf(Color(0xFF3A4590), SomniaColors.Night)), CircleShape)
                     .border(2.dp, SomniaColors.Lavender.copy(alpha = 0.7f), CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { CompanionView(stage, mood, Modifier.size(46.dp)) }
+            ) { CompanionView(stage, mood, Modifier.size(46.dp), outfit = outfit) }
             LevelBadge(level.level, Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 4.dp), size = 24.dp)
         }
         Spacer(Modifier.width(12.dp))

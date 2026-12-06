@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par tools/art/svg2vd.py depuis art/svg : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="128dp" android:height="96dp"
+    android:viewportWidth="128" android:viewportHeight="96">
+    <path android:pathData="M22 86 C24 50 52 26 84 28 C104 30 118 40 120 58 C110 50 98 48 92 56 C86 66 92 80 104 86 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="30" android:endX="0" android:endY="96">
+                <item android:offset="0" android:color="#FF8C9BFF" />
+                <item android:offset="1" android:color="#FF5A66CF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M38 62 C56 48 76 42 96 44 M30 76 C50 62 76 56 100 62"
+          android:strokeColor="#CCE6EBFF"
+          android:strokeWidth="6"
+          android:strokeLineCap="round"
+          android:strokeLineJoin="round" />
+    <path android:pathData="M18 82 Q64 70 110 82 L110 92 Q64 80 18 92 Z"
+          android:fillColor="#FFE6EBFF" />
+    <path android:pathData="M106,62 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0 Z"
+          android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M109,59 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0 Z"
+          android:fillColor="#99FFFFFF" />
+</vector>

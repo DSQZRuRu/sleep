@@ -110,6 +110,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         if (_lightDone.value) return
         c.reminderPrefs.morningLightDay = Clock.today()
         _lightDone.value = true
+        refreshQuests()
         viewModelScope.launch { c.gameRepository.addStardust(15) }
     }
 
@@ -134,6 +135,64 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     /** Interrupteur « réveil demain » : mémorisé pour cette nuit uniquement. */
+    // ---------- Quêtes du jour ----------
+    data class QuestRow(val kind: com.somnia.domain.game.QuestKind, val done: Boolean, val claimed: Boolean)
+    data class QuestsUi(val rows: List<QuestRow> = emptyList(), val chestClaimed: Boolean = false) {
+        val allClaimed get() = rows.isNotEmpty() && rows.all { it.claimed }
+    }
+
+    private val questRefresh = MutableStateFlow(0)
+    fun refreshQuests() { questRefresh.value++ }
+
+    val quests: StateFlow<QuestsUi> = combine(c.sleepRepository.history, c.reminderPrefs.quests, questRefresh) { history, q, _ ->
+        val today = Clock.today()
+        val state = if (q.day == today) q else q.copy(day = today, claimed = emptySet(), chest = false)
+        val lastNight = history.firstOrNull { Clock.nightDay(it.startTime) == today - 1 }
+        val ritualAt = c.reminderPrefs.lastRitualAt
+        val ctx = com.somnia.domain.game.QuestContext(
+            lastNightRecorded = lastNight != null,
+            lastNightOnTime = lastNight != null && !lastNight.exceptional &&
+                com.somnia.domain.sleep.TimeMath.diff(Clock.minuteOfDay(lastNight.startTime), lastNight.targetBedMin) <= 15,
+            factorsFilled = lastNight?.factors?.isNotBlank() == true,
+            lightDone = c.reminderPrefs.morningLightDay == today,
+            ritualDone = ritualAt > 0 && java.time.Instant.ofEpochMilli(ritualAt).atZone(Clock.zone()).toLocalDate().toEpochDay() == today,
+            brumiTouched = state.brumiDay == today,
+            tipRead = state.tipDay == today,
+        )
+        QuestsUi(
+            com.somnia.domain.game.DailyQuests.forDay(today).map {
+                QuestRow(it, com.somnia.domain.game.DailyQuests.done(it, ctx), it.name in state.claimed)
+            },
+            state.chest,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), QuestsUi())
+
+    private fun todayQuestState() = c.reminderPrefs.quests.value.let {
+        if (it.day == Clock.today()) it else it.copy(day = Clock.today(), claimed = emptySet(), chest = false)
+    }
+
+    fun claimQuest(kind: com.somnia.domain.game.QuestKind) {
+        val q = todayQuestState()
+        if (kind.name in q.claimed) return
+        c.reminderPrefs.updateQuests { q.copy(claimed = q.claimed + kind.name) }
+        viewModelScope.launch { c.gameRepository.addStardust(kind.reward) }
+    }
+
+    fun openChest() {
+        val q = todayQuestState()
+        if (q.chest) return
+        c.reminderPrefs.updateQuests { q.copy(chest = true) }
+        viewModelScope.launch {
+            c.gameRepository.addStardust(com.somnia.domain.game.DailyQuests.CHEST_STARDUST)
+            c.gameRepository.addXp(com.somnia.domain.game.DailyQuests.CHEST_XP)
+        }
+    }
+
+    fun brumiTouched() {
+        val q = todayQuestState()
+        if (q.brumiDay != Clock.today()) c.reminderPrefs.updateQuests { q.copy(brumiDay = Clock.today()) }
+    }
+
     fun setAlarmTonight(v: Boolean) {
         val wake = com.somnia.data.repository.NightPlanner.nextWakeAt(ui.value.profile)
         c.reminderPrefs.setAlarmForNight(com.somnia.data.repository.NightPlanner.eveningOf(wake), v)

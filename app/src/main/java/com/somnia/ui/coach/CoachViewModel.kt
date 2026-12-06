@@ -91,6 +91,15 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
         }
     }
 
+    /** Quête du jour « Petite lecture ». */
+    fun tipRead() {
+        val today = com.somnia.data.repository.Clock.today()
+        c.reminderPrefs.updateQuests { q ->
+            val base = if (q.day == today) q else q.copy(day = today, claimed = emptySet(), chest = false)
+            base.copy(tipDay = today)
+        }
+    }
+
     fun abandon() = c.reminderPrefs.setCoach(c.reminderPrefs.coach.value.copy(programId = null, claimed = false))
 
     /** Programme réussi : récompense en poussière d'étoiles, une seule fois. */

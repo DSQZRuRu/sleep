@@ -142,7 +142,7 @@ fun JournalScreen(vm: JournalViewModel) {
         item(span = { full }) {
             SomniaCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    CompanionView(ui.stage, ui.mood, Modifier.size(110.dp))
+                    CompanionView(ui.stage, ui.mood, Modifier.size(110.dp), outfit = vm.outfit.collectAsStateWithLifecycle().value)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(ui.stage.label, style = MaterialTheme.typography.titleLarge)

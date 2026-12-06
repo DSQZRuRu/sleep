@@ -78,6 +78,32 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
         preview?.let { Text("Aperçu : ${it.name}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Lavender) }
         OutlinedButton(onClick = onManageBed, modifier = Modifier.fillMaxWidth()) { Text("Gérer les créatures du lit") }
 
+        // Offre du jour
+        val today = com.somnia.data.repository.Clock.today()
+        val deal = com.somnia.domain.game.DailyDeal.itemFor(today)
+        val dealPrice = com.somnia.domain.game.DailyDeal.price(deal, today)
+        if (!ui.room.owns(deal)) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(Brush.horizontalGradient(listOf(Color(0x66FFD98A), Color(0xEB1D2547))), RoundedCornerShape(22.dp))
+                    .border(2.dp, SomniaColors.Gold, RoundedCornerShape(22.dp))
+                    .clickable { vm.selectSlot(deal.slot); vm.preview(deal) }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("🏷 Offre du jour · −${com.somnia.domain.game.DailyDeal.DISCOUNT_PCT} %", style = MaterialTheme.typography.labelLarge, color = SomniaColors.Gold)
+                    Text("${deal.name} · ${deal.slot.label}", style = MaterialTheme.typography.titleMedium)
+                    Text("Change chaque jour à minuit", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("✦ ${deal.price}", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
+                        textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough)
+                    Text("✦ $dealPrice", style = MaterialTheme.typography.titleLarge, color = SomniaColors.Gold)
+                }
+            }
+        }
+
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             DecorSlot.entries.forEach { s -> FilterChip(selected = slot == s, onClick = { vm.selectSlot(s) }, label = { Text(s.label) }) }
         }
@@ -87,6 +113,7 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
             val owned = ui.room.owns(item)
             val installed = ui.room.layout[item.slot]?.id == item.id
             val selected = preview?.id == item.id
+            val price = com.somnia.domain.game.DailyDeal.price(item, today)
             val shape = RoundedCornerShape(22.dp)
             Column(
                 Modifier.fillMaxWidth()
@@ -103,7 +130,7 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
                         when {
                             installed -> "Installé"
                             owned -> "Possédé"
-                            else -> "✦ ${item.price}"
+                            else -> if (price < item.price) "🏷 ✦ $price" else "✦ $price"
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = if (installed) SomniaColors.Teal else if (owned) SomniaColors.Muted else SomniaColors.Gold,
@@ -113,9 +140,9 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
                 decorBonusText(item)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold) }
                 if (selected && !installed) {
                     GameButton(
-                        if (owned) "Installer" else "Acheter · ✦ ${item.price}",
+                        if (owned) "Installer" else "Acheter · ✦ $price",
                         onClick = { vm.place(item) },
-                        enabled = owned || ui.stardust >= item.price,
+                        enabled = owned || ui.stardust >= price,
                         color = if (owned) SomniaColors.Lavender else SomniaColors.Gold,
                         height = 48.dp,
                         modifier = Modifier.fillMaxWidth(),

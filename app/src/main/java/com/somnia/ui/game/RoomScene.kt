@@ -134,6 +134,7 @@ fun RoomScene(
     wakeMin: Int = 7 * 60,
     bedMin: Int = 23 * 60,
     debtMin: Int = 0,
+    onBrumiTouched: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val sound by com.somnia.sound.Soundscape.state.collectAsStateWithLifecycle()
@@ -204,8 +205,9 @@ fun RoomScene(
                     val toBed = TimeMath.normalize(bedMin - nowMin).takeIf { it in 1..180 }
                     bubble = BrumiTalk.line(DayCycle.phase(nowMin, wakeMin, bedMin), mood, debtMin, toBed)
                     bubbleKey++
+                    onBrumiTouched?.invoke()
                 },
-        ) { CompanionView(stage, sceneMood, Modifier.fillMaxSize()) }
+        ) { CompanionView(stage, sceneMood, Modifier.fillMaxSize(), outfit = layout[DecorSlot.BRUMI]?.id) }
         bubble?.let { text ->
             Box(
                 Modifier.offset(x = w * 0.04f, y = h * 0.04f).widthIn(max = w * 0.62f)

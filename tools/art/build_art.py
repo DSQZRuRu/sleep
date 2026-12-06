@@ -844,6 +844,47 @@ def ambience_layers():
     return out
 
 
+# ---------- Tenues de Brumi (128 × 96, posées au sommet de la tête) ----------
+def acc(body, defs=""):
+    return svg(body, defs, 128, 96)
+
+
+def accessories():
+    out = {}
+    # Bonnet de nuit rayé qui retombe sur le côté, avec pompon
+    d = lin("cap", 0, 30, 0, 96, [(0, "#8C9BFF", 1), (1, "#5A66CF", 1)])
+    cap = path("M22 86 C24 50 52 26 84 28 C104 30 118 40 120 58 C110 50 98 48 92 56 C86 66 92 80 104 86 Z", "url(#cap)")
+    stripes = path("M38 62 C56 48 76 42 96 44 M30 76 C50 62 76 56 100 62", stroke="#E6EBFF", width=6, op=0.8)
+    band = path("M18 82 Q64 70 110 82 L110 92 Q64 80 18 92 Z", "#E6EBFF")
+    out["art_acc_nightcap"] = acc(cap + stripes + band + circle(116, 62, 10, "#FFFFFF") + circle(113, 59, 4, "#FFFFFF", 0.6), d)
+    # Bonnet de laine avec revers et pompon
+    d = lin("wool", 0, 20, 0, 90, [(0, "#FF9EAE", 1), (1, "#E0607A", 1)])
+    beanie = path("M22 80 C22 40 42 22 64 22 C86 22 106 40 106 80 Z", "url(#wool)")
+    ribs = "".join(path("M%s 30 L%s 78" % (x, x), stroke="#FFC2CC", width=3, op=0.6) for x in (40, 52, 64, 76, 88))
+    fold = path("M16 74 Q64 64 112 74 L112 90 Q64 80 16 90 Z", "#F7B6C2")
+    out["art_acc_beanie"] = acc(beanie + ribs + fold + circle(64, 16, 13, "#FFE3E8") + circle(60, 12, 4, "#FFFFFF", 0.7), d)
+    # Couronne de fleurs
+    flowers = path("M14 80 Q64 64 114 80", stroke="#6DBF57", width=6)
+    for i, (x, c) in enumerate([(22, "#FFB3D9"), (40, "#FFE07A"), (58, "#B9A8FF"), (76, "#FFB3D9"), (94, "#8FE3D4"), (110, "#FFE07A")]):
+        y = 80 - 14 * (1 - abs(x - 64) / 50)
+        for a in range(0, 360, 72):
+            import math as _m
+            flowers += circle(round(x + 6 * _m.cos(_m.radians(a)), 1), round(y + 6 * _m.sin(_m.radians(a)), 1), 5, c)
+        flowers += circle(x, y, 3.5, "#FFF4D6")
+    out["art_acc_flowers"] = acc(flowers)
+    # Serre-tête avec deux étoiles sur ressorts
+    band = path("M18 88 C26 60 102 60 110 88", stroke="#B9A8FF", width=7)
+    springs = path("M40 68 C30 56 46 48 36 36 M88 68 C98 56 82 48 92 36", stroke="#C9B9FF", width=3)
+    out["art_acc_stars"] = acc(band + springs + sparkle(36, 30, 14, GOLD) + sparkle(92, 30, 14, GOLD) + circle(36, 30, 4, WHITE) + circle(92, 30, 4, WHITE))
+    # Couronne de lune dorée
+    d = lin("gold", 0, 30, 0, 90, [(0, "#FFF0B8", 1), (1, "#E7A94A", 1)])
+    crown = path("M24 86 L28 50 L46 66 L64 36 L82 66 L100 50 L104 86 Z", "url(#gold)")
+    moon = path("M70 10 C58 10 50 22 54 34 C46 30 44 16 54 8 C60 4 66 6 70 10 Z", "#FFF4D6")
+    gems = circle(46, 76, 5, "#8FE3D4") + circle(64, 74, 6, "#B9A8FF") + circle(82, 76, 5, "#FFB3D9")
+    out["art_acc_moon_crown"] = acc(crown + gems + moon + sparkle(90, 18, 6, WHITE), d)
+    return out
+
+
 ART = {
     "art_brumi_egg": brumi_egg(),
     "art_brumi_sprout": brumi_sprout(),
@@ -885,6 +926,7 @@ ART = {
 }
 ART.update({"art_decor_" + k: v for k, v in decor_layers().items()})
 ART.update(ambience_layers())
+ART.update(accessories())
 
 if __name__ == "__main__":
     svg_dir = os.path.join(ROOT, "art", "svg")
