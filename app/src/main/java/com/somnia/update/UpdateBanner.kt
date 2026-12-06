@@ -39,7 +39,7 @@ fun UpdateBanner(vm: UpdateViewModel) {
     }
 
     Column(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
             .background(SomniaColors.Lavender, RoundedCornerShape(16.dp))
             .clickable {
                 when (state) {

@@ -70,6 +70,33 @@ class ReminderPrefs(context: Context) {
         get() = sp.getBoolean("last_poll_off", false)
         set(v) = sp.edit().putBoolean("last_poll_off", v).apply()
 
+    // ---------- Coach : programme de 7 jours en cours ----------
+    data class CoachState(
+        val programId: String? = null,
+        val startDay: Long = 0,
+        val anchorBedMin: Int = 0,
+        val idealBedMin: Int = 0,
+        val needMin: Int = 450,
+        val claimed: Boolean = false,
+        val completed: Int = 0,
+    )
+
+    private val _coach = MutableStateFlow(
+        CoachState(
+            sp.getString("coach_program", null), sp.getLong("coach_start", 0), sp.getInt("coach_anchor", 0),
+            sp.getInt("coach_ideal", 0), sp.getInt("coach_need", 450), sp.getBoolean("coach_claimed", false),
+            sp.getInt("coach_completed", 0),
+        )
+    )
+    val coach: StateFlow<CoachState> = _coach.asStateFlow()
+
+    fun setCoach(c: CoachState) {
+        sp.edit().putString("coach_program", c.programId).putLong("coach_start", c.startDay).putInt("coach_anchor", c.anchorBedMin)
+            .putInt("coach_ideal", c.idealBedMin).putInt("coach_need", c.needMin).putBoolean("coach_claimed", c.claimed)
+            .putInt("coach_completed", c.completed).apply()
+        _coach.value = c
+    }
+
     // ---------- Jours du réveil ----------
     private val _alarmDays = MutableStateFlow(
         sp.getStringSet("alarm_days", null)?.mapNotNull { it.toIntOrNull() }?.toSet() ?: (1..7).toSet()

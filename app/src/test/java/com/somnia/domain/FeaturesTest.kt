@@ -310,3 +310,31 @@ class StreakRulesTest {
         assertEquals(9, r.best)
     }
 }
+
+class CoachTest {
+    @Test
+    fun advanceProgramMovesBedtimeGradually() {
+        val anchor = 90 // 1 h 30
+        val ideal = 0 // minuit
+        assertEquals(75, com.somnia.domain.tips.CoachPrograms.advanceTarget(anchor, ideal, 0))
+        assertEquals(60, com.somnia.domain.tips.CoachPrograms.advanceTarget(anchor, ideal, 2))
+        assertEquals(0, com.somnia.domain.tips.CoachPrograms.advanceTarget(anchor, ideal, 12))
+    }
+
+    @Test
+    fun regularityProgramCountsSuccesses() {
+        val p = com.somnia.domain.tips.CoachPrograms.byId("regularity")!!
+        val nights = (0L..6L).map { com.somnia.domain.tips.ProgramNight(100 + it, if (it == 3L) 180 else 90, 420, 15, false) }
+        val r = com.somnia.domain.tips.CoachPrograms.evaluate(p, 100, 107, nights, anchorBedMin = 90, idealBedMin = 0, needMin = 450)
+        assertEquals(6, r.successes)
+        assertTrue(r.finished && r.succeeded)
+    }
+
+    @Test
+    fun planIncludesBedtimeAndCaffeine() {
+        val plan = com.somnia.domain.tips.CoachPlan.tonight(23 * 60, 7 * 60, 20, 30, caffeineHurts = false, screensHurt = false)
+        assertTrue(plan.any { it.title == "Au lit" && it.timeMin == 23 * 60 - 20 })
+        assertTrue(plan.any { it.title == "Dernière caféine" && it.timeMin == 17 * 60 - 20 })
+        assertTrue(plan.any { it.emoji == "⏳" }) // latence élevée
+    }
+}

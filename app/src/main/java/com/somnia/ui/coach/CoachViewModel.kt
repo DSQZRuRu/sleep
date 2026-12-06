@@ -1,0 +1,104 @@
+package com.somnia.ui.coach
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.somnia.AppContainer
+import com.somnia.data.db.ProfileEntity
+import com.somnia.data.repository.Clock
+import com.somnia.data.repository.ProfileRepository
+import com.somnia.domain.sleep.FactorInsight
+import com.somnia.domain.sleep.FactorInsights
+import com.somnia.domain.sleep.FactorNight
+import com.somnia.domain.sleep.SleepDebt
+import com.somnia.domain.sleep.SleepFactor
+import com.somnia.domain.sleep.TimeMath
+import com.somnia.domain.tips.CoachPlan
+import com.somnia.domain.tips.CoachProgram
+import com.somnia.domain.tips.CoachPrograms
+import com.somnia.domain.tips.PlanItem
+import com.somnia.domain.tips.ProgramNight
+import com.somnia.domain.tips.ProgramProgress
+import com.somnia.reminders.ReminderPrefs
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class CoachUi(
+    val profile: ProfileEntity = ProfileEntity(),
+    val plan: List<PlanItem> = emptyList(),
+    val debtMin: Int = 0,
+    val program: CoachProgram? = null,
+    val progress: ProgramProgress? = null,
+    val coach: ReminderPrefs.CoachState = ReminderPrefs.CoachState(),
+    val insights: List<FactorInsight> = emptyList(),
+    val taggedNights: Int = 0,
+)
+
+class CoachViewModel(private val c: AppContainer) : ViewModel() {
+
+    private fun needOf(p: ProfileEntity) = (p.preferredCycles * p.cycleMin).coerceIn(420, 540)
+
+    val ui: StateFlow<CoachUi> = combine(
+        c.profileRepository.profile, c.sleepRepository.history, c.reminderPrefs.coach,
+    ) { profile, history, coach ->
+        val ideal = ProfileRepository.idealBedtime(profile)
+        val debt = history.take(7).takeIf { it.size >= 3 }?.let { SleepDebt.compute(it.map { n -> n.totalSleepMin }, needOf(profile)) }
+        val tagged = history.filter { it.factors.isNotBlank() && it.totalSleepMin >= 180 }
+        val insights = FactorInsights.compute(tagged.map { FactorNight(SleepFactor.parse(it.factors), it.latencyMin, it.totalSleepMin, it.score) })
+            .filter { it.notable }
+        fun hurts(f: SleepFactor) = insights.any { it.factor == f && (it.latencyDelta >= 5 || it.sleepDelta <= -15) }
+        val recentLatency = history.take(7).filter { it.totalSleepMin >= 180 }.map { it.latencyMin }.let { if (it.isEmpty()) profile.latencyMin else it.average().toInt() }
+        val program = CoachPrograms.byId(coach.programId)
+        val progress = program?.let {
+            CoachPrograms.evaluate(
+                it, coach.startDay, Clock.today(),
+                history.map { n -> ProgramNight(Clock.nightDay(n.startTime), Clock.minuteOfDay(n.startTime), n.totalSleepMin, n.latencyMin, n.ritualDone) },
+                coach.anchorBedMin, coach.idealBedMin, coach.needMin,
+            )
+        }
+        CoachUi(
+            profile = profile,
+            plan = CoachPlan.tonight(ideal, profile.targetWakeMin, debt?.suggestionMin ?: 0, recentLatency,
+                hurts(SleepFactor.CAFFEINE), hurts(SleepFactor.SCREENS)),
+            debtMin = debt?.debtMin ?: 0,
+            program = program,
+            progress = progress,
+            coach = coach,
+            insights = insights,
+            taggedNights = tagged.size,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CoachUi())
+
+    /** Lance un programme : il commence ce soir. L'heure de référence est votre coucher habituel. */
+    fun start(program: CoachProgram) {
+        viewModelScope.launch {
+            val profile = c.profileRepository.get()
+            val recent = c.sleepRepository.history.first().take(7)
+            val habitual = TimeMath.circularMean(recent.map { Clock.minuteOfDay(it.startTime) }) ?: ProfileRepository.idealBedtime(profile)
+            c.reminderPrefs.setCoach(
+                c.reminderPrefs.coach.value.copy(
+                    programId = program.id,
+                    startDay = Clock.nightDay(System.currentTimeMillis()),
+                    anchorBedMin = habitual,
+                    idealBedMin = ProfileRepository.idealBedtime(profile),
+                    needMin = needOf(profile),
+                    claimed = false,
+                )
+            )
+        }
+    }
+
+    fun abandon() = c.reminderPrefs.setCoach(c.reminderPrefs.coach.value.copy(programId = null, claimed = false))
+
+    /** Programme réussi : récompense en poussière d'étoiles, une seule fois. */
+    fun claim() {
+        val ui = ui.value
+        val program = ui.program ?: return
+        if (ui.coach.claimed || ui.progress?.succeeded != true) return
+        c.reminderPrefs.setCoach(ui.coach.copy(claimed = true, completed = ui.coach.completed + 1, programId = null))
+        viewModelScope.launch { c.gameRepository.addStardust(program.rewardStardust) }
+    }
+}

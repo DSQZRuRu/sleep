@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -77,7 +77,7 @@ private enum class Tab(val route: String, val label: String, val icon: ImageVect
     NIGHT("night", "Nuit", null),
     HISTORY("history", "Historique", Icons.Filled.DateRange),
     JOURNAL("journal", "Carnet", Icons.Filled.Star),
-    TIPS("tips", "Conseils", Icons.Filled.Info),
+    TIPS("tips", "Coach", Icons.Filled.Face),
 }
 
 /**
@@ -140,7 +140,9 @@ private fun MainNavigation(container: AppContainer, autoTracking: Boolean = fals
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            androidx.compose.foundation.layout.Column {
+            // La marge de la barre d'état est portée par la colonne : même vide, le contenu
+            // reste sous l'heure, les notifications et la batterie.
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().statusBarsPadding()) {
                 UpdateBanner(updates)
                 if (autoTracking) AutoTrackingBanner(onShowNight)
             }
@@ -178,7 +180,10 @@ private fun MainNavigation(container: AppContainer, autoTracking: Boolean = fals
                 )
             }
             composable(Tab.JOURNAL.route) { JournalScreen(containerViewModel { JournalViewModel(container) }) }
-            composable(Tab.TIPS.route) { TipsScreen(container.profileRepository.profile, container.sleepRepository.history) }
+            composable(Tab.TIPS.route) {
+                com.somnia.ui.coach.CoachScreen(containerViewModel { com.somnia.ui.coach.CoachViewModel(container) },
+                    onOpenRitual = { nav.navigate("ritual") })
+            }
             composable("dreams") {
                 DreamJournalScreen(container.sleepRepository.history, onBack = { nav.popBackStack() },
                     onOpenNight = { nav.navigate("night/$it") })
@@ -217,7 +222,7 @@ private fun MainNavigation(container: AppContainer, autoTracking: Boolean = fals
 private fun AutoTrackingBanner(onShowNight: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
             .background(SomniaColors.SurfaceHigh, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
