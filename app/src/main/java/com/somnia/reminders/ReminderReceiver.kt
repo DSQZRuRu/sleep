@@ -148,7 +148,7 @@ class SystemEventsReceiver : BroadcastReceiver() {
         val pending = goAsync()
         val container = (context.applicationContext as SomniaApp).container
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try { container.reminderScheduler.reschedule() } finally { pending.finish() }
+            try { container.reminderScheduler.reschedule(); com.somnia.alarm.AlarmSync.sync(context) } finally { pending.finish() }
         }
     }
 }

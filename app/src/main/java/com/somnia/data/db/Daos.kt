@@ -49,6 +49,9 @@ interface SleepDao {
     @Query("SELECT * FROM sleep_sessions WHERE processed = 1 AND isNap = 1 ORDER BY startTime DESC LIMIT 20")
     fun observeNaps(): Flow<List<SleepSessionEntity>>
 
+    @Query("UPDATE sleep_sessions SET alarmTargetTime = :at WHERE id = :id")
+    suspend fun setAlarmTarget(id: Long, at: Long?)
+
     @Query("UPDATE sleep_sessions SET factors = :factors WHERE id = :id")
     suspend fun setFactors(id: Long, factors: String)
 

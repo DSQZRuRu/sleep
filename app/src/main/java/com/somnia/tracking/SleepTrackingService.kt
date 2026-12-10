@@ -25,6 +25,8 @@ import com.somnia.domain.sleep.SleepStageClassifier
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -53,6 +55,7 @@ class SleepTrackingService : LifecycleService() {
     private var pendingStart: Intent? = null
     private var napMode: Int? = null
     private var autoMode = false
+    private var micActive = false
     private var autoWakeTarget: Long? = null
     private var sleepLikeMinutes = 0
     private var interactiveStreak = 0
@@ -100,8 +103,15 @@ class SleepTrackingService : LifecycleService() {
     ) {
         if (started) {
             // Déjà en cours (ex. lancé automatiquement) : on garde la session, mais un lancement
-            // manuel affiche l'écran de nuit (le découpage et la fin automatiques restent actifs).
-            if (!auto && !stopping) TrackingState.update { it.copy(auto = false) }
+            // manuel affiche l'écran de nuit (le découpage et la fin automatiques restent actifs)
+            // et applique le réveil choisi à ce moment-là (il remplace celui du lancement automatique).
+            if (!auto && !stopping && !resume && napMin == null && napMode == null) {
+                TrackingState.update { it.copy(auto = false) }
+                lifecycleScope.launch {
+                    val target = if (defaultAlarm && requestedAlarmArg == null) desiredAlarm(container.profileRepository.get()) else requestedAlarmArg
+                    applyAlarm(target)
+                }
+            }
             return
         }
         started = true
@@ -150,7 +160,8 @@ class SleepTrackingService : LifecycleService() {
             motion.start()
             registerScreenReceiver()
             acquireWakeLock()
-            alarmAt?.let { if (it > System.currentTimeMillis()) container.alarmScheduler.schedule(it) }
+            // Le service fait foi pendant le suivi : pas de réveil = on annule aussi le réveil de secours.
+            alarmAt.let { if (it != null && it > System.currentTimeMillis()) container.alarmScheduler.schedule(it) else container.alarmScheduler.cancel() }
 
             TrackingState.set(
                 TrackingStatus(
@@ -158,8 +169,51 @@ class SleepTrackingService : LifecycleService() {
                     alarmAt = alarmAt, micActive = micActive, napMinutes = napMode, auto = autoMode,
                 )
             )
+            this@SleepTrackingService.micActive = micActive
             tickerJob = launch { tickLoop(id, micActive) }
+            // Le réveil suit les changements faits pendant la nuit (heure de lever, réveil activé ou non…).
+            if (napMode == null) launch { followAlarmSettings() }
         }
+    }
+
+    /** Réveil voulu d'après le profil et les préférences (null = pas de réveil). */
+    private fun desiredAlarm(profile: com.somnia.data.db.ProfileEntity): Long? {
+        val exceptional = container.reminderPrefs.isExceptional(com.somnia.data.repository.Clock.nightDay(System.currentTimeMillis()))
+        val wake = NightPlanner.nextWakeAt(profile)
+        val wanted = container.reminderPrefs.alarmWanted(NightPlanner.eveningOf(wake), NightPlanner.dayOfWeek(wake))
+        return if (!exceptional && wanted) wake else null
+    }
+
+    /** Applique une nouvelle heure de réveil à la nuit en cours (AlarmManager, session, notification). */
+    private suspend fun applyAlarm(target: Long?) {
+        val id = sessionId ?: return
+        if (TrackingState.status.value.ringing) return
+        val now = System.currentTimeMillis()
+        val t = target?.takeIf { it > now }
+        alarmAt = t
+        autoWakeTarget = t ?: autoWakeTarget
+        container.sleepRepository.setAlarmTarget(id, t)
+        if (t != null) container.alarmScheduler.schedule(t) else container.alarmScheduler.cancel()
+        TrackingState.update { it.copy(alarmAt = t) }
+        Notifications.post(this, Notifications.ID_TRACKING, Notifications.tracking(this, t, micActive, autoMode))
+    }
+
+    private suspend fun followAlarmSettings() {
+        val prefs = container.reminderPrefs
+        kotlinx.coroutines.flow.combine(container.profileRepository.profile, prefs.alarmOverride, prefs.alarmDays) { p, o, d ->
+            Triple(p, o, d)
+        }
+            .distinctUntilChangedBy { (p, o, d) -> listOf(p.targetWakeMin, p.smartAlarmEnabled, p.smartWindowMin, o, d) }
+            .drop(1) // l'état au lancement est déjà appliqué
+            .collect { (p, _, _) ->
+                smartEnabled = p.smartAlarmEnabled
+                smartWindowMs = p.smartWindowMin * 60_000L
+                val current = alarmAt
+                // Réveil déjà passé (il sonne ou a sonné) : on n'y touche plus.
+                if (current != null && current <= System.currentTimeMillis()) return@collect
+                val target = desiredAlarm(p)
+                if (target != current) applyAlarm(target)
+            }
     }
 
     private suspend fun tickLoop(id: Long, micActive: Boolean) {
@@ -230,7 +284,9 @@ class SleepTrackingService : LifecycleService() {
         val wake = autoWakeTarget ?: return
         when {
             now >= wake + 3 * 3_600_000L -> stopTracking()
-            now >= wake - 3 * 3_600_000L && sleepLikeMinutes >= 180 && interactiveStreak >= 15 -> stopTracking()
+            // Levé avant l'heure : fin anticipée seulement s'il n'y a pas de réveil à venir
+            // (sinon on risquerait d'annuler le réveil de quelqu'un qui se rendort).
+            alarmAt == null && now >= wake - 3 * 3_600_000L && sleepLikeMinutes >= 180 && interactiveStreak >= 15 -> stopTracking()
         }
     }
 
@@ -307,6 +363,7 @@ class SleepTrackingService : LifecycleService() {
                 sound.stop()
                 runCatching { unregisterReceiver(screenReceiver) }
                 container.alarmScheduler.cancel()
+                if (napMode == null) com.somnia.alarm.AlarmSync.markMorningHandled(this@SleepTrackingService)
                 val processed = id?.let { container.nightProcessor.finalizeSensorSession(it, System.currentTimeMillis()) }
                 releaseWakeLock()
                 TrackingState.set(TrackingStatus())

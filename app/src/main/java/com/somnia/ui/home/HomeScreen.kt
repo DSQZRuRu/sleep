@@ -249,6 +249,19 @@ fun HomeScreen(
             }
             if (ui.alarmTonight) {
                 TimeStepper(ui.profile.targetWakeMin, { vm.setWakeTime(it) }, Modifier.align(Alignment.CenterHorizontally), step = 5)
+            }
+            // Réveil réellement programmé pour la nuit en cours (suivi lancé, même automatiquement).
+            val live by com.somnia.tracking.TrackingState.status.collectAsStateWithLifecycle()
+            if (live.running && live.napMinutes == null) {
+                val at = live.alarmAt
+                Text(
+                    if (at == null) "🔕 Suivi en cours : aucun réveil programmé cette nuit."
+                    else "⏰ Suivi en cours : réveil programmé à ${TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(at))}" +
+                        if (ui.profile.smartAlarmEnabled) " (peut sonner jusqu'à ${ui.profile.smartWindowMin} min avant, en sommeil léger)." else ".",
+                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold,
+                )
+            }
+            if (ui.alarmTonight) {
                 if (!PermissionStatus.notifications(context) || !PermissionStatus.exactAlarms(context)) {
                     Text("⚠ Autorisez les notifications et les alarmes exactes dans les réglages pour que le réveil sonne.",
                         style = MaterialTheme.typography.bodySmall, color = SomniaColors.Awake)

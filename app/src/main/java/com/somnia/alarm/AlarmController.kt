@@ -24,12 +24,16 @@ object AlarmController {
         }
     }
 
+    private fun prefs(context: Context) = (context.applicationContext as com.somnia.SomniaApp).container.reminderPrefs
+
     fun snooze(context: Context) {
         AlarmSound.stop()
         GentleAlarm.stop()
         Notifications.cancel(context, Notifications.ID_ALARM)
+        val until = System.currentTimeMillis() + SmartAlarmScheduler.SNOOZE_MIN * 60_000L
+        prefs(context).snoozeUntil = until
         TrackingState.update { it.copy(ringing = false) }
-        SmartAlarmScheduler(context).schedule(System.currentTimeMillis() + SmartAlarmScheduler.SNOOZE_MIN * 60_000L)
+        SmartAlarmScheduler(context).schedule(until)
     }
 
     /**
@@ -42,6 +46,7 @@ object AlarmController {
         GentleAlarm.stop()
         Notifications.cancel(context, Notifications.ID_ALARM)
         SmartAlarmScheduler(context).cancel()
+        prefs(context).snoozeUntil = 0L
         TrackingState.update { it.copy(ringing = false, alarmAt = null) }
         if (!TrackingState.status.value.running) {
             runCatching { SleepTrackingService.start(context, null) }
@@ -54,9 +59,13 @@ object AlarmController {
         GentleAlarm.stop()
         Notifications.cancel(context, Notifications.ID_ALARM)
         SmartAlarmScheduler(context).cancel()
+        prefs(context).snoozeUntil = 0L
+        AlarmSync.markMorningHandled(context)
         TrackingState.update { it.copy(ringing = false) }
         if (TrackingState.status.value.running) {
             context.startService(SleepTrackingService.stopIntent(context))
+        } else {
+            AlarmSync.request(context) // prochain réveil (demain)
         }
     }
 }

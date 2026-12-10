@@ -61,6 +61,16 @@ class ReminderPrefs(context: Context) {
     }
 
     /** Fin de la surveillance de l'écran pour ce soir (0 = inactive). */
+    /** Fin de la répétition (« encore 9 min ») en cours : le réveil de secours ne doit pas l'écraser. */
+    var snoozeUntil: Long
+        get() = sp.getLong("snooze_until", 0L)
+        set(v) { sp.edit().putLong("snooze_until", v).apply() }
+
+    /** Soir (epochDay) dont le réveil du matin est déjà passé (nuit terminée ou réveil arrêté). */
+    var alarmHandledEvening: Long
+        get() = sp.getLong("alarm_handled_evening", -1L)
+        set(v) { sp.edit().putLong("alarm_handled_evening", v).apply() }
+
     var watchUntil: Long
         get() = sp.getLong("watch_until", 0L)
         set(v) = sp.edit().putLong("watch_until", v).apply()

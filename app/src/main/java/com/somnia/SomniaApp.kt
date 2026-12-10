@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class SomniaApp : Application() {
@@ -34,6 +36,16 @@ class SomniaApp : Application() {
         // Le widget suit l'état du suivi (nuit en cours ou non).
         appScope.launch {
             com.somnia.tracking.TrackingState.status.collectLatest { com.somnia.widget.SomniaWidget.refresh(this@SomniaApp) }
+        }
+        // Réveil de secours : toujours programmé à l'heure de lever, suivi lancé ou non.
+        appScope.launch {
+            val prefs = container.reminderPrefs
+            kotlinx.coroutines.flow.combine(
+                container.profileRepository.profile, prefs.alarmOverride, prefs.alarmDays, prefs.exceptionalDays,
+                com.somnia.tracking.TrackingState.status.map { it.running || it.ringing }.distinctUntilChanged(),
+            ) { p, o, d, e, busy -> listOf(p.targetWakeMin, p.onboardingDone, o, d, e, busy) }
+                .distinctUntilChanged()
+                .collectLatest { com.somnia.alarm.AlarmSync.sync(this@SomniaApp) }
         }
         // Reprogramme les rappels dès que le profil (heure de coucher) ou leurs réglages changent.
         appScope.launch {

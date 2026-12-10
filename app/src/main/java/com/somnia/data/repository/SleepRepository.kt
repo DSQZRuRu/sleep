@@ -28,6 +28,7 @@ class SleepRepository(private val dao: SleepDao) {
             )
         )
 
+    suspend fun setAlarmTarget(sessionId: Long, at: Long?) = dao.setAlarmTarget(sessionId, at)
     suspend fun setDreamNote(sessionId: Long, note: String) = dao.setDreamNote(sessionId, note.take(2000))
     val naps = dao.observeNaps()
 

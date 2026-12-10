@@ -12,6 +12,7 @@ class ProfileRepository(private val dao: ProfileDao) {
     val profile: Flow<ProfileEntity> = dao.observe().map { it ?: ProfileEntity() }
 
     suspend fun get(): ProfileEntity = dao.get() ?: ProfileEntity()
+    suspend fun getOrNull(): ProfileEntity? = dao.get()
 
     suspend fun save(profile: ProfileEntity) = dao.upsert(profile)
 
