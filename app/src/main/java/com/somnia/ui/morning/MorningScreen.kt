@@ -74,9 +74,17 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
     val scoreAnim = remember { Animatable(0f) }
     val xpAnim = remember { Animatable(0f) }
     var burst by remember { mutableIntStateOf(0) }
+    var skipped by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(session?.id, rewards, ui.earlierSleepFrom) {
+    LaunchedEffect(session?.id, rewards, ui.earlierSleepFrom, skipped) {
         if (session == null || ui.earlierSleepFrom != null) return@LaunchedEffect
+        if (skipped > 0) {
+            // « Tout afficher » : chaque animation va directement à son état final.
+            scoreAnim.snapTo(session.score.toFloat())
+            rewards?.let { r -> XpCalculator.levelFor(r.totalXpAfter).let { xpAnim.snapTo(it.xpIntoLevel / it.xpForLevel.toFloat()) } }
+            phase = 7
+            return@LaunchedEffect
+        }
         delay(300)
         phase = 1
         burst++
@@ -143,7 +151,13 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
 
         AnimatedVisibility(phase >= 1, enter = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBouncy))) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                ScoreRing(scoreAnim.value.toInt(), Modifier.size(180.dp), progress = scoreAnim.value / 100f)
+                com.somnia.ui.components.GlowRing(session.score / 100f, Modifier.size(180.dp), strokeFraction = 0.08f, durationMs = 1400) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("${scoreAnim.value.toInt()}", style = MaterialTheme.typography.displayMedium)
+                        Text("SCORE", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
                 Text(SleepScoreCalculator.label(session.score), style = MaterialTheme.typography.titleLarge)
             }
         }
@@ -163,6 +177,7 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
                         StatItem("Source", "Usage tél.")
                     }
                 }
+                if (session.hasStages) com.somnia.ui.components.StageBar(session.lightMin, session.deepMin, session.awakeMin)
                 if (session.snoreMinutes > 0) Text("Sons réguliers (ronflements probables) : ${session.snoreMinutes} min",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
             }
@@ -299,6 +314,12 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
 
         AnimatedVisibility(phase >= 7 || rewards == null, enter = fadeIn()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SomniaCard(accent = SomniaColors.Gold) {
+                    SectionLabel("Comment vous sentez-vous ?")
+                    com.somnia.ui.components.EmojiRating(ui.rating, onRate = vm::rate)
+                    Text("Votre ressenti apprend à Somnia quelle durée de sommeil vous réussit.",
+                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                }
                 SomniaCard(accent = SomniaColors.Lavender) {
                     SectionLabel("Journal des rêves")
                     ui.fragment?.let {
@@ -327,17 +348,17 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
                             )
                         }
                     }
-                    Text("Après quelques semaines, l'onglet Conseils vous montrera ce qui aide VOTRE sommeil.",
+                    Text("Après quelques semaines, l'onglet Coach vous montrera ce qui aide VOTRE sommeil.",
                         style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
                 }
-                Text("Comment vous sentez-vous ?", style = MaterialTheme.typography.titleMedium)
-                com.somnia.ui.components.EmojiRating(ui.rating, onRate = vm::rate)
-                Text("Votre ressenti aide Somnia à ajuster votre nombre de cycles idéal.",
-                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center)
                 GameButton("Commencer la journée", onClick = { vm.done(); onDone() }, modifier = Modifier.fillMaxWidth(), leading = "☀")
             }
         }
     }
+    if (phase in 1..6 && rewards != null) com.somnia.ui.components.ChipButton(
+        "Tout afficher", onClick = { skipped++ },
+        modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
+    )
     SparkleBurst(burst.takeIf { it > 0 }, Modifier.fillMaxSize())
     }
 }

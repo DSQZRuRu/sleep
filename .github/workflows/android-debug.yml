@@ -58,40 +58,6 @@ jobs:
           gh release list --limit 100 --json tagName --jq '.[10:][].tagName' \
             | xargs -r -n1 gh release delete --cleanup-tag --yes
 
-      # Captures d'écran de l'interface (données de démonstration) pour revoir le design.
-      - name: Screenshots
-        continue-on-error: true
-        timeout-minutes: 8
-        run: |
-          ./gradlew --no-daemon testDebugUnitTest -Pscreens --tests 'com.somnia.screens.*' || {
-            ls -la app/build/robolectric-jars || true
-            grep -h -i -B2 -A12 "unable to locate\|no such directory\|missing the dependency\|<failure" app/build/test-results/testDebugUnitTest/*.xml | head -120
-            exit 1
-          }
-
-      # Pré-release « screens » (ignorée par la mise à jour intégrée, qui lit /releases/latest).
-      - name: Publish screenshots
-        if: github.event_name == 'push'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cd app/build/screens && zip -q ../../../screens.zip *.png && cd -
-          gh release delete screens --cleanup-tag --yes || true
-          gh release create screens screens.zip --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "Captures d'écran (build ${{ github.run_number }})" --notes "Captures automatiques de l'interface."
-
-      - name: Upload screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screens-${{ github.run_number }}
-          path: |
-            app/build/screens/
-            app/build/reports/tests/
-          if-no-files-found: ignore
-          retention-days: 14
-
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4
@@ -99,3 +65,59 @@ jobs:
           name: test-reports
           path: app/build/reports/tests/
           if-no-files-found: ignore
+
+  # Captures d'écran (données de démonstration) pour revoir le design : en parallèle,
+  # sans jamais retarder ni bloquer la publication de l'APK.
+  screens:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        tests:
+          - phone onboarding night
+          - tall evening
+          - morning morningSkip settings
+          - small newUser
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Screenshots
+        run: |
+          args=(); for t in ${{ matrix.tests }}; do args+=(--tests "com.somnia.screens.ScreenshotTest.$t"); done
+          ./gradlew --no-daemon testDebugUnitTest -Pscreens "${args[@]}" || {
+            grep -h -A12 "<failure" app/build/test-results/testDebugUnitTest/*.xml | head -80; exit 1; }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-part-${{ strategy.job-index }}
+          path: app/build/screens/*.png
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # Pré-release « screens » (ignorée par la mise à jour intégrée, qui lit /releases/latest).
+  publish-screens:
+    needs: screens
+    if: always() && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: screens-part-*
+          path: screens
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          (cd screens && zip -q ../screens.zip *.png)
+          gh release delete screens --cleanup-tag --yes || true
+          gh release create screens screens.zip --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Captures d'écran (build ${{ github.run_number }})" --notes "Captures automatiques de l'interface."

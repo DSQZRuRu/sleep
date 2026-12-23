@@ -380,6 +380,19 @@ class NightProcessor(
         )
     }
 
+    /**
+     * Réapprend la durée de cycle sur les nuits mesurées : l'ancien calcul la surestimait
+     * (jusqu'à 110 min), ce qui avançait le coucher idéal et gonflait la dette de sommeil.
+     */
+    suspend fun relearnCycle() {
+        var cycle = com.somnia.data.db.ProfileEntity().cycleMin
+        for (s in sleepDao.processedSince(0L)) {
+            if (s.source != SessionSource.SENSORS || s.totalSleepMin < 180) continue
+            cycle = ProfileAdjuster.learnCycle(cycle, sleepDao.epochs(s.id).map { SleepStage.fromCode(it.stage) })
+        }
+        db.withTransaction { profileDao.get()?.let { profileDao.upsert(it.copy(cycleMin = cycle)) } }
+    }
+
     /** Heure de coucher habituelle : moyenne des 7 nuits précédentes (hors soirées exceptionnelles). */
     private suspend fun habitualBedtime(session: SleepSessionEntity): Int? {
         val previous = sleepDao.recentProcessed(15)

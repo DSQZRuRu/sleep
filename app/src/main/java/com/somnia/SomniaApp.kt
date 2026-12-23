@@ -35,6 +35,14 @@ class SomniaApp : Application() {
                 prefs.edit().putBoolean("streak_rules_v2", true).apply()
             }
         }
+        // Durée de cycle surestimée par l'ancien calcul : réapprise une fois (et après une restauration).
+        appScope.launch {
+            val prefs = getSharedPreferences("migrations", MODE_PRIVATE)
+            if (!prefs.getBoolean("cycle_v2", false)) {
+                runCatching { container.nightProcessor.relearnCycle() }
+                    .onSuccess { prefs.edit().putBoolean("cycle_v2", true).apply() }
+            }
+        }
         // Le widget suit l'état du suivi (nuit en cours ou non).
         appScope.launch {
             com.somnia.tracking.TrackingState.status.collectLatest { com.somnia.widget.SomniaWidget.refresh(this@SomniaApp) }

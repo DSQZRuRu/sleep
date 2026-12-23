@@ -76,6 +76,9 @@ fun TrackingScreen(status: TrackingStatus, stage: CompanionStage) {
                 color = Color(0xFF8A90B4),
             )
         }
+        if (status.alarmAt != null) {
+            com.somnia.ui.components.AlarmHealthPanel(Modifier.padding(top = 16.dp), showOk = false)
+        }
         if (status.micActive) Text("Niveau sonore analysé localement, sans enregistrement", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6E7499))
         Spacer(Modifier.height(32.dp))
         Text("Vous pouvez éteindre l'écran.\nBrumi veille avec vous. Bonne nuit ✦",

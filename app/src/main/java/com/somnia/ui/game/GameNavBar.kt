@@ -4,7 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -53,7 +53,8 @@ fun GameNavBar(items: List<NavItem>, modifier: Modifier = Modifier) {
             val width by androidx.compose.animation.core.animateDpAsState(if (item.selected) 58.dp else 40.dp, label = "w")
             Column(
                 Modifier.weight(1f)
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = item.onClick),
+                    .selectable(item.selected, remember { MutableInteractionSource() }, indication = null,
+                        role = androidx.compose.ui.semantics.Role.Tab, onClick = item.onClick),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
@@ -62,7 +63,7 @@ fun GameNavBar(items: List<NavItem>, modifier: Modifier = Modifier) {
                 ) {
                     if (item.selected) Box(Modifier.size(30.dp).background(
                         Brush.radialGradient(listOf(SomniaColors.Lavender.copy(alpha = 0.35f), Color.Transparent)), CircleShape))
-                    Icon(item.icon, item.label, tint = tint, modifier = Modifier.size(22.dp))
+                    Icon(item.icon, null, tint = tint, modifier = Modifier.size(22.dp))
                 }
                 Spacer(Modifier.height(3.dp))
                 Text(item.label, style = MaterialTheme.typography.labelSmall, color = labelColor)

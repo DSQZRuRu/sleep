@@ -481,3 +481,40 @@ class SuggestedCyclesTest {
         org.junit.Assert.assertEquals(6, pn.suggestedCycles(b(600), 90)) // borné à 6
     }
 }
+
+class CycleLearningTest {
+    private val sleep = com.somnia.domain.sleep.NightSimulator
+
+    /** Le simulateur alterne des cycles de 90 min exactement : l'apprentissage doit rester autour de 90. */
+    @org.junit.Test fun learnsTrueCycleLengthFromSimulatedNights() {
+        var p = com.somnia.domain.sleep.AdaptiveParams(15, 90, 5, 0)
+        for (n in 1..40) {
+            val minutes = listOf(390, 420, 450, 480, 510)[n % 5]
+            val a = com.somnia.domain.sleep.SleepStageClassifier.classify(sleep.generate(n * 86_400_000L, minutes))
+            p = com.somnia.domain.sleep.ProfileAdjuster.adjust(p, a, null, null)
+        }
+        org.junit.Assert.assertTrue("cycle appris : ${p.cycleMin}", p.cycleMin in 85..95)
+    }
+
+    private fun stages(vararg s: Pair<Int, com.somnia.domain.sleep.SleepStage>) =
+        s.flatMap { (n, st) -> List(n) { st } }
+
+    @org.junit.Test fun ignoresLateNightWithoutDeepSleepAndFragments() {
+        val l = com.somnia.domain.sleep.SleepStage.LIGHT
+        val d = com.somnia.domain.sleep.SleepStage.DEEP
+        // Débuts de profond : 20, (55 = même cycle), 115, 210 → écarts de 95 min ; puis 3 h sans profond.
+        val s = stages(20 to l, 25 to d, 10 to l, 20 to d, 40 to l, 40 to d, 55 to l, 30 to d, 180 to l)
+        org.junit.Assert.assertEquals(95, com.somnia.domain.sleep.CycleEstimator.estimate(s))
+        // Un seul cycle visible : rien à apprendre.
+        org.junit.Assert.assertNull(com.somnia.domain.sleep.CycleEstimator.estimate(stages(20 to l, 40 to d, 300 to l)))
+        org.junit.Assert.assertNull(com.somnia.domain.sleep.CycleEstimator.estimate(emptyList()))
+    }
+
+    /** Quel que soit le cycle appris, 5 cycles restent proposés ou remplacés par 6, jamais par 4. */
+    @org.junit.Test fun idealBedtimeNeverDropsToFourCycles() {
+        for (c in com.somnia.domain.sleep.ProfileAdjuster.CYCLE_RANGE) {
+            val ideal = com.somnia.domain.sleep.BedtimeCalculator.options(450, c, 15, 5, null, null).first { it.ideal }
+            org.junit.Assert.assertTrue("cycle $c → ${ideal.cycles}", ideal.cycles >= 5)
+        }
+    }
+}

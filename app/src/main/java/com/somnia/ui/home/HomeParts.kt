@@ -72,7 +72,6 @@ internal fun NightHero(
     onAlarmToggle: (Boolean) -> Unit,
     onWakeChange: (Int) -> Unit,
     onStart: () -> Unit,
-    permissionsOk: Boolean,
 ) {
     val ideal = ui.options.firstOrNull { it.ideal }
     val wake = ui.profile.targetWakeMin
@@ -134,10 +133,7 @@ internal fun NightHero(
                 style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold,
             )
         }
-        if (ui.alarmTonight && !permissionsOk) {
-            Text("⚠ Autorisez les notifications et les alarmes exactes dans les réglages pour que le réveil sonne.",
-                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Awake)
-        }
+        if (ui.alarmTonight) com.somnia.ui.components.AlarmHealthPanel()
         Spacer(Modifier.height(2.dp))
         GameButton(
             if (trackingLive.running) "Afficher l'écran de nuit" else "Commencer ma nuit",

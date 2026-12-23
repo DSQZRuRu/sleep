@@ -56,7 +56,6 @@ import com.somnia.ui.components.SomniaCard
 import com.somnia.ui.components.pressable
 import com.somnia.ui.components.StatItem
 import com.somnia.ui.components.TimeStepper
-import com.somnia.ui.permissions.PermissionStatus
 import com.somnia.ui.theme.SomniaColors
 import java.time.LocalTime
 
@@ -122,7 +121,6 @@ fun HomeScreen(
                 onAlarmToggle = vm::setAlarmTonight,
                 onWakeChange = { vm.setWakeTime(it) },
                 onStart = { SleepTrackingService.start(context, vm.nextAlarmAt()) },
-                permissionsOk = PermissionStatus.notifications(context) && PermissionStatus.exactAlarms(context),
             )
         }
 
@@ -208,7 +206,7 @@ fun HomeScreen(
             SomniaCard {
                 SectionLabel("Nuit non suivie ?")
                 Text("Somnia peut estimer une nuit oubliée d'après l'usage du téléphone (dernier et premier déverrouillage), " +
-                    "si vous lui donnez accès aux données d'utilisation. Sinon, ajoutez-la à la main dans Historique.",
+                    "si vous lui donnez accès aux données d'utilisation. Sinon, ajoutez-la à la main dans Stats.",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
                 OutlinedButton(onClick = {
                     runCatching { context.startActivity(com.somnia.ui.permissions.PermissionIntents.usage().addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }

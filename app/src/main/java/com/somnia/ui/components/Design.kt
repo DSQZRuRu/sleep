@@ -43,6 +43,14 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.somnia.ui.theme.SomniaColors
 import kotlin.math.cos
@@ -53,7 +61,7 @@ fun Modifier.pressable(enabled: Boolean = true, onClick: () -> Unit): Modifier =
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val s by animateFloatAsState(if (pressed) 0.97f else 1f, label = "press")
-    this.scale(s).clickable(interaction, indication = null, enabled = enabled, onClick = onClick)
+    this.scale(s).clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
 }
 
 /** Apparition en fondu et glissé, décalée selon [index] pour un effet de cascade. */
@@ -205,10 +213,11 @@ fun GlowRing(
     modifier: Modifier = Modifier,
     colors: List<Color> = listOf(SomniaColors.Deep, SomniaColors.Lavender, SomniaColors.Teal),
     strokeFraction: Float = 0.1f,
+    durationMs: Int = 800,
     content: @Composable () -> Unit,
 ) {
     val p = remember { Animatable(0f) }
-    LaunchedEffect(progress) { p.animateTo(progress.coerceIn(0f, 1f), tween(800)) }
+    LaunchedEffect(progress) { p.animateTo(progress.coerceIn(0f, 1f), tween(durationMs)) }
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
             val stroke = size.minDimension * strokeFraction
@@ -270,16 +279,18 @@ fun <T> SegmentedPills(
 ) {
     Row(
         modifier.fillMaxWidth().background(Color(0x33000000), RoundedCornerShape(50))
-            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(50)).padding(4.dp),
+            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(50)).padding(4.dp).selectableGroup(),
     ) {
         options.forEach { (value, label) ->
             val on = value == selected
             val bg by androidx.compose.animation.animateColorAsState(if (on) accent else Color.Transparent, label = "seg")
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(bg).clickable { onSelect(value) }.padding(vertical = 9.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(bg)
+                    .selectable(on, role = Role.RadioButton) { onSelect(value) }.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) selectedText else SomniaColors.Muted)
+                Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                    color = if (on) selectedText else SomniaColors.Muted)
             }
         }
     }
@@ -290,9 +301,9 @@ fun <T> SegmentedPills(
 fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = SomniaColors.Lavender) {
     Text(
         text,
-        modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f))
+        modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f))
             .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         style = MaterialTheme.typography.labelLarge, color = color,
     )
 }
@@ -301,6 +312,7 @@ fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
 @Composable
 fun EmojiRating(selected: Int?, onRate: (Int) -> Unit, modifier: Modifier = Modifier) {
     val faces = listOf("😫", "😕", "😐", "🙂", "😄")
+    val names = listOf("Très mal", "Plutôt mal", "Moyen", "Bien", "Très bien")
     val colors = listOf(SomniaColors.Awake, Color(0xFFF2C07B), SomniaColors.Muted, SomniaColors.Teal, SomniaColors.Gold)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
         faces.forEachIndexed { i, emoji ->
@@ -311,7 +323,8 @@ fun EmojiRating(selected: Int?, onRate: (Int) -> Unit, modifier: Modifier = Modi
                 Modifier.size(50.dp).scale(s).clip(CircleShape)
                     .background(if (on) colors[i].copy(alpha = 0.3f) else Color(0x22FFFFFF))
                     .border(if (on) 2.dp else 1.dp, if (on) colors[i] else Color(0x33FFFFFF), CircleShape)
-                    .clickable { onRate(value) },
+                    .selectable(on, role = Role.RadioButton) { onRate(value) }
+                    .semantics { contentDescription = names[i] },
                 contentAlignment = Alignment.Center,
             ) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
         }
@@ -322,13 +335,15 @@ fun EmojiRating(selected: Int?, onRate: (Int) -> Unit, modifier: Modifier = Modi
 @Composable
 fun DayPicker(selected: Set<Int>, onToggle: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        val names = listOf("Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche")
         listOf("L", "M", "M", "J", "V", "S", "D").forEachIndexed { i, label ->
             val on = (i + 1) in selected
             Box(
                 Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
                     .background(if (on) SomniaColors.Lavender else Color(0x22FFFFFF))
                     .border(1.dp, if (on) SomniaColors.Lavender else Color(0x33FFFFFF), CircleShape)
-                    .clickable { onToggle(i + 1) },
+                    .toggleable(on, role = Role.Checkbox) { onToggle(i + 1) }
+                    .semantics { contentDescription = names[i] },
                 contentAlignment = Alignment.Center,
             ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) SomniaColors.Night else SomniaColors.Muted) }
         }

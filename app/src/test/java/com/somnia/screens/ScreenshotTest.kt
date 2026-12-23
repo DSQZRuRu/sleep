@@ -38,11 +38,11 @@ class ScreenshotTest {
 
     private val app get() = ApplicationProvider.getApplicationContext<SomniaApp>()
 
-    private fun seed(revealLast: Boolean = false) = runBlocking {
+    private fun seed(revealLast: Boolean = false, nights: Int = 21) = runBlocking {
         val c = app.container
         c.profileRepository.save(ProfileEntity(onboardingDone = true, targetWakeMin = 7 * 60 + 30, nightsLearned = 12))
         val today = Clock.today()
-        for (d in 21 downTo 1) {
+        for (d in nights downTo 1) {
             if (d == 9 || d == 15) continue // quelques nuits non suivies
             val bedMin = 23 * 60 + listOf(-20, 0, 10, 35, -5, 50, 15)[d % 7]
             val start = Clock.startOfDayMillis(today - d) + bedMin * 60_000L
@@ -78,10 +78,15 @@ class ScreenshotTest {
         settle()
     }
 
-    private fun tour(prefix: String) {
-        seed()
+    private fun tour(prefix: String, nights: Int = 21, fontScale: Float = 1f) {
+        seed(nights = nights)
         compose.mainClock.autoAdvance = false
-        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        compose.setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, fontScale),
+            ) { SomniaTheme { SomniaRoot(app.container) } }
+        }
         settle(3000)
         shot("${prefix}_1_home")
         tab("Stats"); shot("${prefix}_2_history")
@@ -120,6 +125,42 @@ class ScreenshotTest {
         settle(9000)
         shot("tall_7_morning")
     }
+
+    /** « Tout afficher » : toutes les récompenses et le journal d'un coup. */
+    @Test @Config(qualifiers = "w400dp-h2400dp-mdpi")
+    fun morningSkip() {
+        seed(revealLast = true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        settle(2000)
+        compose.onAllNodesWithText("Tout afficher")[0].performClick()
+        settle(3000)
+        shot("tall_7b_morning_all")
+    }
+
+    /** Le soir, une heure avant le coucher idéal : la carte « Ce soir » passe en tête. */
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun evening() {
+        seed(nights = 8)
+        val now = Clock.minuteOfDay(System.currentTimeMillis())
+        runBlocking {
+            app.container.profileRepository.update {
+                it.copy(targetWakeMin = com.somnia.domain.sleep.TimeMath.normalize(now + 60 + 5 * it.cycleMin + it.latencyMin))
+            }
+        }
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        settle(3000)
+        shot("phone_9_evening")
+    }
+
+    /** Petit téléphone et texte agrandi (réglage d'accessibilité). */
+    @Test @Config(qualifiers = "w340dp-h4200dp-mdpi")
+    fun small() = tour("small", fontScale = 1.3f)
+
+    /** Nouvel utilisateur : aucune nuit enregistrée. */
+    @Test @Config(qualifiers = "w400dp-h2600dp-mdpi")
+    fun newUser() = tour("new", nights = 0)
 
     /** Réglages. */
     @Test @Config(qualifiers = "w400dp-h3200dp-mdpi")

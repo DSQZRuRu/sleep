@@ -57,7 +57,7 @@ fun GameButton(
     val face = if (enabled) color else Color(0xFF3B4470)
     Box(
         modifier.height(height + depth).alpha(if (enabled) 1f else 0.7f)
-            .clickable(interaction, indication = null, enabled = enabled, onClick = {
+            .clickable(interaction, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = {
                 haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 onClick()
             }),
