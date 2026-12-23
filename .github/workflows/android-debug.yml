@@ -58,6 +58,22 @@ jobs:
           gh release list --limit 100 --json tagName --jq '.[10:][].tagName' \
             | xargs -r -n1 gh release delete --cleanup-tag --yes
 
+      # Captures d'écran de l'interface (données de démonstration) pour revoir le design.
+      - name: Screenshots
+        continue-on-error: true
+        run: ./gradlew --no-daemon testDebugUnitTest -Pscreens --tests 'com.somnia.screens.*'
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ github.run_number }}
+          path: |
+            app/build/screens/
+            app/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v4

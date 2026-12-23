@@ -1,0 +1,97 @@
+package com.somnia.screens
+
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.somnia.SomniaApp
+import com.somnia.data.db.EpochEntity
+import com.somnia.data.db.ProfileEntity
+import com.somnia.data.db.SleepSessionEntity
+import com.somnia.data.repository.Clock
+import com.somnia.domain.sleep.NightSimulator
+import com.somnia.ui.navigation.SomniaRoot
+import com.somnia.ui.theme.SomniaTheme
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import android.os.Looper
+
+/**
+ * Captures d'écran de l'app avec des données de démonstration (3 semaines de nuits simulées).
+ * Lancé seulement avec -Pscreens : les images servent à revoir l'interface, pas à comparer.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class ScreenshotTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val app get() = ApplicationProvider.getApplicationContext<SomniaApp>()
+
+    private fun seed() = runBlocking {
+        val c = app.container
+        c.profileRepository.save(ProfileEntity(onboardingDone = true, targetWakeMin = 7 * 60 + 30, nightsLearned = 12))
+        val today = Clock.today()
+        for (d in 21 downTo 1) {
+            if (d == 9 || d == 15) continue // quelques nuits non suivies
+            val bedMin = 23 * 60 + listOf(-20, 0, 10, 35, -5, 50, 15)[d % 7]
+            val start = Clock.startOfDayMillis(today - d) + bedMin * 60_000L
+            val minutes = listOf(450, 480, 420, 510, 465, 390, 495)[d % 7]
+            val id = c.database.sleepDao().insertSession(
+                SleepSessionEntity(startTime = start, targetBedMin = 23 * 60, targetWakeMin = 7 * 60 + 30),
+            )
+            NightSimulator.generate(start, minutes).forEach {
+                c.database.sleepDao().insertEpoch(EpochEntity(sessionId = id, timestamp = it.timestamp, motionCount = it.motionCount))
+            }
+            c.nightProcessor.finalizeSensorSession(id, start + minutes * 60_000L, detectEarlierSleep = false)
+            c.sleepRepository.markRewardsSeen(id)
+            if (d % 3 != 0) c.nightProcessor.setMorningRating(id, listOf(3, 4, 5, 2, 4)[d % 5])
+        }
+        c.gameRepository.addStardust(400)
+    }
+
+    private fun settle(ms: Long = 1500) {
+        repeat(6) {
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(ms / 6)
+            compose.mainClock.advanceTimeBy(ms / 6)
+        }
+    }
+
+    private fun shot(name: String) {
+        settle()
+        compose.onRoot().captureRoboImage("build/screens/$name.png")
+    }
+
+    private fun tab(label: String) {
+        compose.onAllNodesWithText(label)[0].performClick()
+        settle()
+    }
+
+    private fun tour(prefix: String) {
+        seed()
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        settle(3000)
+        shot("${prefix}_1_home")
+        tab("Historique"); shot("${prefix}_2_history")
+        tab("Carnet"); shot("${prefix}_3_journal")
+        tab("Coach"); shot("${prefix}_4_coach")
+    }
+
+    /** Écran de téléphone réaliste : première impression. */
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun phone() = tour("phone")
+
+    /** Écran très haut : tout le contenu défilant d'un coup d'œil. */
+    @Test @Config(qualifiers = "w400dp-h3200dp-mdpi")
+    fun tall() = tour("tall")
+}

@@ -21,6 +21,8 @@ class SomniaApp : Application() {
         super.onCreate()
         container = AppContainer(this)
         Notifications.createChannels(this)
+        // Tests d'interface (Robolectric) : pas de tâches de fond ni d'alarmes.
+        if (android.os.Build.FINGERPRINT == "robolectric") return
         // Sauvegarde quotidienne dans Téléchargements/Somnia (survit à une désinstallation).
         appScope.launch {
             if (container.profileRepository.get().onboardingDone) container.backupManager.autoBackup()

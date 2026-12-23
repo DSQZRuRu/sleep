@@ -49,6 +49,20 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // Captures d'écran (Robolectric) seulement sur demande : ./gradlew testDebugUnitTest -Pscreens
+                if (project.hasProperty("screens")) {
+                    it.systemProperty("roborazzi.test.record", "true")
+                    it.maxHeapSize = "3g"
+                } else {
+                    it.exclude("**/screens/**")
+                }
+            }
+        }
+    }
     buildFeatures {
         compose = true
         buildConfig = true
@@ -83,4 +97,11 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
