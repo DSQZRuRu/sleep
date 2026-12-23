@@ -93,8 +93,7 @@ fun JournalScreen(vm: JournalViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(span = { full }) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Carnet des rêves", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            com.somnia.ui.components.ScreenHeader("Carnet des rêves", "Créatures, passe lunaire et boutique") {
                 com.somnia.ui.game.ResourceChip("✦", "${ui.game.stardust}", SomniaColors.Gold)
             }
         }

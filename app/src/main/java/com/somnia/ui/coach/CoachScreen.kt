@@ -53,9 +53,8 @@ fun CoachScreen(vm: CoachViewModel, onOpenRitual: () -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            Text("Coach", style = MaterialTheme.typography.headlineMedium)
-            Text("Chronotype : ${chrono.label}" + if (ui.debtMin >= 60) " · dette de sommeil : ${TimeMath.formatDuration(ui.debtMin)}" else "",
-                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+            com.somnia.ui.components.ScreenHeader("Coach",
+                "Chronotype : ${chrono.label}" + if (ui.debtMin >= 60) " · dette de sommeil : ${TimeMath.formatDuration(ui.debtMin)}" else "")
         }
 
         // --- Plan du soir ---

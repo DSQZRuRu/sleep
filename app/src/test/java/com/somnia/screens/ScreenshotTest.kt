@@ -30,7 +30,7 @@ import android.os.Looper
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34])
+@Config(sdk = [35])
 class ScreenshotTest {
     @get:Rule val compose = createComposeRule()
 

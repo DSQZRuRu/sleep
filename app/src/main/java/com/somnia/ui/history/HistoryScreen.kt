@@ -66,9 +66,8 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
     ) {
         item {
             var adding by remember { mutableStateOf(false) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Vos nuits", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
-                TextButton(onClick = { adding = true }) { Text("+ Ajouter une nuit") }
+            com.somnia.ui.components.ScreenHeader("Vos nuits", "Tendances, records et calendrier") {
+                com.somnia.ui.components.ChipButton("+ Nuit", onClick = { adding = true })
             }
             if (adding) AddNightDialog(onDismiss = { adding = false }) { day, bed, wake ->
                 adding = false
@@ -77,11 +76,7 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
         }
         val st = ui.stats
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(7 to "7 jours", 30 to "30 jours", 90 to "3 mois").forEach { (d, l) ->
-                    FilterChip(selected = ui.period == d, onClick = { vm.setPeriod(d) }, label = { Text(l) })
-                }
-            }
+            com.somnia.ui.components.SegmentedPills(listOf(7 to "7 jours", 30 to "30 jours", 90 to "3 mois"), ui.period, vm::setPeriod)
             st?.let {
                 Text("${it.nightsCount} nuit${if (it.nightsCount > 1) "s" else ""} suivie${if (it.nightsCount > 1) "s" else ""} sur ${it.days} · tendances comparées aux ${it.days} jours d'avant",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)

@@ -242,3 +242,49 @@ fun BigStat(value: String, label: String, modifier: Modifier = Modifier, color: 
         Text(label, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted, textAlign = TextAlign.Center, maxLines = 1)
     }
 }
+
+/** En-tête d'écran : grand titre, sous-titre et action à droite. */
+@Composable
+fun ScreenHeader(title: String, subtitle: String? = null, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium)
+            Box(Modifier.size(width = 36.dp, height = 3.dp)
+                .background(Brush.horizontalGradient(listOf(SomniaColors.Gold, SomniaColors.Lavender.copy(alpha = 0f))), RoundedCornerShape(50)))
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, modifier = Modifier.padding(top = 4.dp)) }
+        }
+        trailing?.invoke()
+    }
+}
+
+/** Sélecteur segmenté en pilule (périodes, filtres). */
+@Composable
+fun <T> SegmentedPills(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().background(Color(0x33000000), RoundedCornerShape(50))
+            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(50)).padding(4.dp),
+    ) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            val bg by androidx.compose.animation.animateColorAsState(if (on) SomniaColors.Lavender else Color.Transparent, label = "seg")
+            Box(
+                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(bg).clickable { onSelect(value) }.padding(vertical = 9.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) SomniaColors.Night else SomniaColors.Muted)
+            }
+        }
+    }
+}
+
+/** Petit bouton d'action arrondi (icône + texte). */
+@Composable
+fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = SomniaColors.Lavender) {
+    Text(
+        text,
+        modifier.clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f))
+            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
+            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.labelLarge, color = color,
+    )
+}
