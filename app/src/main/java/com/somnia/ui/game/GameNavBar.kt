@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -32,30 +36,36 @@ import com.somnia.ui.theme.SomniaColors
 
 data class NavItem(val label: String, val icon: Painter, val selected: Boolean, val onClick: () -> Unit)
 
-/** Barre d'onglets flottante façon jeu. */
+/** Barre d'onglets flottante : pilule lumineuse derrière l'onglet actif. */
 @Composable
 fun GameNavBar(items: List<NavItem>, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 14.dp, vertical = 8.dp)
-            .background(Brush.verticalGradient(listOf(Color(0xF21D2547), Color(0xF2111633))), RoundedCornerShape(28.dp))
-            .border(1.dp, Brush.verticalGradient(listOf(SomniaColors.Lavender.copy(alpha = 0.55f), Color.Transparent)), RoundedCornerShape(28.dp))
-            .padding(6.dp),
+        modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
+            .background(Brush.verticalGradient(listOf(Color(0xF51B2246), Color(0xF50E1330))), RoundedCornerShape(30.dp))
+            .border(1.dp, Brush.verticalGradient(listOf(SomniaColors.Lavender.copy(alpha = 0.45f), Color.Transparent)), RoundedCornerShape(30.dp))
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceAround,
     ) {
         items.forEach { item ->
-            val bg by animateColorAsState(if (item.selected) SomniaColors.Lavender.copy(alpha = 0.22f) else Color.Transparent, label = "bg")
-            val tint by animateColorAsState(if (item.selected) SomniaColors.Gold else SomniaColors.Muted, label = "tint")
-            val scale by animateFloatAsState(if (item.selected) 1.12f else 1f, label = "scale")
+            val pill by animateColorAsState(if (item.selected) SomniaColors.Lavender.copy(alpha = 0.26f) else Color.Transparent, label = "bg")
+            val tint by animateColorAsState(if (item.selected) SomniaColors.Moon else SomniaColors.Muted, label = "tint")
+            val labelColor by animateColorAsState(if (item.selected) SomniaColors.Gold else SomniaColors.Muted.copy(alpha = 0.8f), label = "label")
+            val width by androidx.compose.animation.core.animateDpAsState(if (item.selected) 58.dp else 40.dp, label = "w")
             Column(
-                Modifier.weight(1f).background(bg, RoundedCornerShape(22.dp))
-                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = item.onClick)
-                    .padding(vertical = 8.dp),
+                Modifier.weight(1f)
+                    .clickable(remember { MutableInteractionSource() }, indication = null, onClick = item.onClick),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.size(26.dp).scale(scale), contentAlignment = Alignment.Center) {
-                    Icon(item.icon, item.label, tint = tint)
+                Box(
+                    Modifier.width(width).height(32.dp).background(pill, RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (item.selected) Box(Modifier.size(30.dp).background(
+                        Brush.radialGradient(listOf(SomniaColors.Lavender.copy(alpha = 0.35f), Color.Transparent)), CircleShape))
+                    Icon(item.icon, item.label, tint = tint, modifier = Modifier.size(22.dp))
                 }
-                Text(item.label, style = MaterialTheme.typography.labelSmall, color = tint)
+                Spacer(Modifier.height(3.dp))
+                Text(item.label, style = MaterialTheme.typography.labelSmall, color = labelColor)
             }
         }
     }

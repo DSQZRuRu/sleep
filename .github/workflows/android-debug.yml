@@ -61,7 +61,12 @@ jobs:
       # Captures d'écran de l'interface (données de démonstration) pour revoir le design.
       - name: Screenshots
         continue-on-error: true
-        run: ./gradlew --no-daemon testDebugUnitTest -Pscreens --tests 'com.somnia.screens.*'
+        run: |
+          ./gradlew --no-daemon testDebugUnitTest -Pscreens --tests 'com.somnia.screens.*' || {
+            ls -la app/build/robolectric-jars || true
+            grep -h -i -B2 -A12 "unable to locate\|no such directory\|missing the dependency\|<failure" app/build/test-results/testDebugUnitTest/*.xml | head -120
+            exit 1
+          }
 
       # Pré-release « screens » (ignorée par la mise à jour intégrée, qui lit /releases/latest).
       - name: Publish screenshots

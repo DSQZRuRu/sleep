@@ -108,7 +108,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
-    robolectricJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
+    robolectricJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7") { isTransitive = false }
+    robolectricJars("org.robolectric:android-all:14-robolectric-10818077") { isTransitive = false }
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.androidx.test.ext.junit)

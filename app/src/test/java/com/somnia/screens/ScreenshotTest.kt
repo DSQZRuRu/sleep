@@ -82,7 +82,7 @@ class ScreenshotTest {
         compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
         settle(3000)
         shot("${prefix}_1_home")
-        tab("Historique"); shot("${prefix}_2_history")
+        tab("Stats"); shot("${prefix}_2_history")
         tab("Carnet"); shot("${prefix}_3_journal")
         tab("Coach"); shot("${prefix}_4_coach")
     }

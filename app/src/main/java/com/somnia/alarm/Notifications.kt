@@ -139,7 +139,7 @@ object Notifications {
         return NotificationCompat.Builder(context, CHANNEL_INFO)
             .setSmallIcon(R.drawable.ic_moon)
             .setContentTitle("🗓 Votre mois de $name en Somnia")
-            .setContentText("$nights nuits suivies : découvrez votre titre du mois et ce qui vous a réussi (Historique › 30 jours).")
+            .setContentText("$nights nuits suivies : découvrez votre titre du mois et ce qui vous a réussi (Stats › 30 jours).")
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(context, com.somnia.ui.navigation.PendingNav.STATS))
             .build()

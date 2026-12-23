@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Grande étincelle + petite étincelle : le coach -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M10,3c0.5,3.7 2.3,5.5 6,6c-3.7,0.5 -5.5,2.3 -6,6c-0.5,-3.7 -2.3,-5.5 -6,-6c3.7,-0.5 5.5,-2.3 6,-6z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M17.5,13c0.3,2 1.2,2.9 3.2,3.2c-2,0.3 -2.9,1.2 -3.2,3.2c-0.3,-2 -1.2,-2.9 -3.2,-3.2c2,-0.3 2.9,-1.2 3.2,-3.2z"/>
+</vector>

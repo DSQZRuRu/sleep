@@ -52,6 +52,7 @@ import com.somnia.ui.components.CreatureView
 import com.somnia.ui.components.ProgressBar
 import com.somnia.ui.components.SectionLabel
 import com.somnia.ui.components.SomniaCard
+import com.somnia.ui.components.pressable
 import com.somnia.ui.components.StatItem
 import com.somnia.ui.components.TimeStepper
 import com.somnia.ui.permissions.PermissionStatus
@@ -84,6 +85,11 @@ fun HomeScreen(
         GameHud(ui.level, ui.game.streak, ui.game.stardust, ui.stage, ui.mood, trackingStreak = ui.trackingStreak, onSettings = onSettings,
             outfit = room?.layout?.get(com.somnia.domain.game.DecorSlot.BRUMI)?.id)
 
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(top = 4.dp)) {
+            Text(greeting(), style = MaterialTheme.typography.headlineMedium)
+            Text(CompanionLogic.message(ui.mood), style = MaterialTheme.typography.bodyMedium, color = SomniaColors.Muted)
+        }
+
         event?.let { e ->
             val accent = Color(e.accent)
             Column(
@@ -98,108 +104,50 @@ fun HomeScreen(
             }
         }
 
-        // La chambre : Brumi et les créatures installées dans le lit
-        RoomScene(
-            ui.stage, ui.mood, bed, CreatureProgression.bedSlots(ui.level.level),
-            layout = room?.layout ?: com.somnia.domain.game.DecorCatalog.layout(emptyMap()),
-            wakeMin = ui.profile.targetWakeMin,
-            bedMin = ui.idealBed,
-            debtMin = ui.debt?.debtMin ?: 0,
-            onClick = onOpenRoom,
-            onBrumiTouched = vm::brumiTouched,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("${greeting()} · ${ui.stage.label}", style = MaterialTheme.typography.titleMedium)
-            Text(CompanionLogic.message(ui.mood), style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-            Text(
-                if (bed.isEmpty()) "Touchez la chambre pour la décorer, et installez des créatures depuis le Carnet."
-                else "Dans le lit : " + bed.joinToString(" · ") { "${it.creature.name} ${it.creature.bonus.symbol}+${it.bonusPct} %" },
-                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Lavender,
-            )
-        }
-
         // Le soir (de 3 h avant le coucher idéal à 4 h après) ou pendant le suivi, l'essentiel remonte en haut.
         val trackingLive by com.somnia.tracking.TrackingState.status.collectAsStateWithLifecycle()
         val evening = trackingLive.running ||
             com.somnia.domain.sleep.TimeMath.diff(nowMin, ui.idealBed) in -180..240
         val tonightBlock: @Composable () -> Unit = {
-            // Ce soir
-            SomniaCard {
-                SectionLabel("Ce soir")
-                Text("Coucher idéal", color = SomniaColors.Muted)
-                Text(TimeMath.format(ui.idealBed), style = MaterialTheme.typography.displayLarge, color = SomniaColors.Lavender)
-                Text(
-                    "Pour ${ui.options.firstOrNull { it.ideal }?.cycles ?: 5} cycles de ~${ui.profile.cycleMin} min, " +
-                        "en comptant ${ui.profile.latencyMin} min pour vous endormir.",
-                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ui.options.filter { !it.ideal && it.recommended }.forEach {
-                        Text("ou ${TimeMath.format(it.bedtimeMin)} (${it.cycles} cycles)", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                    }
-                }
-            }
-
-            SomniaCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        SectionLabel(if (ui.alarmTonight) "Réveil demain" else "Pas de réveil demain")
-                        Text(
-                            if (ui.profile.smartAlarmEnabled) "Sonne en sommeil léger, dans les ${ui.profile.smartWindowMin} min avant"
-                            else "Sonne à l'heure exacte",
-                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
-                        )
-                    }
-                    Switch(ui.alarmTonight, vm::setAlarmTonight)
-                }
-                if (ui.alarmTonight) {
-                    TimeStepper(ui.profile.targetWakeMin, { vm.setWakeTime(it) }, Modifier.align(Alignment.CenterHorizontally), step = 5)
-                }
-                // Réveil réellement programmé pour la nuit en cours (suivi lancé, même automatiquement).
-                val live by com.somnia.tracking.TrackingState.status.collectAsStateWithLifecycle()
-                if (live.running && live.napMinutes == null) {
-                    val at = live.alarmAt
-                    Text(
-                        if (at == null) "🔕 Suivi en cours : aucun réveil programmé cette nuit."
-                        else "⏰ Suivi en cours : réveil programmé à ${TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(at))}" +
-                            if (ui.profile.smartAlarmEnabled) " (peut sonner jusqu'à ${ui.profile.smartWindowMin} min avant, en sommeil léger)." else ".",
-                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold,
-                    )
-                }
-                if (ui.alarmTonight) {
-                    if (!PermissionStatus.notifications(context) || !PermissionStatus.exactAlarms(context)) {
-                        Text("⚠ Autorisez les notifications et les alarmes exactes dans les réglages pour que le réveil sonne.",
-                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Awake)
-                    }
-                }
-            }
-
-            SomniaCard(Modifier.clickable(onClick = onOpenRitual), accent = SomniaColors.Teal) {
-                val moon = com.somnia.domain.sleep.MoonPhase.fraction(System.currentTimeMillis())
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        SectionLabel("Rituel du soir · 3 min")
-                        Text("Préparer la chambre, respirer avec Brumi, choisir un son d'endormissement.",
-                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                        Text("${com.somnia.domain.sleep.MoonPhase.name(moon)} ce soir", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Gold)
-                    }
-                    Text("›", style = MaterialTheme.typography.headlineMedium, color = SomniaColors.Teal)
-                }
-            }
-
-            val trackingStatus by com.somnia.tracking.TrackingState.status.collectAsStateWithLifecycle()
-            GameButton(
-                if (trackingStatus.running) "Afficher l'écran de nuit" else "Commencer ma nuit",
-                onClick = { SleepTrackingService.start(context, vm.nextAlarmAt()) },
-                modifier = Modifier.fillMaxWidth(),
-                height = 64.dp,
-                leading = "☾",
+            NightHero(
+                ui = ui,
+                nowMin = nowMin,
+                trackingLive = trackingLive,
+                onAlarmToggle = vm::setAlarmTonight,
+                onWakeChange = { vm.setWakeTime(it) },
+                onStart = { SleepTrackingService.start(context, vm.nextAlarmAt()) },
+                permissionsOk = PermissionStatus.notifications(context) && PermissionStatus.exactAlarms(context),
             )
-            Text("Posez le téléphone sur le matelas, près de l'oreiller, puis éteignez l'écran. Branchez-le si possible.",
-                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-
         }
-        if (evening) tonightBlock()
+
+        // La chambre : Brumi et les créatures installées dans le lit
+        val roomBlock: @Composable () -> Unit = {
+            RoomScene(
+                ui.stage, ui.mood, bed, CreatureProgression.bedSlots(ui.level.level),
+                layout = room?.layout ?: com.somnia.domain.game.DecorCatalog.layout(emptyMap()),
+                wakeMin = ui.profile.targetWakeMin,
+                bedMin = ui.idealBed,
+                debtMin = ui.debt?.debtMin ?: 0,
+                onClick = onOpenRoom,
+                onBrumiTouched = vm::brumiTouched,
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text("Brumi · ${ui.stage.label}", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    if (bed.isEmpty()) "Touchez la chambre pour la décorer, et installez des créatures depuis le Carnet."
+                    else "Dans le lit : " + bed.joinToString(" · ") { "${it.creature.name} ${it.creature.bonus.symbol}+${it.bonusPct} %" },
+                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Lavender,
+                )
+            }
+        }
+
+        // Soirée exceptionnelle (2 par semaine)
+        val excDays by vm.exceptionalDays.collectAsStateWithLifecycle()
+        val excTonight = vm.tonight() in excDays
+        val excUsed = vm.exceptionalUsedThisWeek(excDays)
+        var confirmExc by remember { mutableStateOf(false) }
+
+        if (evening) tonightBlock() else roomBlock()
 
         // Ressenti de la nuit dernière, s'il n'a pas été noté (alimente « Ce qui vous réussit »).
         ui.lastNight?.takeIf {
@@ -226,50 +174,6 @@ fun HomeScreen(
         // Roue des rêves (après une nuit enregistrée)
         val wheel by vm.wheelAvailable.collectAsStateWithLifecycle()
         com.somnia.ui.game.DreamWheelCard(wheel, onSpin = vm::spinWheel)
-
-        // Quêtes du jour
-        val quests by vm.quests.collectAsStateWithLifecycle()
-        QuestsCard(quests, onClaim = vm::claimQuest, onChest = vm::openChest)
-
-        // Soirée exceptionnelle (2 par semaine)
-        val excDays by vm.exceptionalDays.collectAsStateWithLifecycle()
-        val excTonight = vm.tonight() in excDays
-        val excUsed = vm.exceptionalUsedThisWeek(excDays)
-        var confirmExc by remember { mutableStateOf(false) }
-        SomniaCard(accent = if (excTonight) SomniaColors.Gold else SomniaColors.Lavender) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    SectionLabel(if (excTonight) "✦ Soirée exceptionnelle ce soir" else "Soirée exceptionnelle")
-                    Text(
-                        if (excTonight) "Profitez ! Pas de rappel, pas de réveil imposé ; votre nuit, même décalée, ne pénalise ni la régularité ni la série."
-                        else "Concert, voyage, soirée… Déclarez-la : votre sommeil décalé ne cassera ni la série ni la régularité. " +
-                            "${com.somnia.domain.game.EXCEPTIONAL_NIGHTS_PER_WEEK - excUsed} restante(s) cette semaine.",
-                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
-                    )
-                }
-            }
-            if (excTonight) {
-                TextButton(onClick = { vm.setExceptionalTonight(false) }) { Text("Annuler la soirée exceptionnelle") }
-            } else {
-                OutlinedButton(
-                    onClick = { confirmExc = true },
-                    enabled = excUsed < com.somnia.domain.game.EXCEPTIONAL_NIGHTS_PER_WEEK,
-                ) { Text("Cette nuit, je veille") }
-            }
-        }
-        if (confirmExc) {
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { confirmExc = false },
-                title = { Text("Soirée exceptionnelle ?") },
-                text = {
-                    Text("Pour cette nuit : rappels et suivi automatique coupés, pas de réveil imposé. " +
-                        "Quand vous dormirez (même à 7 h), la nuit comptera pour ce soir, sans pénalité de régularité, " +
-                        "et votre série sera mise en pause plutôt que cassée. Les récompenses du sommeil restent acquises.")
-                },
-                confirmButton = { TextButton(onClick = { confirmExc = false; vm.setExceptionalTonight(true) }) { Text("C'est parti") } },
-                dismissButton = { TextButton(onClick = { confirmExc = false }) { Text("Annuler") } },
-            )
-        }
 
         // Défi lumière du matin (dans les 3 h après le lever)
         if (sinceWake in 0..180) {
@@ -323,34 +227,46 @@ fun HomeScreen(
             }
         }
 
-        if (!evening) tonightBlock()
+        // Raccourcis : rituel, sieste, soirée exceptionnelle, chambre
+        var napSheet by remember { mutableStateOf(false) }
+        QuickActions(
+            excTonight = excTonight,
+            excLeft = com.somnia.domain.game.EXCEPTIONAL_NIGHTS_PER_WEEK - excUsed,
+            moonName = com.somnia.domain.sleep.MoonPhase.name(com.somnia.domain.sleep.MoonPhase.fraction(System.currentTimeMillis())),
+            onRitual = onOpenRitual,
+            onNap = { napSheet = true },
+            onExceptional = { if (excTonight) vm.setExceptionalTonight(false) else if (excUsed < com.somnia.domain.game.EXCEPTIONAL_NIGHTS_PER_WEEK) confirmExc = true },
+            onRoom = onOpenRoom,
+        )
+        if (napSheet) NapSheet(onDismiss = { napSheet = false }, onStart = { m -> napSheet = false; SleepTrackingService.startNap(context, m) })
 
-        SomniaCard(accent = SomniaColors.Gold) {
-            SectionLabel("Sieste")
-            Text("Réveil avant le sommeil profond, pour éviter de se lever groggy. Les siestes ne comptent pas dans vos nuits.",
-                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(20, 30).forEach { m ->
-                    GameButton("$m min", onClick = { SleepTrackingService.startNap(context, m) }, color = SomniaColors.Gold,
-                        height = 44.dp, leading = "☀", modifier = Modifier.weight(1f))
-                }
-            }
+        if (confirmExc) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { confirmExc = false },
+                title = { Text("Soirée exceptionnelle ?") },
+                text = {
+                    Text("Pour cette nuit : rappels et suivi automatique coupés, pas de réveil imposé. " +
+                        "Quand vous dormirez (même à 7 h), la nuit comptera pour ce soir, sans pénalité de régularité, " +
+                        "et votre série sera mise en pause plutôt que cassée. Les récompenses du sommeil restent acquises.")
+                },
+                confirmButton = { TextButton(onClick = { confirmExc = false; vm.setExceptionalTonight(true) }) { Text("C'est parti") } },
+                dismissButton = { TextButton(onClick = { confirmExc = false }) { Text("Annuler") } },
+            )
         }
 
-        ui.lastNight?.let { n ->
-            SomniaCard {
-                SectionLabel("Dernière nuit")
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    StatItem("Score", "${n.score}", color = SomniaColors.Lavender)
-                    StatItem("Sommeil", TimeMath.formatDuration(n.totalSleepMin))
-                    StatItem("Profond", TimeMath.formatDuration(n.deepMin))
-                }
-                Text(SleepScoreCalculator.label(n.score), color = SomniaColors.Muted)
-            }
-        }
+        if (evening) roomBlock() else tonightBlock()
 
-        SomniaCard(Modifier.clickable(onClick = onOpenTip)) {
-            SectionLabel("Conseil du jour · ${ui.tip.category}")
+        // Quêtes du jour
+        val quests by vm.quests.collectAsStateWithLifecycle()
+        QuestsCard(quests, onClaim = vm::claimQuest, onChest = vm::openChest)
+
+        ui.lastNight?.let { n -> LastNightCard(n) }
+
+        SomniaCard(Modifier.pressable(onClick = onOpenTip), accent = SomniaColors.Teal) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel("Conseil du jour", Modifier.weight(1f))
+                com.somnia.ui.components.Pill(ui.tip.category, SomniaColors.Teal)
+            }
             Text(ui.tip.title, style = MaterialTheme.typography.titleMedium)
             Text(ui.tip.body, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, maxLines = 3)
         }

@@ -67,7 +67,7 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
         item {
             var adding by remember { mutableStateOf(false) }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Historique", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                Text("Vos nuits", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
                 TextButton(onClick = { adding = true }) { Text("+ Ajouter une nuit") }
             }
             if (adding) AddNightDialog(onDismiss = { adding = false }) { day, bed, wake ->

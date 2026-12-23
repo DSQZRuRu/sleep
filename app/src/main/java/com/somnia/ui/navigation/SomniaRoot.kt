@@ -73,11 +73,11 @@ import com.somnia.ui.room.RoomViewModel
 import com.somnia.update.UpdateBanner
 import com.somnia.update.UpdateViewModel
 
-private enum class Tab(val route: String, val label: String, val icon: ImageVector?) {
-    NIGHT("night", "Nuit", null),
-    HISTORY("history", "Historique", Icons.Filled.DateRange),
-    JOURNAL("journal", "Carnet", Icons.Filled.Star),
-    TIPS("tips", "Coach", Icons.Filled.Face),
+private enum class Tab(val route: String, val label: String, val icon: Int) {
+    NIGHT("night", "Nuit", R.drawable.ic_moon),
+    HISTORY("history", "Stats", R.drawable.ic_nav_stats),
+    JOURNAL("journal", "Carnet", R.drawable.ic_nav_journal),
+    TIPS("tips", "Coach", R.drawable.ic_nav_coach),
 }
 
 /**
@@ -153,7 +153,7 @@ private fun MainNavigation(container: AppContainer, autoTracking: Boolean = fals
                 Tab.entries.map { tab ->
                     NavItem(
                         label = tab.label,
-                        icon = tab.icon?.let { rememberVectorPainter(it) } ?: painterResource(R.drawable.ic_moon),
+                        icon = painterResource(tab.icon),
                         selected = route == tab.route,
                         onClick = { goToTab(tab) },
                     )
@@ -161,7 +161,16 @@ private fun MainNavigation(container: AppContainer, autoTracking: Boolean = fals
             )
         },
     ) { padding ->
-        NavHost(nav, startDestination = Tab.NIGHT.route, modifier = Modifier.padding(padding)) {
+        NavHost(
+            nav, startDestination = Tab.NIGHT.route, modifier = Modifier.padding(padding),
+            // Transitions douces : fondu + léger glissé vertical.
+            enterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)) +
+                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(260)) { it / 24 } },
+            exitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)) },
+            popEnterTransition = { androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(260)) },
+            popExitTransition = { androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)) +
+                androidx.compose.animation.slideOutVertically(androidx.compose.animation.core.tween(200)) { it / 24 } },
+        ) {
             composable(Tab.NIGHT.route) {
                 HomeScreen(
                     containerViewModel { HomeViewModel(container) },
