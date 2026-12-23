@@ -406,7 +406,7 @@ private fun DreamReveal(rewards: com.somnia.data.repository.StoredRewards) {
             Text("${total.value.toInt()}", style = MaterialTheme.typography.displayMedium, color = SomniaColors.Gold)
         }
         rewards.event?.let {
-            Text("${it.symbol} ${it.name}", style = MaterialTheme.typography.labelSmall, color = androidx.compose.ui.graphics.Color(it.accent))
+            Text("${it.symbol} ${it.name}", style = MaterialTheme.typography.labelSmall, color = SomniaColors.readable(androidx.compose.ui.graphics.Color(it.accent)))
         }
         rewards.dreamLines.forEachIndexed { i, line ->
             AnimatedVisibility(shown > i, enter = fadeIn() + slideInVertically { -it }) {
@@ -448,7 +448,7 @@ private fun ExpeditionReveal(rewards: com.somnia.data.repository.StoredRewards) 
         if (rewards.expeditionSteps > 0) Text("Expédition : Brumi a avancé de ${rewards.expeditionSteps} étape${if (rewards.expeditionSteps > 1) "s" else ""}",
             style = MaterialTheme.typography.titleSmall)
         rewards.regionsCompleted.forEach { r ->
-            Text("✦ ${r.name} explorée ! +${r.rewardStardust} ✦", color = androidx.compose.ui.graphics.Color(r.accent))
+            Text("✦ ${r.name} explorée ! +${r.rewardStardust} ✦", color = SomniaColors.readable(androidx.compose.ui.graphics.Color(r.accent)))
             androidx.compose.material3.OutlinedButton(onClick = { chapter = r }, modifier = Modifier.fillMaxWidth()) { Text("Lire : ${r.chapterTitle}") }
         }
     }

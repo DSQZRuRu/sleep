@@ -307,8 +307,8 @@ private const val REPLACE = -100
 private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
-            .background(Brush.verticalGradient(listOf(SomniaColors.SurfaceHigh, SomniaColors.Night)), RoundedCornerShape(20.dp))
-            .border(1.dp, if (owned != null) SomniaColors.Lavender.copy(alpha = 0.6f) else Color(0x33FFFFFF), RoundedCornerShape(20.dp))
+            .background(Brush.verticalGradient(listOf(SomniaColors.SurfaceHigh, SomniaColors.Panel)), RoundedCornerShape(20.dp))
+            .border(1.dp, if (owned != null) SomniaColors.Lavender.copy(alpha = 0.6f) else SomniaColors.tint(0.2f), RoundedCornerShape(20.dp))
             .clickable(enabled = unlocked, onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -342,11 +342,11 @@ private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, mo
 @Composable
 private fun CreatureTile(e: CreatureEntry, onClick: () -> Unit) {
     val found = e.count > 0
-    val frame = if (found) rarityColor(e.creature.rarity) else Color(0xFF3B4470)
+    val frame = if (found) rarityColor(e.creature.rarity) else SomniaColors.Disabled
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier
-            .background(Brush.verticalGradient(listOf(frame.copy(alpha = if (found) 0.28f else 0.08f), Color(0xEB121734))), shape)
+            .background(Brush.verticalGradient(listOf(frame.copy(alpha = if (found) 0.28f else 0.08f), SomniaColors.Panel)), shape)
             .border(if (found) 2.dp else 1.dp, Brush.verticalGradient(listOf(frame, frame.copy(alpha = 0.25f))), shape)
             .clickable(enabled = found, onClick = onClick).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -448,7 +448,7 @@ private fun MoonPassCard(p: JournalViewModel.PassUi, onClaim: (com.somnia.domain
             Text("${p.daysLeft} j restants", style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted)
         }
         // Barre de progression avec les paliers
-        Box(Modifier.fillMaxWidth().height(14.dp).background(Color(0x22FFFFFF), RoundedCornerShape(7.dp))) {
+        Box(Modifier.fillMaxWidth().height(14.dp).background(SomniaColors.tint(0.13f), RoundedCornerShape(7.dp))) {
             Box(Modifier.fillMaxWidth((p.moons.toFloat() / max).coerceIn(0f, 1f)).height(14.dp)
                 .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(SomniaColors.Deep, SomniaColors.Lavender, SomniaColors.Gold)),
                     RoundedCornerShape(7.dp)))
@@ -464,7 +464,7 @@ private fun MoonPassCard(p: JournalViewModel.PassUi, onClaim: (com.somnia.domain
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(34.dp).background(
-                        if (claimed) SomniaColors.Teal.copy(alpha = 0.3f) else if (reached) SomniaColors.Gold.copy(alpha = 0.3f) else Color(0x14FFFFFF),
+                        if (claimed) SomniaColors.Teal.copy(alpha = 0.3f) else if (reached) SomniaColors.Gold.copy(alpha = 0.3f) else SomniaColors.tint(0.08f),
                         androidx.compose.foundation.shape.CircleShape,
                     ),
                     contentAlignment = Alignment.Center,
@@ -498,7 +498,7 @@ private fun EventCard(ui: JournalUi) {
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             SectionLabel("Événement en cours")
-            Text("${active.symbol} ${active.name}", style = MaterialTheme.typography.titleLarge, color = accent)
+            Text("${active.symbol} ${active.name}", style = MaterialTheme.typography.titleLarge, color = SomniaColors.readable(accent))
             Text(active.description, style = MaterialTheme.typography.bodySmall)
             Text("Jusqu'au ${active.endDate(java.time.LocalDate.now()).format(dayFormat)} · créatures exclusives et bonus ×2 dans le lit",
                 style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
@@ -512,7 +512,7 @@ private fun EventCard(ui: JournalUi) {
         SomniaCard {
             SectionLabel("Prochain événement")
             Text("${next.symbol} ${next.name} · dans ${ui.daysToNextEvent} jour${if (ui.daysToNextEvent > 1) "s" else ""}",
-                style = MaterialTheme.typography.titleMedium, color = Color(next.accent))
+                style = MaterialTheme.typography.titleMedium, color = SomniaColors.readable(Color(next.accent)))
             Text(next.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
         }
     }
@@ -527,7 +527,7 @@ private fun ExpeditionCard(regionIndex: Int, progress: Int) {
     SomniaCard(accent = current?.let { Color(it.accent) } ?: SomniaColors.Gold) {
         SectionLabel("Expédition onirique")
         if (current != null) {
-            Text(current.name, style = MaterialTheme.typography.titleLarge, color = Color(current.accent))
+            Text(current.name, style = MaterialTheme.typography.titleLarge, color = SomniaColors.readable(Color(current.accent)))
             Text(current.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
             com.somnia.ui.game.GameGauge(progress / current.steps.toFloat(), color = Color(current.accent))
             Text("$progress / ${current.steps} étapes · chaque vraie nuit fait avancer Brumi, la régularité et un bon score plus vite",
@@ -545,10 +545,10 @@ private fun ExpeditionCard(regionIndex: Int, progress: Int) {
                 val here = i == regionIndex
                 Box(
                     Modifier.size(if (here) 22.dp else 16.dp)
-                        .background(if (done || here) Color(r.accent) else Color(0xFF2A3157), CircleShape)
-                        .border(2.dp, if (here) Color.White else Color.Transparent, CircleShape),
+                        .background(if (done || here) Color(r.accent) else SomniaColors.Disabled, CircleShape)
+                        .border(2.dp, if (here) SomniaColors.Moon else Color.Transparent, CircleShape),
                     contentAlignment = Alignment.Center,
-                ) { if (done) Text("✓", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Night) }
+                ) { if (done) Text("✓", style = MaterialTheme.typography.labelSmall, color = SomniaColors.OnAccent) }
             }
         }
         if (regionIndex > 0) OutlinedButton(onClick = { reading = true }, modifier = Modifier.fillMaxWidth()) {
@@ -562,7 +562,7 @@ private fun ExpeditionCard(regionIndex: Int, progress: Int) {
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     regions.take(regionIndex).forEach { r ->
-                        Text(r.chapterTitle, style = MaterialTheme.typography.titleMedium, color = Color(r.accent))
+                        Text(r.chapterTitle, style = MaterialTheme.typography.titleMedium, color = SomniaColors.readable(Color(r.accent)))
                         Text(r.chapter)
                     }
                 }

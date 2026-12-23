@@ -1,5 +1,11 @@
 package com.somnia.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -109,7 +115,7 @@ class ScreenshotTest {
         compose.mainClock.autoAdvance = false
         val now = System.currentTimeMillis()
         compose.setContent {
-            SomniaTheme {
+            SomniaTheme(night = true) {
                 com.somnia.ui.tracking.TrackingScreen(
                     com.somnia.tracking.TrackingStatus(running = true, startedAt = now - 95 * 60_000L, alarmAt = now + 6 * 3_600_000L),
                     com.somnia.domain.game.CompanionStage.GROWN,
@@ -141,20 +147,60 @@ class ScreenshotTest {
         shot("tall_7b_morning_all")
     }
 
-    /** Le soir, une heure avant le coucher idéal : la carte « Ce soir » passe en tête. */
+    /** L'accueil à chaque moment de la journée : l'heure du lever est décalée pour simuler l'horloge. */
     @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
-    fun evening() {
+    fun evening() = homeAt("phone_9_evening", minutesToBed = 60)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun day() = homeAt("phone_9_day", minutesToBed = 600)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun dawn() = homeAt("phone_9_dawn", minutesToBed = 1440 - 470)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun lateNight() = homeAt("phone_9_late", minutesToBed = -60)
+
+    @Test @Config(qualifiers = "w340dp-h640dp-xhdpi")
+    fun daySmall() = homeAt("small_9_day", minutesToBed = 600, scale = 1.3f)
+
+    private fun homeAt(name: String, minutesToBed: Int, scale: Float = 1f) {
         seed(nights = 8)
         val now = Clock.minuteOfDay(System.currentTimeMillis())
         runBlocking {
             app.container.profileRepository.update {
-                it.copy(targetWakeMin = com.somnia.domain.sleep.TimeMath.normalize(now + 60 + 5 * it.cycleMin + it.latencyMin))
+                it.copy(targetWakeMin = com.somnia.domain.sleep.TimeMath.normalize(now + minutesToBed + it.preferredCycles * it.cycleMin + it.latencyMin))
             }
         }
         compose.mainClock.autoAdvance = false
-        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        compose.setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, scale),
+            ) { SomniaTheme { SomniaRoot(app.container) } }
+        }
         settle(3000)
-        shot("phone_9_evening")
+        shot(name)
+    }
+
+    /** Contenu des feuilles de l'accueil (la feuille elle-même est une autre fenêtre, hors capture). */
+    @Test @Config(qualifiers = "w400dp-h2200dp-mdpi")
+    fun sheets() {
+        seed()
+        compose.mainClock.autoAdvance = false
+        val vm = com.somnia.ui.home.HomeViewModel(app.container)
+        compose.setContent {
+            SomniaTheme {
+                val ui = vm.ui.collectAsState().value
+                val quests = vm.quests.collectAsState().value
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    com.somnia.ui.home.QuestsCard(quests, onClaim = {}, onChest = {})
+                    com.somnia.ui.game.DreamWheelCard(true, onSpin = { 0 })
+                    com.somnia.ui.home.DayJournal(vm, ui, onOpenTip = {})
+                }
+            }
+        }
+        settle(3000)
+        shot("tall_12_sheets")
     }
 
     /** Petit téléphone et texte agrandi (réglage d'accessibilité). */
@@ -205,7 +251,7 @@ class ScreenshotTest {
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, scale),
             ) {
-                SomniaTheme {
+                SomniaTheme(night = true) {
                     com.somnia.ui.alarm.AlarmScreen("07:30", "Jeudi 24 décembre", com.somnia.domain.game.CompanionStage.GROWN,
                         test = false, nap = false, onUp = {}, onSnooze = {}, onBackToSleep = {})
                 }

@@ -30,17 +30,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.somnia.data.db.SleepSessionEntity
 import com.somnia.domain.sleep.SleepScoreCalculator
 import com.somnia.domain.sleep.TimeMath
 import com.somnia.tracking.TrackingStatus
-import com.somnia.ui.components.ActionTile
 import com.somnia.ui.components.BigStat
 import com.somnia.ui.components.GlowRing
-import com.somnia.ui.components.NightDial
-import com.somnia.ui.components.Pill
 import com.somnia.ui.components.SectionLabel
 import com.somnia.ui.components.SomniaCard
 import com.somnia.ui.components.StageBar
@@ -60,11 +59,11 @@ internal fun countdown(nowMin: Int, bedMin: Int): String {
 }
 
 /**
- * Carte « Ce soir » : cadran 24 h (coucher → réveil), compte à rebours, réglage du réveil
- * et bouton principal pour lancer la nuit.
+ * Panneau du bas de l'accueil : coucher conseillé, réveil (toucher l'heure ouvre la molette)
+ * et le gros bouton « Dormir ».
  */
 @Composable
-internal fun NightHero(
+internal fun SleepPanel(
     ui: HomeUi,
     nowMin: Int,
     trackingLive: TrackingStatus,
@@ -72,7 +71,7 @@ internal fun NightHero(
     onWakeChange: (Int) -> Unit,
     onStart: () -> Unit,
 ) {
-    val ideal = ui.options.firstOrNull { it.ideal }
+    val cycles = ui.options.firstOrNull { it.ideal }?.cycles ?: ui.profile.preferredCycles
     val wake = ui.profile.targetWakeMin
     val context = androidx.compose.ui.platform.LocalContext.current
     val wakeDay = remember(nowMin, ui.profile, ui.alarmTonight) {
@@ -81,63 +80,28 @@ internal fun NightHero(
     }
     var editWake by remember { mutableStateOf(false) }
     SomniaCard(accent = SomniaColors.Lavender) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("Ce soir", Modifier.weight(1f))
-            Pill("${ideal?.cycles ?: ui.profile.preferredCycles} cycles · ${TimeMath.formatDuration((ideal?.cycles ?: ui.profile.preferredCycles) * ui.profile.cycleMin)}",
-                SomniaColors.Teal)
+        val bedTile: @Composable (Modifier) -> Unit = { m ->
+            TimeTile("☾ Coucher", TimeMath.format(ui.idealBed), countdown(nowMin, ui.idealBed), SomniaColors.Lavender, m)
         }
-        val compact = com.somnia.ui.components.isCompact()
-        val lines: @Composable (Modifier) -> Unit = { m ->
-            TimeLine("☾", "Coucher", TimeMath.format(ui.idealBed), SomniaColors.Lavender, m)
-            TimeLine(if (ui.alarmTonight) "⏰" else "🔕", "Réveil", if (ui.alarmTonight) TimeMath.format(wake) else "libre",
-                if (ui.alarmTonight) SomniaColors.Gold else SomniaColors.Muted, m, onClick = { editWake = ui.alarmTonight })
-        }
-        val alternative: @Composable () -> Unit = {
-            ui.options.filter { !it.ideal && it.recommended }.take(1).forEach {
-                Text("ou ${TimeMath.format(it.bedtimeMin)} · ${it.cycles} cycles", style = MaterialTheme.typography.bodySmall,
-                    color = SomniaColors.Muted)
+        val wakeTile: @Composable (Modifier) -> Unit = { m ->
+            TimeTile(
+                if (ui.alarmTonight) "⏰ Réveil $wakeDay" else "🔕 Réveil",
+                if (ui.alarmTonight) TimeMath.format(wake) else "Libre",
+                when {
+                    !ui.alarmTonight -> "aucune alarme $wakeDay"
+                    ui.profile.smartAlarmEnabled -> "ou ${ui.profile.smartWindowMin} min avant, en sommeil léger"
+                    else -> "à l'heure exacte"
+                },
+                if (ui.alarmTonight) SomniaColors.Gold else SomniaColors.Muted,
+                m.pressable(enabled = ui.alarmTonight) { editWake = true },
+            ) {
+                Switch(ui.alarmTonight, onAlarmToggle, Modifier.semantics { contentDescription = "Réveil activé" },
+                    colors = SwitchDefaults.colors(checkedTrackColor = SomniaColors.fill(SomniaColors.Gold), checkedThumbColor = Color.White))
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (compact) Arrangement.Center else Arrangement.Start) {
-            NightDial(ui.idealBed, wake, nowMin, Modifier.size(if (compact) 190.dp else 158.dp), alarmOn = ui.alarmTonight) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("COUCHER", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
-                    Text(TimeMath.format(ui.idealBed), style = MaterialTheme.typography.headlineMedium, color = SomniaColors.Moon)
-                    Text(countdown(nowMin, ui.idealBed), style = MaterialTheme.typography.labelMedium, color = SomniaColors.Lavender,
-                        textAlign = TextAlign.Center)
-                }
-            }
-            if (!compact) {
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    lines(Modifier.fillMaxWidth())
-                    alternative()
-                }
-            }
-        }
-        if (compact) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { lines(Modifier.weight(1f)) }
-            alternative()
-        }
-
-        // Réveil : interrupteur + réglage de l'heure (molette)
-        Row(
-            Modifier.fillMaxWidth().background(Color(0x22000000), RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f).pressable { editWake = ui.alarmTonight }) {
-                Text(if (ui.alarmTonight) "Réveil $wakeDay · ${TimeMath.format(wake)}" else "Pas de réveil $wakeDay",
-                    style = MaterialTheme.typography.titleSmall)
-                Text(
-                    if (!ui.alarmTonight) "Réveil naturel, sans alarme"
-                    else if (ui.profile.smartAlarmEnabled) "En sommeil léger, jusqu'à ${ui.profile.smartWindowMin} min avant · modifier"
-                    else "À l'heure exacte · modifier",
-                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
-                )
-            }
-            Switch(ui.alarmTonight, onAlarmToggle, colors = SwitchDefaults.colors(checkedTrackColor = SomniaColors.Gold,
-                checkedThumbColor = SomniaColors.Night))
+        if (com.somnia.ui.components.isCompact()) { bedTile(Modifier.fillMaxWidth()); wakeTile(Modifier.fillMaxWidth()) }
+        else Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            bedTile(Modifier.weight(0.8f).fillMaxHeight()); wakeTile(Modifier.weight(1.2f).fillMaxHeight())
         }
         if (editWake) com.somnia.ui.components.TimeWheelDialog("Heure du réveil", wake, onDismiss = { editWake = false }) {
             editWake = false
@@ -153,58 +117,29 @@ internal fun NightHero(
             )
         }
         if (ui.alarmTonight) com.somnia.ui.components.AlarmHealthPanel()
-        Spacer(Modifier.height(2.dp))
         GameButton(
-            if (trackingLive.running) "Afficher l'écran de nuit" else "Commencer ma nuit",
-            onClick = onStart, modifier = Modifier.fillMaxWidth(), height = 60.dp, leading = "☾",
+            if (trackingLive.running) "Afficher l'écran de nuit" else "Dormir",
+            onClick = onStart, modifier = Modifier.fillMaxWidth(), height = 64.dp, leading = "☾",
         )
-        Text("Téléphone sur le matelas près de l'oreiller, écran éteint, branché si possible.",
+        Text("$cycles cycles · ${TimeMath.formatDuration(cycles * ui.profile.cycleMin)}" +
+            (ui.options.firstOrNull { !it.ideal && it.recommended }?.let { " · ou ${TimeMath.format(it.bedtimeMin)} pour ${it.cycles} cycles" } ?: ""),
             style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth())
     }
 }
 
 @Composable
-private fun TimeLine(icon: String, label: String, value: String, color: Color, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
-    Row(
-        modifier.then(if (onClick != null) Modifier.pressable(onClick = onClick) else Modifier),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(30.dp).background(color.copy(alpha = 0.16f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-            Text(icon, style = MaterialTheme.typography.labelLarge)
-        }
-        Spacer(Modifier.width(10.dp))
-        Column {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
-            Text(value, style = MaterialTheme.typography.titleMedium, color = color)
-        }
-    }
-}
-
-/** Grille 2 × 2 des raccourcis du soir et de la journée. */
-@Composable
-internal fun QuickActions(
-    excTonight: Boolean,
-    excLeft: Int,
-    moonName: String,
-    onRitual: () -> Unit,
-    onNap: () -> Unit,
-    onExceptional: () -> Unit,
-    onRoom: () -> Unit,
+private fun TimeTile(
+    label: String, value: String, hint: String, color: Color, modifier: Modifier = Modifier,
+    trailing: @Composable (() -> Unit)? = null,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionTile("🌙", "Rituel du soir", "3 min · $moonName", SomniaColors.Teal, Modifier.weight(1f).fillMaxHeight(), onClick = onRitual)
-            ActionTile("☀", "Sieste", "20 ou 30 min, sans réveil groggy", SomniaColors.Gold, Modifier.weight(1f).fillMaxHeight(), onClick = onNap)
+    Column(modifier.background(SomniaColors.SurfaceHigh, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge, color = SomniaColors.Muted)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(value, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, color = color, maxLines = 1)
+            trailing?.invoke()
         }
-        Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionTile(
-                "✦", if (excTonight) "Soirée exceptionnelle" else "Cette nuit, je veille",
-                if (excTonight) "Active ce soir · toucher pour annuler" else "Série protégée · $excLeft restante(s) cette semaine",
-                Color(0xFFFF8FB1), Modifier.weight(1f).fillMaxHeight(), badge = if (excTonight) "ON" else null, onClick = onExceptional,
-            )
-            ActionTile("🛏", "Chambre", "Décorer, habiller Brumi", SomniaColors.Lavender, Modifier.weight(1f).fillMaxHeight(), onClick = onRoom)
-        }
+        Text(hint, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
     }
 }
 

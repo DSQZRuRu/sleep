@@ -37,7 +37,7 @@ fun Hypnogram(stages: List<SleepStage>, modifier: Modifier = Modifier, startLabe
             val rows = mapOf(SleepStage.AWAKE to 0, SleepStage.LIGHT to 1, SleepStage.DEEP to 2)
             val rowH = size.height / 3f
             for (r in 0..2) {
-                drawLine(Color(0x22FFFFFF), Offset(0f, rowH * r + rowH / 2), Offset(size.width, rowH * r + rowH / 2),
+                drawLine(SomniaColors.tint(0.13f), Offset(0f, rowH * r + rowH / 2), Offset(size.width, rowH * r + rowH / 2),
                     strokeWidth = 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 8f)))
             }
             val step = size.width / stages.size
@@ -101,7 +101,7 @@ fun WeeklyBars(data: List<BarDatum>, modifier: Modifier = Modifier) {
                     val deepTop = y(d.deepMin.toFloat())
                     drawRoundRect(SomniaColors.Deep, Offset(x, deepTop), Size(bw, size.height - deepTop), CornerRadius(8f, 8f))
                 } else {
-                    drawRoundRect(Color(0x22FFFFFF), Offset(x, size.height - 6f), Size(bw, 6f), CornerRadius(3f, 3f))
+                    drawRoundRect(SomniaColors.tint(0.13f), Offset(x, size.height - 6f), Size(bw, 6f), CornerRadius(3f, 3f))
                 }
             }
         }
@@ -122,7 +122,7 @@ fun ScoreRing(score: Int, modifier: Modifier = Modifier, progress: Float = score
             val stroke = size.minDimension * 0.08f
             val d = size.minDimension - stroke
             val tl = Offset((size.width - d) / 2, (size.height - d) / 2)
-            drawArc(Color(0x22FFFFFF), 135f, 270f, false, tl, Size(d, d), style = Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(SomniaColors.tint(0.13f), 135f, 270f, false, tl, Size(d, d), style = Stroke(stroke, cap = StrokeCap.Round))
             drawArc(color, 135f, 270f * progress.coerceIn(0f, 1f), false, tl, Size(d, d), style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

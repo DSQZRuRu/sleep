@@ -87,7 +87,7 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier, filled: Bool
             .border(1.dp, color.copy(alpha = if (filled) 0f else 0.35f), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelMedium,
-        color = if (filled) SomniaColors.Night else color,
+        color = if (filled) SomniaColors.OnAccent else color,
         maxLines = 1,
     )
 }
@@ -109,108 +109,6 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
 fun isCompact(): Boolean =
     androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350 * androidx.compose.ui.platform.LocalDensity.current.fontScale
 
-/** Tuile d'action compacte : icône dans un médaillon coloré, titre et sous-titre. */
-@Composable
-fun ActionTile(
-    icon: String,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    modifier: Modifier = Modifier,
-    badge: String? = null,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(22.dp)
-    Column(
-        modifier
-            .pressable(onClick = onClick)
-            .background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f), Color(0xE6141A36))), shape)
-            .border(1.dp, Brush.verticalGradient(listOf(accent.copy(alpha = 0.5f), accent.copy(alpha = 0.05f))), shape)
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(38.dp).background(Brush.radialGradient(listOf(accent.copy(alpha = 0.45f), accent.copy(alpha = 0.12f))), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) { Text(icon, style = MaterialTheme.typography.titleMedium) }
-            Spacer(Modifier.weight(1f))
-            badge?.let { Pill(it, accent) }
-        }
-        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/**
- * Cadran de la nuit sur 24 h : l'arc du coucher au réveil, la position de « maintenant »,
- * un soleil au réveil et une lune au coucher. Minuit en haut.
- */
-@Composable
-fun NightDial(
-    bedMin: Int,
-    wakeMin: Int,
-    nowMin: Int,
-    modifier: Modifier = Modifier,
-    alarmOn: Boolean = true,
-    center: @Composable () -> Unit,
-) {
-    val sweep = remember { Animatable(0f) }
-    LaunchedEffect(bedMin, wakeMin) { sweep.snapTo(0f); sweep.animateTo(1f, tween(900)) }
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.matchParentSize()) {
-            val stroke = size.minDimension * 0.085f
-            val d = size.minDimension - stroke * 2.2f
-            val tl = Offset((size.width - d) / 2, (size.height - d) / 2)
-            val c = Offset(size.width / 2, size.height / 2)
-            val r = d / 2
-            fun angle(min: Int) = min / 1440f * 360f - 90f
-            // Graduations des heures
-            for (h in 0 until 24) {
-                val a = Math.toRadians(angle(h * 60).toDouble())
-                val major = h % 6 == 0
-                val r1 = r - stroke * (if (major) 1.25f else 0.95f)
-                val r2 = r - stroke * 0.7f
-                drawLine(
-                    Color.White.copy(alpha = if (major) 0.45f else 0.16f),
-                    Offset(c.x + r1 * cos(a).toFloat(), c.y + r1 * sin(a).toFloat()),
-                    Offset(c.x + r2 * cos(a).toFloat(), c.y + r2 * sin(a).toFloat()),
-                    strokeWidth = if (major) 3f else 2f, cap = StrokeCap.Round,
-                )
-            }
-            // Piste
-            drawArc(Color(0x26FFFFFF), 0f, 360f, false, tl, Size(d, d), style = Stroke(stroke))
-            // Arc de la nuit
-            val len = ((wakeMin - bedMin + 1440) % 1440).let { if (it == 0) 1440 else it }
-            val sweepDeg = len / 1440f * 360f * sweep.value
-            rotate(angle(bedMin), c) {
-                drawArc(
-                    Brush.sweepGradient(
-                        0f to SomniaColors.Deep, (len / 1440f) * 0.55f to SomniaColors.Lavender, (len / 1440f) to SomniaColors.Teal,
-                        1f to SomniaColors.Deep, center = c,
-                    ),
-                    0f, sweepDeg, false, tl, Size(d, d), style = Stroke(stroke, cap = StrokeCap.Round),
-                )
-            }
-            // Repères : lune au coucher, soleil au réveil
-            fun at(min: Int): Offset {
-                val a = Math.toRadians(angle(min).toDouble())
-                return Offset(c.x + r * cos(a).toFloat(), c.y + r * sin(a).toFloat())
-            }
-            drawCircle(SomniaColors.Night, stroke * 0.62f, at(bedMin))
-            drawCircle(SomniaColors.Lavender, stroke * 0.42f, at(bedMin))
-            drawCircle(SomniaColors.Night, stroke * 0.3f, at(bedMin) + Offset(stroke * 0.18f, -stroke * 0.12f))
-            drawCircle(SomniaColors.Night, stroke * 0.62f, at(wakeMin))
-            drawCircle(if (alarmOn) SomniaColors.Gold else SomniaColors.Muted, stroke * 0.42f, at(wakeMin))
-            // Maintenant
-            val n = at(nowMin)
-            drawCircle(Color.White.copy(alpha = 0.18f), stroke * 0.75f, n)
-            drawCircle(Color.White, stroke * 0.28f, n)
-        }
-        center()
-    }
-}
-
 /** Anneau de score dégradé, animé à l'affichage. */
 @Composable
 fun GlowRing(
@@ -228,7 +126,7 @@ fun GlowRing(
             val stroke = size.minDimension * strokeFraction
             val d = size.minDimension - stroke
             val tl = Offset((size.width - d) / 2, (size.height - d) / 2)
-            drawArc(Color(0x22FFFFFF), 0f, 360f, false, tl, Size(d, d), style = Stroke(stroke))
+            drawArc(SomniaColors.tint(0.13f), 0f, 360f, false, tl, Size(d, d), style = Stroke(stroke))
             rotate(-90f) {
                 drawArc(Brush.sweepGradient(colors + colors.first()), 0f, 360f * p.value, false, tl, Size(d, d),
                     style = Stroke(stroke, cap = StrokeCap.Round))
@@ -264,8 +162,6 @@ fun ScreenHeader(title: String, subtitle: String? = null, modifier: Modifier = M
     Row(modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.headlineMedium)
-            Box(Modifier.size(width = 36.dp, height = 3.dp)
-                .background(Brush.horizontalGradient(listOf(SomniaColors.Gold, SomniaColors.Lavender.copy(alpha = 0f))), RoundedCornerShape(50)))
             subtitle?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, modifier = Modifier.padding(top = 4.dp)) }
         }
         trailing?.invoke()
@@ -280,11 +176,11 @@ fun <T> SegmentedPills(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     accent: Color = SomniaColors.Lavender,
-    selectedText: Color = SomniaColors.Night,
+    selectedText: Color = SomniaColors.OnAccent,
 ) {
     Row(
-        modifier.fillMaxWidth().background(Color(0x33000000), RoundedCornerShape(50))
-            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(50)).padding(4.dp).selectableGroup(),
+        modifier.fillMaxWidth().background(SomniaColors.Well, RoundedCornerShape(50))
+            .border(1.dp, SomniaColors.tint(0.13f), RoundedCornerShape(50)).padding(4.dp).selectableGroup(),
     ) {
         options.forEach { (value, label) ->
             val on = value == selected
@@ -326,8 +222,8 @@ fun EmojiRating(selected: Int?, onRate: (Int) -> Unit, modifier: Modifier = Modi
             val s by animateFloatAsState(if (on) 1.15f else 1f, label = "rate")
             Box(
                 Modifier.size(50.dp).scale(s).clip(CircleShape)
-                    .background(if (on) colors[i].copy(alpha = 0.3f) else Color(0x22FFFFFF))
-                    .border(if (on) 2.dp else 1.dp, if (on) colors[i] else Color(0x33FFFFFF), CircleShape)
+                    .background(if (on) colors[i].copy(alpha = 0.3f) else SomniaColors.tint(0.13f))
+                    .border(if (on) 2.dp else 1.dp, if (on) colors[i] else SomniaColors.tint(0.2f), CircleShape)
                     .selectable(on, role = Role.RadioButton) { onRate(value) }
                     .semantics { contentDescription = names[i] },
                 contentAlignment = Alignment.Center,
@@ -345,12 +241,12 @@ fun DayPicker(selected: Set<Int>, onToggle: (Int) -> Unit, modifier: Modifier = 
             val on = (i + 1) in selected
             Box(
                 Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
-                    .background(if (on) SomniaColors.Lavender else Color(0x22FFFFFF))
-                    .border(1.dp, if (on) SomniaColors.Lavender else Color(0x33FFFFFF), CircleShape)
+                    .background(if (on) SomniaColors.Lavender else SomniaColors.tint(0.13f))
+                    .border(1.dp, if (on) SomniaColors.Lavender else SomniaColors.tint(0.2f), CircleShape)
                     .toggleable(on, role = Role.Checkbox) { onToggle(i + 1) }
                     .semantics { contentDescription = names[i] },
                 contentAlignment = Alignment.Center,
-            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) SomniaColors.Night else SomniaColors.Muted) }
+            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) SomniaColors.OnAccent else SomniaColors.Muted) }
         }
     }
 }

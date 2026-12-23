@@ -96,7 +96,8 @@ jobs:
       matrix:
         tests:
           - phone onboarding night
-          - tall evening
+          - tall sheets
+          - evening day dawn lateNight daySmall
           - morning morningSkip settings
           - small newUser
           - alarm alarmSmall wheel wheelSmall

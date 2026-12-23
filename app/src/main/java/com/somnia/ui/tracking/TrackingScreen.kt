@@ -36,7 +36,7 @@ import com.somnia.domain.sleep.TimeMath
 import com.somnia.tracking.SleepTrackingService
 import com.somnia.tracking.TrackingStatus
 import com.somnia.ui.components.CompanionView
-import com.somnia.ui.theme.SomniaColors
+import com.somnia.ui.theme.NightColors as SomniaColors
 import kotlinx.coroutines.delay
 
 /**

@@ -42,7 +42,7 @@ import com.somnia.domain.game.CompanionMood
 import com.somnia.domain.game.CompanionStage
 import com.somnia.ui.components.CompanionView
 import com.somnia.ui.game.GameButton
-import com.somnia.ui.theme.SomniaColors
+import com.somnia.ui.theme.NightColors as SomniaColors
 
 /** Écran du réveil : l'aube se lève derrière Brumi, deux gros boutons faciles à viser à moitié endormi. */
 @Composable

@@ -68,7 +68,7 @@ fun DreamWheelCard(available: Boolean, onSpin: () -> Int?) {
                         drawArc(Color(0x55FFFFFF), start, seg, true, Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(2f))
                         val mid = Math.toRadians((start + seg / 2).toDouble())
                         val lr = r * 0.66f
-                        val layout = tm.measure(p.label, TextStyle(color = if (p.stardust > 0) SomniaColors.Gold else SomniaColors.Lavender,
+                        val layout = tm.measure(p.label, TextStyle(color = if (p.stardust > 0) SomniaColors.GoldBright else SomniaColors.LavenderBright,
                             fontSize = 12.sp, fontWeight = FontWeight.Bold))
                         val pos = Offset(c.x + (lr * cos(mid)).toFloat(), c.y + (lr * sin(mid)).toFloat())
                         rotate(start + seg / 2 + 90f, pos) {
@@ -77,13 +77,13 @@ fun DreamWheelCard(available: Boolean, onSpin: () -> Int?) {
                     }
                 }
                 drawCircle(Color(0xFF141A36), r * 0.18f, c)
-                drawCircle(SomniaColors.Gold, r * 0.18f, c, style = Stroke(4f))
-                drawCircle(SomniaColors.Gold.copy(alpha = 0.6f), r, c, style = Stroke(5f))
+                drawCircle(SomniaColors.GoldBright, r * 0.18f, c, style = Stroke(4f))
+                drawCircle(SomniaColors.GoldBright.copy(alpha = 0.6f), r, c, style = Stroke(5f))
                 // Pointeur
                 val tip = Path().apply {
                     moveTo(c.x - 14f, 0f); lineTo(c.x + 14f, 0f); lineTo(c.x, 30f); close()
                 }
-                drawPath(tip, SomniaColors.Gold)
+                drawPath(tip, SomniaColors.fill(SomniaColors.Gold))
             }
         }
         val res = result

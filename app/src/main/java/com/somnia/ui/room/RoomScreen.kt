@@ -85,7 +85,7 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
         if (!ui.room.owns(deal)) {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Brush.horizontalGradient(listOf(Color(0x66FFD98A), Color(0xEB1D2547))), RoundedCornerShape(22.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0x66FFD98A), SomniaColors.PanelTop)), RoundedCornerShape(22.dp))
                     .border(2.dp, SomniaColors.Gold, RoundedCornerShape(22.dp))
                     .clickable { vm.selectSlot(deal.slot); vm.preview(deal) }
                     .padding(16.dp),
@@ -117,9 +117,9 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
             val shape = RoundedCornerShape(22.dp)
             Column(
                 Modifier.fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xEB1D2547), Color(0xEB121734))), shape)
+                    .background(Brush.verticalGradient(listOf(SomniaColors.PanelTop, SomniaColors.Panel)), shape)
                     .border(if (selected || installed) 2.dp else 1.dp,
-                        if (installed) SomniaColors.Teal else if (selected) SomniaColors.Lavender else Color(0x33FFFFFF), shape)
+                        if (installed) SomniaColors.Teal else if (selected) SomniaColors.Lavender else SomniaColors.tint(0.2f), shape)
                     .clickable { vm.preview(item) }
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

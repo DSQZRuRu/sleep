@@ -120,13 +120,13 @@ fun CoachScreen(vm: CoachViewModel, onOpenRitual: () -> Unit) {
                                     when (d.success) {
                                         true -> SomniaColors.Teal
                                         false -> SomniaColors.Awake.copy(alpha = 0.5f)
-                                        null -> if (i == progress.todayIndex) SomniaColors.Lavender.copy(alpha = 0.4f) else Color(0x22FFFFFF)
+                                        null -> if (i == progress.todayIndex) SomniaColors.Lavender.copy(alpha = 0.4f) else SomniaColors.tint(0.13f)
                                     }, CircleShape,
                                 ),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(when (d.success) { true -> "✓"; false -> "✕"; null -> "${i + 1}" },
-                                    style = MaterialTheme.typography.labelLarge, color = SomniaColors.Night)
+                                    style = MaterialTheme.typography.labelLarge, color = SomniaColors.OnAccent)
                             }
                         }
                     }

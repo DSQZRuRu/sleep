@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import com.somnia.R
@@ -94,6 +95,9 @@ fun SomniaRoot(container: AppContainer) {
     var showNight by remember { mutableStateOf(false) }
     LaunchedEffect(tracking.running) { if (!tracking.running) showNight = false }
     val p = profile
+    val onNight = tracking.running && (!tracking.auto || showNight)
+    val clock = rememberDayClock(p)
+    ApplyAmbiance(light = !onNight && clock.light)
     when {
         p == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         !p.onboardingDone -> {
@@ -101,18 +105,18 @@ fun SomniaRoot(container: AppContainer) {
             OnboardingScreen(vm, onDone = {})
         }
         // Suivi automatique : l'app reste utilisable ; l'écran de nuit s'affiche sur demande.
-        tracking.running && (!tracking.auto || showNight) -> TrackingScreen(tracking, CompanionStage.forCare(game.companionCare))
+        onNight -> com.somnia.ui.theme.SomniaTheme(night = true) { TrackingScreen(tracking, CompanionStage.forCare(game.companionCare)) }
         pending != null -> {
             val id = pending!!.id
             val vm = containerViewModel(key = "morning-$id") { MorningViewModel(container, id) }
             MorningScreen(vm, onDone = {})
         }
-        else -> MainNavigation(container, autoTracking = tracking.running && tracking.auto, onShowNight = { showNight = true })
+        else -> MainNavigation(container, clock, autoTracking = tracking.running && tracking.auto, onShowNight = { showNight = true })
     }
 }
 
 @Composable
-private fun MainNavigation(container: AppContainer, autoTracking: Boolean = false, onShowNight: () -> Unit = {}) {
+private fun MainNavigation(container: AppContainer, clock: DayClock, autoTracking: Boolean = false, onShowNight: () -> Unit = {}) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
@@ -138,6 +142,11 @@ private fun MainNavigation(container: AppContainer, autoTracking: Boolean = fals
     // Partagé par le bandeau et les réglages (portée de l'activité).
     val updates = containerViewModel { UpdateViewModel(container.appContext) }
 
+    // L'accueil est un lieu : son paysage occupe tout l'écran, sous les barres.
+    val scape by androidx.compose.animation.core.animateFloatAsState(if (route == null || route == Tab.NIGHT.route) 1f else 0f,
+        androidx.compose.animation.core.tween(420), label = "paysage")
+    Box(Modifier.fillMaxSize()) {
+    if (scape > 0f) com.somnia.ui.game.DreamScape(clock.weights, Modifier.fillMaxSize().alpha(scape))
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
@@ -221,6 +230,40 @@ private fun MainNavigation(container: AppContainer, autoTracking: Boolean = fals
             composable("night/{id}", arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
                 val id = entry.arguments?.getLong("id") ?: 0L
                 NightDetailScreen(containerViewModel(key = "night-$id") { NightDetailViewModel(container, id) }, onBack = { nav.popBackStack() })
+            }
+        }
+    }
+    }
+}
+
+/** Moment de la journée selon le rythme de l'utilisateur. */
+private class DayClock(val weights: Map<com.somnia.domain.sleep.DayPhase, Float>) {
+    /** Clair de l'aube au soir ; sombre dès le crépuscule (3 h avant le coucher). */
+    val light = (weights[com.somnia.domain.sleep.DayPhase.DAWN] ?: 0f) + (weights[com.somnia.domain.sleep.DayPhase.DAY] ?: 0f) >= 0.5f
+}
+
+@Composable
+private fun rememberDayClock(profile: ProfileEntity?): DayClock {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { now = System.currentTimeMillis(); onPauseOrDispose { } }
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000L); now = System.currentTimeMillis() } }
+    val p = profile ?: ProfileEntity()
+    return remember(now, p) {
+        DayClock(com.somnia.domain.sleep.DayCycle.weights(com.somnia.data.repository.Clock.minuteOfDay(now), p.targetWakeMin,
+            com.somnia.data.repository.ProfileRepository.idealBedtime(p)))
+    }
+}
+
+/** Applique la palette et accorde les icônes de la barre d'état au fond. */
+@Composable
+private fun ApplyAmbiance(light: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.SideEffect {
+        SomniaColors.light = light
+        (view.context as? android.app.Activity)?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, view).run {
+                isAppearanceLightStatusBars = light
+                isAppearanceLightNavigationBars = light
             }
         }
     }

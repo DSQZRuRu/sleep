@@ -20,16 +20,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.lerp
 import com.somnia.ui.theme.SomniaColors
 
-/** Panneau de jeu : verre sombre, liseré lumineux et reflet en haut. */
+/** Panneau de jeu : crème le jour, indigo doux la nuit, posé sur une tranche colorée. */
 @Composable
 fun SomniaCard(modifier: Modifier = Modifier, accent: Color = SomniaColors.Lavender, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(28.dp)
+    val lip = lerp(accent, if (SomniaColors.light) Color(0xFFCFC8E6) else Color(0xFF12143A), if (SomniaColors.light) 0.72f else 0.7f)
     Column(
         modifier.fillMaxWidth()
-            .background(Brush.verticalGradient(listOf(Color(0xEB1D2547), Color(0xEB121734))), shape)
-            .border(1.5.dp, Brush.verticalGradient(listOf(accent.copy(alpha = 0.55f), accent.copy(alpha = 0.08f))), shape)
+            // Tranche colorée sous le panneau : un objet posé dans le décor plutôt qu'une carte plate.
+            .drawBehind {
+                val r = CornerRadius(28.dp.toPx())
+                drawRoundRect(lip, Offset(0f, 4.dp.toPx()), size, r)
+            }
+            .background(Brush.verticalGradient(listOf(SomniaColors.PanelTop, SomniaColors.Panel)), shape)
+            .border(2.dp, if (SomniaColors.light) Color.White else SomniaColors.tint(0.10f), shape)
             .clip(shape)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -39,7 +49,7 @@ fun SomniaCard(modifier: Modifier = Modifier, accent: Color = SomniaColors.Laven
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), modifier, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
+    Text(text, modifier, style = MaterialTheme.typography.titleSmall, color = SomniaColors.Muted)
 }
 
 @Composable

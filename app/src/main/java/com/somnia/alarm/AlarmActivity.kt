@@ -54,7 +54,7 @@ class AlarmActivity : ComponentActivity() {
             finish()
         }
         setContent {
-            SomniaTheme {
+            SomniaTheme(night = true) {
                 val status by TrackingState.status.collectAsStateWithLifecycle()
                 val test = remember { TrackingState.status.value.test }
                 var now by remember { mutableStateOf(Date()) }

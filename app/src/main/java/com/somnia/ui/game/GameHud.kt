@@ -52,15 +52,15 @@ fun GameHud(
     }
     Column(
         modifier.fillMaxWidth()
-            .background(Brush.horizontalGradient(listOf(Color(0xE61D2547), Color(0xCC141A36))), RoundedCornerShape(24.dp))
-            .border(1.dp, Brush.horizontalGradient(listOf(SomniaColors.Lavender.copy(alpha = 0.5f), Color.Transparent)), RoundedCornerShape(24.dp))
+            .background(Brush.horizontalGradient(listOf(SomniaColors.PanelTop, SomniaColors.Panel)), RoundedCornerShape(24.dp))
+            .border(2.dp, if (SomniaColors.light) Color.White else SomniaColors.tint(0.1f), RoundedCornerShape(24.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             Box(
-                Modifier.size(52.dp).background(Brush.radialGradient(listOf(Color(0xFF3A4590), SomniaColors.Night)), CircleShape)
+                Modifier.size(52.dp).background(Brush.radialGradient(listOf(SomniaColors.PanelTop, SomniaColors.Night)), CircleShape)
                     .border(2.dp, SomniaColors.Lavender.copy(alpha = 0.7f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) { CompanionView(stage, mood, Modifier.size(46.dp), outfit = outfit) }
@@ -81,7 +81,7 @@ fun GameHud(
         }
         onSettings?.let {
             Box(
-                Modifier.padding(start = 6.dp).size(36.dp).background(Color(0x33FFFFFF), CircleShape).clickable(onClick = it),
+                Modifier.padding(start = 6.dp).size(36.dp).background(SomniaColors.tint(0.2f), CircleShape).clickable(onClick = it),
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Filled.Settings, "Réglages", tint = SomniaColors.Moon, modifier = Modifier.size(20.dp)) }
         }

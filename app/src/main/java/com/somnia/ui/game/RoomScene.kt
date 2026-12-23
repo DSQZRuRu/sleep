@@ -214,7 +214,7 @@ fun RoomScene(
                     .background(Color(0xF2FFFFFF), RoundedCornerShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
-                Text(text, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Night)
+                Text(text, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Ink)
             }
         }
 

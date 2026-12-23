@@ -67,22 +67,22 @@ fun UpdateBanner(vm: UpdateViewModel) {
                     is UpdateUi.Error -> "Touchez pour réessayer"
                     else -> null
                 }
-                Text(title, color = SomniaColors.Night, style = MaterialTheme.typography.titleSmall)
-                subtitle?.let { Text(it, color = SomniaColors.Night, style = MaterialTheme.typography.bodySmall) }
+                Text(title, color = SomniaColors.OnAccent, style = MaterialTheme.typography.titleSmall)
+                subtitle?.let { Text(it, color = SomniaColors.OnAccent, style = MaterialTheme.typography.bodySmall) }
             }
             if (state is UpdateUi.Available) {
                 Spacer(Modifier.width(8.dp))
-                TextButton(onClick = vm::dismiss) { Text("Plus tard", color = SomniaColors.Night) }
+                TextButton(onClick = vm::dismiss) { Text("Plus tard", color = SomniaColors.OnAccent) }
             }
         }
         if (state is UpdateUi.Downloading) {
             if (state.progress >= 0f) {
                 LinearProgressIndicator(
                     progress = { state.progress }, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    color = SomniaColors.Night, trackColor = SomniaColors.Night.copy(alpha = 0.2f),
+                    color = SomniaColors.OnAccent, trackColor = SomniaColors.OnAccent.copy(alpha = 0.2f),
                 )
             } else {
-                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp), color = SomniaColors.Night)
+                LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 6.dp), color = SomniaColors.OnAccent)
             }
         }
     }

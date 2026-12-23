@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.Color
 fun SoundscapePicker(modifier: Modifier = Modifier, dim: Boolean = false) {
     val state by Soundscape.state.collectAsStateWithLifecycle()
     var minutes by remember { mutableIntStateOf(30) }
-    val muted = if (dim) SomniaColors.Muted.copy(alpha = 0.6f) else SomniaColors.Muted
+    val muted = if (dim) com.somnia.ui.theme.NightColors.Muted.copy(alpha = 0.6f) else SomniaColors.Muted
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SoundKind.entries.forEach { k ->
@@ -48,7 +48,7 @@ fun SoundscapePicker(modifier: Modifier = Modifier, dim: Boolean = false) {
                 state.playing?.let { Soundscape.play(it, m) }
             },
             accent = if (dim) Color(0xFF2E3566) else SomniaColors.Lavender,
-            selectedText = if (dim) SomniaColors.Moon else SomniaColors.Night,
+            selectedText = if (dim) com.somnia.ui.theme.NightColors.Moon else SomniaColors.OnAccent,
         )
         state.endsAt?.let {
             Row(verticalAlignment = Alignment.CenterVertically) {

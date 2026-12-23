@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -43,7 +44,7 @@ fun GameButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     color: Color = SomniaColors.Lavender,
-    textColor: Color = SomniaColors.Night,
+    textColor: Color = Color.Unspecified,
     enabled: Boolean = true,
     height: Dp = 56.dp,
     leading: String? = null,
@@ -56,7 +57,8 @@ fun GameButton(
     val h = height * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     val press by animateDpAsState(if (pressed && enabled) depth - 1.dp else 0.dp, spring(stiffness = 2000f), label = "press")
     val shape = RoundedCornerShape(h / 2)
-    val face = if (enabled) color else Color(0xFF3B4470)
+    val face = if (enabled) SomniaColors.fill(color) else SomniaColors.Disabled
+    val ink = if (textColor != Color.Unspecified) textColor else if (face.luminance() > 0.32f) SomniaColors.Ink else Color.White
     Box(
         modifier.height(h + depth).alpha(if (enabled) 1f else 0.7f)
             .clickable(interaction, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = {
@@ -66,7 +68,7 @@ fun GameButton(
     ) {
         Box(
             Modifier.fillMaxWidth().height(h).offset(y = depth)
-                .background(lerp(face, Color.Black, 0.45f), shape),
+                .background(lerp(face, Color(0xFF2B2450), 0.4f), shape),
         )
         Box(
             Modifier.fillMaxWidth().height(h).offset(y = press)
@@ -75,8 +77,8 @@ fun GameButton(
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                leading?.let { Text(it, color = textColor, style = MaterialTheme.typography.titleMedium); Spacer(Modifier.width(8.dp)) }
-                Text(text, color = if (enabled) textColor else SomniaColors.Muted, style = MaterialTheme.typography.titleMedium,
+                leading?.let { Text(it, color = ink, style = MaterialTheme.typography.titleMedium); Spacer(Modifier.width(8.dp)) }
+                Text(text, color = if (enabled) ink else SomniaColors.Muted, style = MaterialTheme.typography.titleMedium,
                     textAlign = TextAlign.Center)
             }
         }
@@ -87,8 +89,8 @@ fun GameButton(
 @Composable
 fun ResourceChip(symbol: String, value: String, color: Color, modifier: Modifier = Modifier) {
     Row(
-        modifier.background(Color(0xCC141A36), RoundedCornerShape(50))
-            .border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(50))
+        modifier.background(SomniaColors.Panel, RoundedCornerShape(50))
+            .border(2.dp, if (SomniaColors.light) Color.White else color.copy(alpha = 0.4f), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -102,10 +104,11 @@ fun ResourceChip(symbol: String, value: String, color: Color, modifier: Modifier
 @Composable
 fun GameGauge(progress: Float, modifier: Modifier = Modifier, color: Color = SomniaColors.Gold, height: Dp = 12.dp) {
     val shape = RoundedCornerShape(height / 2)
-    Box(modifier.fillMaxWidth().height(height).clip(shape).background(Color(0x55000000)).border(1.dp, Color(0x33FFFFFF), shape)) {
+    val fill = SomniaColors.fill(color)
+    Box(modifier.fillMaxWidth().height(height).clip(shape).background(SomniaColors.Well).border(1.dp, SomniaColors.tint(0.2f), shape)) {
         Box(
             Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(height).clip(shape)
-                .background(Brush.verticalGradient(listOf(lerp(color, Color.White, 0.4f), color, lerp(color, Color.Black, 0.2f)))),
+                .background(Brush.verticalGradient(listOf(lerp(fill, Color.White, 0.4f), fill, lerp(fill, Color.Black, 0.12f)))),
         )
         Box(Modifier.fillMaxWidth().height(height / 3).padding(horizontal = 6.dp).offset(y = 2.dp)
             .background(Color.White.copy(alpha = 0.18f), shape))
@@ -116,11 +119,11 @@ fun GameGauge(progress: Float, modifier: Modifier = Modifier, color: Color = Som
 @Composable
 fun LevelBadge(level: Int, modifier: Modifier = Modifier, size: Dp = 30.dp) {
     Box(
-        modifier.size(size).background(Brush.verticalGradient(listOf(Color(0xFFFFE6A8), SomniaColors.Gold, Color(0xFFE0A33A))), CircleShape)
-            .border(2.dp, SomniaColors.Night, CircleShape),
+        modifier.size(size).background(Brush.verticalGradient(listOf(Color(0xFFFFE6A8), SomniaColors.GoldBright, Color(0xFFE0A33A))), CircleShape)
+            .border(2.dp, Color.White, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text("$level", color = SomniaColors.Night, style = MaterialTheme.typography.labelLarge)
+        Text("$level", color = SomniaColors.Ink, style = MaterialTheme.typography.labelLarge)
     }
 }
 

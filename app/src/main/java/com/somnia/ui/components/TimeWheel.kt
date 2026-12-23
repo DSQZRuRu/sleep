@@ -147,7 +147,7 @@ private fun Wheel(count: Int, value: Int, label: String, onValue: (Int) -> Unit)
                     "%02d".format(i % count),
                     Modifier.scale(if (distance == 0) 1f else if (distance == 1) 0.8f else 0.65f)
                         .alpha(if (distance == 0) 1f else if (distance == 1) 0.6f else 0.3f),
-                    style = MaterialTheme.typography.displaySmall, color = if (distance == 0) Color.White else SomniaColors.Moon, maxLines = 1,
+                    style = MaterialTheme.typography.displaySmall, color = if (distance == 0) SomniaColors.Lavender else SomniaColors.Moon, maxLines = 1,
                 )
             }
         }

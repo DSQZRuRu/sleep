@@ -46,8 +46,8 @@ import java.time.LocalDate
 import java.time.format.TextStyle as JTextStyle
 import java.util.Locale
 
-private val Grid = Color(0x1FFFFFFF)
-private val LabelStyle = TextStyle(color = SomniaColors.Muted, fontSize = 10.sp)
+private val Grid get() = SomniaColors.tint(0.12f)
+private val LabelStyle get() = TextStyle(color = SomniaColors.Muted, fontSize = 10.sp)
 private val AxisWidth = 30.dp
 
 /** Libellés de l'axe X selon la période (jours de semaine, numéros de jour, ou débuts de semaine). */
@@ -75,10 +75,10 @@ private fun XAxis(points: List<StatPoint>, weekly: Boolean) {
 fun KpiTile(label: String, kpi: Kpi, format: (Int) -> String, modifier: Modifier = Modifier,
             color: Color = SomniaColors.Moon, higherIsBetter: Boolean = true, deltaFormat: (Int) -> String = { "$it" }) {
     Column(
-        modifier.background(Color(0x14FFFFFF), RoundedCornerShape(18.dp)).padding(12.dp),
+        modifier.background(SomniaColors.tint(0.08f), RoundedCornerShape(18.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted, maxLines = 2)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted, maxLines = 2)
         Text(kpi.value?.let(format) ?: "—", style = MaterialTheme.typography.titleLarge, color = color)
         val d = kpi.delta
         if (d == null) Text("pas de comparaison", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
@@ -118,7 +118,7 @@ fun DurationChart(points: List<StatPoint>, avg: Int?, weekly: Boolean) {
                     drawRoundRect(if (p.exceptional) SomniaColors.Gold else c, Offset(x, top), Size(bw, size.height - top),
                         CornerRadius(bw / 3, bw / 3))
                 } else {
-                    drawRoundRect(Color(0x22FFFFFF), Offset(x, size.height - 4f), Size(bw, 4f), CornerRadius(2f, 2f))
+                    drawRoundRect(SomniaColors.tint(0.13f), Offset(x, size.height - 4f), Size(bw, 4f), CornerRadius(2f, 2f))
                 }
             }
             avg?.let {
@@ -212,7 +212,7 @@ fun ScoreChart(points: List<StatPoint>, weekly: Boolean) {
 fun StageSplit(light: Int, deep: Int, awake: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Canvas(Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(11.dp))) {
-            drawRect(Color(0x22FFFFFF))
+            drawRect(SomniaColors.tint(0.13f))
             var x = 0f
             listOf(deep to SomniaColors.Deep, light to SomniaColors.Light, awake to SomniaColors.Awake).forEach { (pct, c) ->
                 val ww = size.width * pct / 100f
@@ -251,7 +251,7 @@ fun WeekdayChart(values: List<Int?>) {
                     style = MaterialTheme.typography.labelMedium, color = if (i >= 4) SomniaColors.Gold else SomniaColors.Muted)
                 Box(Modifier.weight(1f).height(14.dp)) {
                     Canvas(Modifier.fillMaxWidth().height(14.dp)) {
-                        drawRoundRect(Color(0x14FFFFFF), cornerRadius = CornerRadius(7.dp.toPx()))
+                        drawRoundRect(SomniaColors.tint(0.08f), cornerRadius = CornerRadius(7.dp.toPx()))
                         if (v != null) {
                             val c = if (v in 420..540) SomniaColors.Teal else if (v < 360) SomniaColors.Awake else SomniaColors.Light
                             drawRoundRect(c, size = Size(size.width * v / max, size.height), cornerRadius = CornerRadius(7.dp.toPx()))
@@ -318,7 +318,7 @@ fun SleepCalendar(sessions: List<com.somnia.data.db.SleepSessionEntity>, onOpen:
                         if (date != null) {
                             val s = byDay[date.toEpochDay()]
                             val bg = when {
-                                s == null -> Color(0x10FFFFFF)
+                                s == null -> SomniaColors.tint(0.06f)
                                 s.exceptional -> SomniaColors.Gold.copy(alpha = 0.55f)
                                 s.score >= 80 -> SomniaColors.Teal.copy(alpha = 0.85f)
                                 s.score >= 65 -> SomniaColors.Teal.copy(alpha = 0.45f)
