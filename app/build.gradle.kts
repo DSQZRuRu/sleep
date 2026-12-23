@@ -1,3 +1,5 @@
+import java.time.Duration
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -66,7 +68,7 @@ android {
                     it.systemProperty("robolectric.offline", "true")
                     it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath)
                     it.systemProperty("roborazzi.test.record", "true")
-                    it.timeout.set(java.time.Duration.ofMinutes(6))
+                    it.timeout.set(Duration.ofMinutes(6))
                     it.testLogging { events("started", "passed", "failed", "skipped") }
                     it.maxHeapSize = "3g"
                 } else {
