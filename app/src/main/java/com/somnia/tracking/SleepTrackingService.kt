@@ -154,6 +154,9 @@ class SleepTrackingService : LifecycleService() {
             if (open != null && open.isNap) napMode = napMode ?: ((open.alarmTargetTime ?: open.startTime) - open.startTime).div(60_000L).toInt()
             sessionId = id
             alarmAt = open?.alarmTargetTime ?: requestedAlarm
+            // Reprise après redémarrage du processus : un réveil qui a déjà sonné ne doit pas
+            // resonner (« Je me rendors ») ; une répétition en cours reste programmée dans AlarmManager.
+            if (open?.alarmRangAt != null) { alarmAt = null; alarmRang = true }
             smartEnabled = profile.smartAlarmEnabled
             smartWindowMs = profile.smartWindowMin * 60_000L
 
@@ -163,7 +166,10 @@ class SleepTrackingService : LifecycleService() {
             registerScreenReceiver()
             acquireWakeLock()
             // Le service fait foi pendant le suivi : pas de réveil = on annule aussi le réveil de secours.
-            alarmAt.let { if (it != null && it > System.currentTimeMillis()) container.alarmScheduler.schedule(it) else container.alarmScheduler.cancel() }
+            alarmAt.let {
+                if (it != null && it > System.currentTimeMillis()) container.alarmScheduler.schedule(it)
+                else if (!alarmRang) container.alarmScheduler.cancel()
+            }
 
             TrackingState.set(
                 TrackingStatus(

@@ -444,3 +444,29 @@ class PersonalNeedTest {
         org.junit.Assert.assertNull(res.durationCorrelation) // durée constante
     }
 }
+
+class SleepTitleTest {
+    private fun night(id: Long, day: Long, bed: Int, sleep: Int, score: Int) =
+        com.somnia.domain.sleep.StatNight(id, day, 1, bed, (bed + sleep) % 1440, sleep, score, true)
+
+    @org.junit.Test fun regularSleeperGetsSwissClock() {
+        val nights = (70L until 100L).map { night(it, it, 23 * 60, 450, 70) }
+        val s = com.somnia.domain.sleep.SleepStats.compute(nights, 100, 30)
+        val t = com.somnia.domain.game.SleepTitles.pick(s)!!
+        org.junit.Assert.assertEquals("Horloge suisse", t.name)
+        val share = com.somnia.domain.game.SleepTitles.shareText(s, t, "30 derniers jours")
+        org.junit.Assert.assertTrue(share.contains("30 nuits suivies"))
+        org.junit.Assert.assertTrue(share.contains("Coucher moyen 23:00") || share.contains("Coucher moyen 23 h"))
+    }
+
+    @org.junit.Test fun tooFewNights() {
+        val s = com.somnia.domain.sleep.SleepStats.compute(listOf(night(1, 99, 1380, 450, 80)), 100, 7)
+        org.junit.Assert.assertNull(com.somnia.domain.game.SleepTitles.pick(s))
+    }
+
+    @org.junit.Test fun shortSleeperIsOwl() {
+        val nights = (93L until 100L).map { night(it, it, (it.toInt() % 3) * 90, 330, 50) }
+        val s = com.somnia.domain.sleep.SleepStats.compute(nights, 100, 7)
+        org.junit.Assert.assertEquals("Chouette de nuit", com.somnia.domain.game.SleepTitles.pick(s)!!.name)
+    }
+}

@@ -88,6 +88,28 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
             }
         }
         if (st != null) {
+            com.somnia.domain.game.SleepTitles.pick(st)?.let { title ->
+                item {
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    val label = when (ui.period) { 7 -> "7 derniers jours"; 30 -> "30 derniers jours"; else -> "3 derniers mois" }
+                    SomniaCard(accent = SomniaColors.Gold) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(title.emoji, style = MaterialTheme.typography.displaySmall)
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                SectionLabel("Votre titre · $label")
+                                Text(title.name, style = MaterialTheme.typography.titleLarge, color = SomniaColors.Gold)
+                                Text(title.reason, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                            }
+                        }
+                        TextButton(onClick = {
+                            val text = com.somnia.domain.game.SleepTitles.shareText(st, title, label)
+                            val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+                                .putExtra(android.content.Intent.EXTRA_TEXT, text)
+                            runCatching { ctx.startActivity(android.content.Intent.createChooser(send, "Partager mon sommeil")) }
+                        }) { Text("↗ Partager mon bilan") }
+                    }
+                }
+            }
             item {
                 val dur: (Int) -> String = { TimeMath.formatDuration(it) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
