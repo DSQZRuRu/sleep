@@ -3,6 +3,7 @@ package com.somnia.screens
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -36,7 +37,7 @@ class ScreenshotTest {
 
     private val app get() = ApplicationProvider.getApplicationContext<SomniaApp>()
 
-    private fun seed() = runBlocking {
+    private fun seed(revealLast: Boolean = false) = runBlocking {
         val c = app.container
         c.profileRepository.save(ProfileEntity(onboardingDone = true, targetWakeMin = 7 * 60 + 30, nightsLearned = 12))
         val today = Clock.today()
@@ -52,7 +53,7 @@ class ScreenshotTest {
                 c.database.sleepDao().insertEpoch(EpochEntity(sessionId = id, timestamp = it.timestamp, motionCount = it.motionCount))
             }
             c.nightProcessor.finalizeSensorSession(id, start + minutes * 60_000L, detectEarlierSleep = false)
-            c.sleepRepository.markRewardsSeen(id)
+            if (!(revealLast && d == 1)) c.sleepRepository.markRewardsSeen(id)
             if (d % 3 != 0) c.nightProcessor.setMorningRating(id, listOf(3, 4, 5, 2, 4)[d % 5])
         }
         c.gameRepository.addStardust(400)
@@ -85,6 +86,55 @@ class ScreenshotTest {
         tab("Stats"); shot("${prefix}_2_history")
         tab("Carnet"); shot("${prefix}_3_journal")
         tab("Coach"); shot("${prefix}_4_coach")
+        tab("Nuit")
+        compose.onAllNodesWithText("Chambre")[0].performClick(); settle(); shot("${prefix}_5_room")
+    }
+
+    /** Écran de nuit (suivi en cours). */
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun night() {
+        seed()
+        compose.mainClock.autoAdvance = false
+        val now = System.currentTimeMillis()
+        compose.setContent {
+            SomniaTheme {
+                com.somnia.ui.tracking.TrackingScreen(
+                    com.somnia.tracking.TrackingStatus(running = true, startedAt = now - 95 * 60_000L, alarmAt = now + 6 * 3_600_000L),
+                    com.somnia.domain.game.CompanionStage.GROWN,
+                )
+            }
+        }
+        shot("phone_6_night")
+    }
+
+    /** Matin : révélation de la nuit et de ses récompenses. */
+    @Test @Config(qualifiers = "w400dp-h2400dp-mdpi")
+    fun morning() {
+        seed(revealLast = true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        settle(3000)
+        shot("tall_7_morning")
+    }
+
+    /** Réglages. */
+    @Test @Config(qualifiers = "w400dp-h3200dp-mdpi")
+    fun settings() {
+        seed()
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        settle(2000)
+        compose.onNodeWithContentDescription("Réglages").performClick()
+        shot("tall_8_settings")
+    }
+
+    /** Premier lancement : accueil de l'onboarding. */
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun onboarding() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        settle(2000)
+        shot("phone_0_onboarding")
     }
 
     /** Écran de téléphone réaliste : première impression. */

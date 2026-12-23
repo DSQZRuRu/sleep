@@ -331,13 +331,7 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
                         style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
                 }
                 Text("Comment vous sentez-vous ?", style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("😫", "😕", "😐", "🙂", "😄").forEachIndexed { i, emoji ->
-                        val value = i + 1
-                        if (ui.rating == value) Button(onClick = { vm.rate(value) }) { Text(emoji) }
-                        else OutlinedButton(onClick = { vm.rate(value) }) { Text(emoji) }
-                    }
-                }
+                com.somnia.ui.components.EmojiRating(ui.rating, onRate = vm::rate)
                 Text("Votre ressenti aide Somnia à ajuster votre nombre de cycles idéal.",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center)
                 GameButton("Commencer la journée", onClick = { vm.done(); onDone() }, modifier = Modifier.fillMaxWidth(), leading = "☀")

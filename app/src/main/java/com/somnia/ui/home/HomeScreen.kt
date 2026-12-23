@@ -40,6 +40,7 @@ import com.somnia.domain.sleep.SleepScoreCalculator
 import com.somnia.domain.sleep.TimeMath
 import com.somnia.tracking.SleepTrackingService
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -92,15 +93,20 @@ fun HomeScreen(
 
         event?.let { e ->
             val accent = Color(e.accent)
-            Column(
+            Row(
                 Modifier.fillMaxWidth()
-                    .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.35f), SomniaColors.Surface)), RoundedCornerShape(24.dp))
-                    .clickable(onClick = onOpenJournal)
-                    .padding(16.dp),
+                    .pressable(onClick = onOpenJournal)
+                    .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.32f), Color(0xE6141A36))), RoundedCornerShape(22.dp))
+                    .border(1.dp, Brush.horizontalGradient(listOf(accent.copy(alpha = 0.6f), Color.Transparent)), RoundedCornerShape(22.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("${e.symbol} ${e.name}", style = MaterialTheme.typography.titleMedium, color = accent)
-                Text("Créatures de saison et poussière d'étoiles ×${e.stardustMultiplier}".replace(".0", ""),
-                    style = MaterialTheme.typography.bodySmall)
+                Text(e.symbol, style = MaterialTheme.typography.headlineSmall)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Text(e.name, style = MaterialTheme.typography.titleMedium, color = accent)
+                    Text("Événement · créatures de saison", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                }
+                com.somnia.ui.components.Pill("✦ ×${e.stardustMultiplier}".replace(".0", ""), SomniaColors.Gold)
             }
         }
 
@@ -157,15 +163,7 @@ fun HomeScreen(
         }?.let { n ->
             SomniaCard(accent = SomniaColors.Gold) {
                 SectionLabel("Comment vous sentez-vous ce matin ?")
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("😫", "😕", "😐", "🙂", "😄").forEachIndexed { i, emoji ->
-                        OutlinedButton(
-                            onClick = { vm.rateLastNight(n.id, i + 1) },
-                            modifier = Modifier.size(54.dp),
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                        ) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
-                    }
-                }
+                com.somnia.ui.components.EmojiRating(null, onRate = { vm.rateLastNight(n.id, it) })
                 Text("Quelques matins notés et Somnia saura quelle durée vous réussit vraiment.",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
             }
@@ -292,8 +290,14 @@ private fun QuestsCard(
             SectionLabel("Quêtes du jour", Modifier.weight(1f))
             Text("${q.rows.count { it.claimed }}/${q.rows.size}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Gold)
         }
+        com.somnia.ui.game.GameGauge(q.rows.count { it.claimed } / q.rows.size.toFloat(), height = 8.dp)
         q.rows.forEach { r ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth()
+                    .background(if (r.done && !r.claimed) SomniaColors.Gold.copy(alpha = 0.10f) else Color(0x14FFFFFF), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(r.kind.emoji, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(end = 10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(r.kind.title, style = MaterialTheme.typography.titleSmall,

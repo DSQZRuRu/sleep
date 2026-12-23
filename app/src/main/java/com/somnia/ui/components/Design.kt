@@ -288,3 +288,24 @@ fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         style = MaterialTheme.typography.labelLarge, color = color,
     )
 }
+
+/** Note du ressenti en 5 émojis ronds ; le choix s'agrandit et s'illumine. */
+@Composable
+fun EmojiRating(selected: Int?, onRate: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val faces = listOf("😫", "😕", "😐", "🙂", "😄")
+    val colors = listOf(SomniaColors.Awake, Color(0xFFF2C07B), SomniaColors.Muted, SomniaColors.Teal, SomniaColors.Gold)
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        faces.forEachIndexed { i, emoji ->
+            val value = i + 1
+            val on = selected == value
+            val s by animateFloatAsState(if (on) 1.15f else 1f, label = "rate")
+            Box(
+                Modifier.size(50.dp).scale(s).clip(CircleShape)
+                    .background(if (on) colors[i].copy(alpha = 0.3f) else Color(0x22FFFFFF))
+                    .border(if (on) 2.dp else 1.dp, if (on) colors[i] else Color(0x33FFFFFF), CircleShape)
+                    .clickable { onRate(value) },
+                contentAlignment = Alignment.Center,
+            ) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
+        }
+    }
+}

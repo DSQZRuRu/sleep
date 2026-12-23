@@ -59,10 +59,11 @@ object PersonalNeed {
 
     /**
      * Nombre de cycles qui correspond le mieux à la durée après laquelle on se sent le mieux
-     * (milieu de la tranche), borné à 4–6 cycles comme le reste de l'application.
+     * (milieu de la tranche), borné à 5–6 cycles comme [ProfileAdjuster] : moins de 5 cycles
+     * passerait sous les 7 h recommandées et serait de toute façon annulé au prochain matin noté.
      */
     fun suggestedCycles(best: Bucket, cycleMin: Int): Int =
-        Math.round((best.fromMin + BUCKET / 2).toFloat() / cycleMin.coerceAtLeast(60)).coerceIn(4, 6)
+        Math.round((best.fromMin + BUCKET / 2).toFloat() / cycleMin.coerceAtLeast(60)).coerceIn(5, 6)
 
     fun pearson(x: List<Double>, y: List<Double>): Float? {
         if (x.size < 3 || x.size != y.size) return null

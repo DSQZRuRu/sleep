@@ -477,7 +477,7 @@ class SuggestedCyclesTest {
         fun b(from: Int) = com.somnia.domain.sleep.PersonalNeed.Bucket(from, 4.5f, 3)
         org.junit.Assert.assertEquals(5, pn.suggestedCycles(b(450), 90)) // 7h45 → 5,2 cycles
         org.junit.Assert.assertEquals(6, pn.suggestedCycles(b(510), 90)) // 8h45 → 5,8
-        org.junit.Assert.assertEquals(4, pn.suggestedCycles(b(300), 90)) // borné à 4
+        org.junit.Assert.assertEquals(5, pn.suggestedCycles(b(300), 90)) // jamais sous 5 (comme ProfileAdjuster)
         org.junit.Assert.assertEquals(6, pn.suggestedCycles(b(600), 90)) // borné à 6
     }
 }
