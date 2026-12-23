@@ -8,6 +8,7 @@ import com.somnia.AppContainer
 import com.somnia.SomniaApp
 import com.somnia.alarm.Notifications
 import com.somnia.data.repository.Clock
+import kotlinx.coroutines.flow.first
 import com.somnia.tracking.TrackingState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +47,14 @@ class ReminderReceiver : BroadcastReceiver() {
                                 if (intent.action == ACTION_CAFFEINE) Notifications.caffeineCutoff(context, bed)
                                 else Notifications.windDown(context, bed))
                         }
+                        container.reminderScheduler.reschedule()
+                    }
+                    ACTION_MONTHLY -> {
+                        val month = java.time.LocalDate.now().minusMonths(1)
+                        val first = month.withDayOfMonth(1).toEpochDay()
+                        val last = month.withDayOfMonth(month.lengthOfMonth()).toEpochDay()
+                        val nights = container.sleepRepository.history.first().count { Clock.nightDay(it.startTime) in first..last }
+                        if (nights >= 3) Notifications.post(context, Notifications.ID_MONTHLY, Notifications.monthlyRecap(context, month, nights))
                         container.reminderScheduler.reschedule()
                     }
                     ACTION_WEEKLY -> {
@@ -145,6 +154,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_CHARGE_WATCH_START = "com.somnia.reminders.CHARGE_WATCH_START"
         const val ACTION_CHARGE_POLL = "com.somnia.reminders.CHARGE_POLL"
         const val ACTION_CAFFEINE = "com.somnia.reminders.CAFFEINE"
+        const val ACTION_MONTHLY = "com.somnia.reminders.MONTHLY"
         const val ACTION_WINDDOWN = "com.somnia.reminders.WINDDOWN"
     }
 }

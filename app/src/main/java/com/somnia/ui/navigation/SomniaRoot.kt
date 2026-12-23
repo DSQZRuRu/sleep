@@ -131,6 +131,7 @@ private fun MainNavigation(container: AppContainer, autoTracking: Boolean = fals
         when (pending) {
             PendingNav.RITUAL -> nav.navigate("ritual") { launchSingleTop = true }
             PendingNav.RECAP -> nav.navigate("recap/0") { launchSingleTop = true }
+            PendingNav.STATS -> goToTab(Tab.HISTORY)
         }
         PendingNav.target.value = null
     }

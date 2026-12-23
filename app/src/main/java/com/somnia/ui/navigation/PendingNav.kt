@@ -8,6 +8,7 @@ object PendingNav {
     const val EXTRA_OPEN = "com.somnia.OPEN"
     const val RITUAL = "ritual"
     const val RECAP = "recap"
+    const val STATS = "stats"
 
     val target = MutableStateFlow<String?>(null)
 

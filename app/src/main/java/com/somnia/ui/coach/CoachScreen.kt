@@ -78,6 +78,29 @@ fun CoachScreen(vm: CoachViewModel, onOpenRitual: () -> Unit) {
             }
         }
 
+        // --- Repère personnel (ressenti au réveil) ---
+        ui.need?.bestDuration?.let { best ->
+            item {
+                SomniaCard(accent = SomniaColors.Gold) {
+                    SectionLabel("🎯 Votre repère personnel")
+                    Text("Vous vous sentez le mieux après ${TimeMath.formatDuration(best.fromMin)} – ${TimeMath.formatDuration(best.fromMin + 30)} de sommeil " +
+                        "(d'après ${ui.need?.nights ?: 0} matins notés).", style = MaterialTheme.typography.bodyMedium)
+                    val current = ui.profile.preferredCycles
+                    val sug = ui.suggestedCycles
+                    val sugBed = ui.suggestedBed
+                    if (sug != null && sugBed != null) {
+                        Text("Somnia vise aujourd'hui $current cycles. Avec $sug cycles, votre coucher idéal passerait à ${TimeMath.format(sugBed)}.",
+                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                        com.somnia.ui.game.GameButton("Adopter $sug cycles", onClick = vm::adoptSuggestedCycles, color = SomniaColors.Gold,
+                            height = 46.dp, leading = "🎯", modifier = Modifier.fillMaxWidth())
+                    } else {
+                        Text("C'est déjà ce que vise votre profil ($current cycles) : continuez comme ça.",
+                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Teal)
+                    }
+                }
+            }
+        }
+
         // --- Programme en cours ou choix d'un programme ---
         val program = ui.program
         val progress = ui.progress

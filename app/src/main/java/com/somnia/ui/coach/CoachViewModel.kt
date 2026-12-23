@@ -35,6 +35,10 @@ data class CoachUi(
     val coach: ReminderPrefs.CoachState = ReminderPrefs.CoachState(),
     val insights: List<FactorInsight> = emptyList(),
     val taggedNights: Int = 0,
+    val need: com.somnia.domain.sleep.PersonalNeed.Result? = null,
+    /** Cycles conseillés par le ressenti, s'ils diffèrent du profil. */
+    val suggestedCycles: Int? = null,
+    val suggestedBed: Int? = null,
 )
 
 class CoachViewModel(private val c: AppContainer) : ViewModel() {
@@ -59,7 +63,15 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
                 coach.anchorBedMin, coach.idealBedMin, coach.needMin,
             )
         }
+        val need = com.somnia.domain.sleep.PersonalNeed.compute(history.mapNotNull { s ->
+            s.morningRating?.let { com.somnia.domain.sleep.RatedNight(s.totalSleepMin, Clock.minuteOfDay(s.startTime), it) }
+        })
+        val cycles = need?.bestDuration?.let { com.somnia.domain.sleep.PersonalNeed.suggestedCycles(it, profile.cycleMin) }
+            ?.takeIf { it != profile.preferredCycles }
         CoachUi(
+            need = need,
+            suggestedCycles = cycles,
+            suggestedBed = cycles?.let { ProfileRepository.idealBedtime(profile.copy(preferredCycles = it)) },
             profile = profile,
             plan = CoachPlan.tonight(ideal, profile.targetWakeMin, debt?.suggestionMin ?: 0, recentLatency,
                 hurts(SleepFactor.CAFFEINE), hurts(SleepFactor.SCREENS)),
@@ -98,6 +110,12 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
             val base = if (q.day == today) q else q.copy(day = today, claimed = emptySet(), chest = false)
             base.copy(tipDay = today)
         }
+    }
+
+    /** Adopte le nombre de cycles déduit du ressenti au réveil. */
+    fun adoptSuggestedCycles() {
+        val n = ui.value.suggestedCycles ?: return
+        viewModelScope.launch { c.profileRepository.update { it.copy(preferredCycles = n) } }
     }
 
     fun abandon() = c.reminderPrefs.setCoach(c.reminderPrefs.coach.value.copy(programId = null, claimed = false))

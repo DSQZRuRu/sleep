@@ -215,6 +215,11 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         return i
     }
 
+    /** Note rapide de la nuit dernière depuis l'accueil (si l'écran du matin a été passé). */
+    fun rateLastNight(id: Long, value: Int) {
+        viewModelScope.launch { c.nightProcessor.setMorningRating(id, value) }
+    }
+
     fun brumiTouched() {
         val q = todayQuestState()
         if (q.brumiDay != Clock.today()) c.reminderPrefs.updateQuests { q.copy(brumiDay = Clock.today()) }

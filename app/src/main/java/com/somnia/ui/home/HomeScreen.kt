@@ -201,6 +201,28 @@ fun HomeScreen(
         }
         if (evening) tonightBlock()
 
+        // Ressenti de la nuit dernière, s'il n'a pas été noté (alimente « Ce qui vous réussit »).
+        ui.lastNight?.takeIf {
+            it.morningRating == null && !it.isNap &&
+                com.somnia.data.repository.Clock.nightDay(it.startTime) == com.somnia.data.repository.Clock.today() - 1 &&
+                java.time.LocalTime.now().hour in 5..15
+        }?.let { n ->
+            SomniaCard(accent = SomniaColors.Gold) {
+                SectionLabel("Comment vous sentez-vous ce matin ?")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    listOf("😫", "😕", "😐", "🙂", "😄").forEachIndexed { i, emoji ->
+                        OutlinedButton(
+                            onClick = { vm.rateLastNight(n.id, i + 1) },
+                            modifier = Modifier.size(54.dp),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                        ) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
+                    }
+                }
+                Text("Quelques matins notés et Somnia saura quelle durée vous réussit vraiment.",
+                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+            }
+        }
+
         // Roue des rêves (après une nuit enregistrée)
         val wheel by vm.wheelAvailable.collectAsStateWithLifecycle()
         com.somnia.ui.game.DreamWheelCard(wheel, onSpin = vm::spinWheel)

@@ -23,7 +23,7 @@ data class ReminderSettings(
     val autoAtBedtime: Boolean = true,
     /** Suivi automatique : démarre quand le téléphone est branché le soir. */
     val autoOnCharge: Boolean = true,
-    /** Rappel « dernier café » 8 h avant le coucher idéal (la caféine agit 5 à 8 h). */
+    /** Rappel « dernier café » 6 h avant le coucher idéal (comme le plan du Coach). */
     val caffeineReminder: Boolean = false,
     /** Rappel « on ralentit » 1 h avant le coucher : lumière tamisée, écrans de côté. */
     val windDownReminder: Boolean = false,

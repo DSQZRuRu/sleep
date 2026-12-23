@@ -25,6 +25,9 @@ class ReminderScheduler(
         val p = profiles.get()
         if (s.weeklyRecap && p.onboardingDone) setExact(nextSundayEvening(), REQ_WEEKLY, ReminderReceiver.ACTION_WEEKLY)
         else cancel(REQ_WEEKLY, ReminderReceiver.ACTION_WEEKLY)
+        // Bilan du mois : le 1er à 10 h (même réglage que le bilan de la semaine).
+        if (s.weeklyRecap && p.onboardingDone) setExact(nextMonthStart(), REQ_MONTHLY, ReminderReceiver.ACTION_MONTHLY)
+        else cancel(REQ_MONTHLY, ReminderReceiver.ACTION_MONTHLY)
 
         if (!p.onboardingDone) {
             cancel(REQ_CAFFEINE, ReminderReceiver.ACTION_CAFFEINE)
@@ -77,6 +80,14 @@ class ReminderScheduler(
             cancel(REQ_WATCH_START, ReminderReceiver.ACTION_WATCH_START)
             stopWatch()
         }
+    }
+
+    /** Prochain 1er du mois à 10 h (heure locale). */
+    private fun nextMonthStart(): Long {
+        val now = java.time.ZonedDateTime.now(com.somnia.data.repository.Clock.zone())
+        var t = now.withDayOfMonth(1).withHour(10).withMinute(0).withSecond(0).withNano(0)
+        if (!t.isAfter(now)) t = t.plusMonths(1)
+        return t.toInstant().toEpochMilli()
     }
 
     /** Prochain dimanche à 19 h (heure locale). */
@@ -142,7 +153,8 @@ class ReminderScheduler(
         private const val REQ_CHARGE_POLL = 56
         private const val REQ_CAFFEINE = 57
         private const val REQ_WINDDOWN = 58
-        const val CAFFEINE_BEFORE_MIN = 8 * 60
+        private const val REQ_MONTHLY = 59
+        const val CAFFEINE_BEFORE_MIN = 6 * 60
         const val WINDDOWN_BEFORE_MIN = 60
         const val AUTO_BEFORE_BED_MIN = 30
         const val CHARGE_WATCH_BEFORE_MIN = 180

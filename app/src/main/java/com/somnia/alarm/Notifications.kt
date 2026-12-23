@@ -35,6 +35,7 @@ object Notifications {
     const val ID_TEST = 5
     const val ID_WEEKLY = 6
     const val ID_HABIT = 7
+    const val ID_MONTHLY = 8
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -133,14 +134,25 @@ object Notifications {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    fun monthlyRecap(context: Context, month: java.time.LocalDate, nights: Int): Notification {
+        val name = month.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, java.util.Locale.FRENCH)
+        return NotificationCompat.Builder(context, CHANNEL_INFO)
+            .setSmallIcon(R.drawable.ic_moon)
+            .setContentTitle("🗓 Votre mois de $name en Somnia")
+            .setContentText("$nights nuits suivies : découvrez votre titre du mois et ce qui vous a réussi (Historique › 30 jours).")
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent(context, com.somnia.ui.navigation.PendingNav.STATS))
+            .build()
+    }
+
     fun caffeineCutoff(context: Context, bedMin: Int): Notification =
         NotificationCompat.Builder(context, CHANNEL_INFO)
             .setSmallIcon(R.drawable.ic_moon)
             .setContentTitle("☕ Dernier café de la journée")
-            .setContentText("Coucher idéal à ${com.somnia.domain.sleep.TimeMath.format(bedMin)} : la caféine agit 5 à 8 h. Passez au déca ou à une tisane.")
+            .setContentText("Coucher idéal à ${com.somnia.domain.sleep.TimeMath.format(bedMin)} : la caféine agit encore des heures. Passez au déca ou à une tisane.")
             .setStyle(NotificationCompat.BigTextStyle().bigText(
                 "Coucher idéal à ${com.somnia.domain.sleep.TimeMath.format(bedMin)}. La caféine (café, thé, cola, boissons énergisantes) " +
-                    "reste active 5 à 8 h et rend le sommeil plus léger, même si l'on s'endort. Passez au déca ou à une tisane."))
+                    "prise 6 h avant le coucher réduit encore le sommeil d'environ une heure, même si l'on s'endort. Passez au déca ou à une tisane."))
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(context, null))
             .build()
