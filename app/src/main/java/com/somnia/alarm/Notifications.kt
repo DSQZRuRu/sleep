@@ -34,6 +34,7 @@ object Notifications {
     const val ID_REMINDER = 4
     const val ID_TEST = 5
     const val ID_WEEKLY = 6
+    const val ID_HABIT = 7
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -131,6 +132,27 @@ object Notifications {
             .apply { open?.let { putExtra(com.somnia.ui.navigation.PendingNav.EXTRA_OPEN, it) } },
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+
+    fun caffeineCutoff(context: Context, bedMin: Int): Notification =
+        NotificationCompat.Builder(context, CHANNEL_INFO)
+            .setSmallIcon(R.drawable.ic_moon)
+            .setContentTitle("☕ Dernier café de la journée")
+            .setContentText("Coucher idéal à ${com.somnia.domain.sleep.TimeMath.format(bedMin)} : la caféine agit 5 à 8 h. Passez au déca ou à une tisane.")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(
+                "Coucher idéal à ${com.somnia.domain.sleep.TimeMath.format(bedMin)}. La caféine (café, thé, cola, boissons énergisantes) " +
+                    "reste active 5 à 8 h et rend le sommeil plus léger, même si l'on s'endort. Passez au déca ou à une tisane."))
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent(context, null))
+            .build()
+
+    fun windDown(context: Context, bedMin: Int): Notification =
+        NotificationCompat.Builder(context, CHANNEL_INFO)
+            .setSmallIcon(R.drawable.ic_moon)
+            .setContentTitle("🌙 On ralentit doucement")
+            .setContentText("Coucher vers ${com.somnia.domain.sleep.TimeMath.format(bedMin)} : lumière tamisée, écrans de côté, et le rituel de Brumi ?")
+            .setAutoCancel(true)
+            .setContentIntent(openAppIntent(context, com.somnia.ui.navigation.PendingNav.RITUAL))
+            .build()
 
     fun weeklyRecap(context: Context): Notification =
         NotificationCompat.Builder(context, CHANNEL_INFO)

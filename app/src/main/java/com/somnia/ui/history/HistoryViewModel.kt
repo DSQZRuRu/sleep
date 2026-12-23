@@ -29,6 +29,9 @@ data class HistoryUi(
     val idealBed: Int? = null,
     val targetWake: Int? = null,
     val jetlag: com.somnia.domain.sleep.SocialJetlag.Result? = null,
+    /** Repères personnels tirés du ressenti au réveil (toutes les nuits notées). */
+    val need: com.somnia.domain.sleep.PersonalNeed.Result? = null,
+    val ratedNights: Int = 0,
 )
 
 class HistoryViewModel(private val c: AppContainer) : ViewModel() {
@@ -49,6 +52,10 @@ class HistoryViewModel(private val c: AppContainer) : ViewModel() {
             worst = sessions.firstOrNull { it.id == stats.worstId },
             idealBed = com.somnia.data.repository.ProfileRepository.idealBedtime(profile),
             targetWake = profile.targetWakeMin,
+            need = com.somnia.domain.sleep.PersonalNeed.compute(sessions.mapNotNull { s ->
+                s.morningRating?.let { com.somnia.domain.sleep.RatedNight(s.totalSleepMin, Clock.minuteOfDay(s.startTime), it) }
+            }),
+            ratedNights = sessions.count { it.morningRating != null },
             jetlag = com.somnia.domain.sleep.SocialJetlag.compute(
                 sessions.filter { Clock.nightDay(it.startTime) >= today - 14 && it.hasStages && !it.exceptional }.map {
                     com.somnia.domain.sleep.SocialJetlag.Night(
@@ -95,6 +102,7 @@ private fun SleepSessionEntity.toStatNight() = com.somnia.domain.sleep.StatNight
     deepMin = deepMin,
     awakeMin = awakeMin,
     exceptional = exceptional,
+    rating = morningRating,
 )
 
 data class NightDetailUi(

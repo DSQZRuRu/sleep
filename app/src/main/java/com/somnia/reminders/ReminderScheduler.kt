@@ -27,12 +27,20 @@ class ReminderScheduler(
         else cancel(REQ_WEEKLY, ReminderReceiver.ACTION_WEEKLY)
 
         if (!p.onboardingDone) {
+            cancel(REQ_CAFFEINE, ReminderReceiver.ACTION_CAFFEINE)
+            cancel(REQ_WINDDOWN, ReminderReceiver.ACTION_WINDDOWN)
             cancel(REQ_BEDTIME, ReminderReceiver.ACTION_BEDTIME)
             cancel(REQ_WATCH_START, ReminderReceiver.ACTION_WATCH_START)
             stopWatch()
             return
         }
         val bed = ProfileRepository.idealBedtime(p)
+
+        // Hygiène du sommeil : dernier café (8 h avant) et début du ralentissement (1 h avant).
+        if (s.caffeineReminder) setExact(NightPlanner.nextOccurrence(bed - CAFFEINE_BEFORE_MIN), REQ_CAFFEINE, ReminderReceiver.ACTION_CAFFEINE)
+        else cancel(REQ_CAFFEINE, ReminderReceiver.ACTION_CAFFEINE)
+        if (s.windDownReminder) setExact(NightPlanner.nextOccurrence(bed - WINDDOWN_BEFORE_MIN), REQ_WINDDOWN, ReminderReceiver.ACTION_WINDDOWN)
+        else cancel(REQ_WINDDOWN, ReminderReceiver.ACTION_WINDDOWN)
 
         if (s.bedtimeEnabled) {
             setExact(NightPlanner.nextOccurrence(bed - s.offsetMin), REQ_BEDTIME, ReminderReceiver.ACTION_BEDTIME)
@@ -132,6 +140,10 @@ class ReminderScheduler(
         private const val REQ_AUTO = 54
         private const val REQ_CHARGE_START = 55
         private const val REQ_CHARGE_POLL = 56
+        private const val REQ_CAFFEINE = 57
+        private const val REQ_WINDDOWN = 58
+        const val CAFFEINE_BEFORE_MIN = 8 * 60
+        const val WINDDOWN_BEFORE_MIN = 60
         const val AUTO_BEFORE_BED_MIN = 30
         const val CHARGE_WATCH_BEFORE_MIN = 180
         const val CHARGE_WATCH_DURATION_MS = 7 * 3_600_000L

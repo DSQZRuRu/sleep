@@ -134,6 +134,8 @@ fun SettingsScreen(vm: SettingsViewModel, updates: UpdateViewModel, onBack: () -
                     "Somnia vous envoie un rappel (une fois par nuit). Plus précis avec l'accès aux données d'utilisation.",
                 style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
             )
+            ToggleRow("☕ Rappel « dernier café » (8 h avant le coucher)", r.caffeineReminder) { v -> vm.updateReminders { it.copy(caffeineReminder = v) } }
+            ToggleRow("🌙 Rappel « on ralentit » (1 h avant le coucher)", r.windDownReminder) { v -> vm.updateReminders { it.copy(windDownReminder = v) } }
             ToggleRow("Bilan de la semaine le dimanche soir", r.weeklyRecap) { v -> vm.updateReminders { it.copy(weeklyRecap = v) } }
             ToggleRow("Sonner même en mode vibreur", r.loud) { v -> vm.updateReminders { it.copy(loud = v) } }
             Text("Le rappel utilise alors le volume des alarmes au lieu de celui des notifications.",

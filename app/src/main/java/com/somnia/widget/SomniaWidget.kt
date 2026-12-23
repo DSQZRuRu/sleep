@@ -52,6 +52,12 @@ class SomniaWidget : GlanceAppWidget() {
         val stage = CompanionStage.forCare(game.companionCare)
         val bed = if (profile.onboardingDone) TimeMath.format(ProfileRepository.idealBedtime(profile)) else "--:--"
         val tracking = TrackingState.status.value.running
+        val alarm = if (tracking) TrackingState.status.value.alarmAt else com.somnia.alarm.AlarmSync.planned(container, profile)
+        val alarmText = when {
+            !profile.onboardingDone -> ""
+            alarm == null -> "🔕 Pas de réveil"
+            else -> "⏰ Réveil " + TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(alarm))
+        }
 
         provideContent {
             Box(
@@ -69,6 +75,7 @@ class SomniaWidget : GlanceAppWidget() {
                     Column(modifier = GlanceModifier.defaultWeight()) {
                         Text("Coucher idéal", style = TextStyle(color = ColorProvider(Color(0xFFAEB4D6)), fontSize = 12.sp))
                         Text(bed, style = TextStyle(color = ColorProvider(Color(0xFFA9B4FF)), fontSize = 28.sp, fontWeight = FontWeight.Bold))
+                        if (alarmText.isNotEmpty()) Text(alarmText, style = TextStyle(color = ColorProvider(Color(0xFFFFD98A)), fontSize = 12.sp))
                         Spacer(GlanceModifier.height(6.dp))
                         Box(
                             GlanceModifier.cornerRadius(18.dp).background(Color(0xFFA9B4FF)).padding(horizontal = 14.dp, vertical = 6.dp)

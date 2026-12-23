@@ -118,6 +118,89 @@ fun HomeScreen(
             )
         }
 
+        // Le soir (de 3 h avant le coucher idéal à 4 h après) ou pendant le suivi, l'essentiel remonte en haut.
+        val trackingLive by com.somnia.tracking.TrackingState.status.collectAsStateWithLifecycle()
+        val evening = trackingLive.running ||
+            com.somnia.domain.sleep.TimeMath.diff(nowMin, ui.idealBed) in -180..240
+        val tonightBlock: @Composable () -> Unit = {
+            // Ce soir
+            SomniaCard {
+                SectionLabel("Ce soir")
+                Text("Coucher idéal", color = SomniaColors.Muted)
+                Text(TimeMath.format(ui.idealBed), style = MaterialTheme.typography.displayLarge, color = SomniaColors.Lavender)
+                Text(
+                    "Pour ${ui.options.firstOrNull { it.ideal }?.cycles ?: 5} cycles de ~${ui.profile.cycleMin} min, " +
+                        "en comptant ${ui.profile.latencyMin} min pour vous endormir.",
+                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ui.options.filter { !it.ideal && it.recommended }.forEach {
+                        Text("ou ${TimeMath.format(it.bedtimeMin)} (${it.cycles} cycles)", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                    }
+                }
+            }
+
+            SomniaCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        SectionLabel(if (ui.alarmTonight) "Réveil demain" else "Pas de réveil demain")
+                        Text(
+                            if (ui.profile.smartAlarmEnabled) "Sonne en sommeil léger, dans les ${ui.profile.smartWindowMin} min avant"
+                            else "Sonne à l'heure exacte",
+                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
+                        )
+                    }
+                    Switch(ui.alarmTonight, vm::setAlarmTonight)
+                }
+                if (ui.alarmTonight) {
+                    TimeStepper(ui.profile.targetWakeMin, { vm.setWakeTime(it) }, Modifier.align(Alignment.CenterHorizontally), step = 5)
+                }
+                // Réveil réellement programmé pour la nuit en cours (suivi lancé, même automatiquement).
+                val live by com.somnia.tracking.TrackingState.status.collectAsStateWithLifecycle()
+                if (live.running && live.napMinutes == null) {
+                    val at = live.alarmAt
+                    Text(
+                        if (at == null) "🔕 Suivi en cours : aucun réveil programmé cette nuit."
+                        else "⏰ Suivi en cours : réveil programmé à ${TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(at))}" +
+                            if (ui.profile.smartAlarmEnabled) " (peut sonner jusqu'à ${ui.profile.smartWindowMin} min avant, en sommeil léger)." else ".",
+                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold,
+                    )
+                }
+                if (ui.alarmTonight) {
+                    if (!PermissionStatus.notifications(context) || !PermissionStatus.exactAlarms(context)) {
+                        Text("⚠ Autorisez les notifications et les alarmes exactes dans les réglages pour que le réveil sonne.",
+                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Awake)
+                    }
+                }
+            }
+
+            SomniaCard(Modifier.clickable(onClick = onOpenRitual), accent = SomniaColors.Teal) {
+                val moon = com.somnia.domain.sleep.MoonPhase.fraction(System.currentTimeMillis())
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        SectionLabel("Rituel du soir · 3 min")
+                        Text("Préparer la chambre, respirer avec Brumi, choisir un son d'endormissement.",
+                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                        Text("${com.somnia.domain.sleep.MoonPhase.name(moon)} ce soir", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Gold)
+                    }
+                    Text("›", style = MaterialTheme.typography.headlineMedium, color = SomniaColors.Teal)
+                }
+            }
+
+            val trackingStatus by com.somnia.tracking.TrackingState.status.collectAsStateWithLifecycle()
+            GameButton(
+                if (trackingStatus.running) "Afficher l'écran de nuit" else "Commencer ma nuit",
+                onClick = { SleepTrackingService.start(context, vm.nextAlarmAt()) },
+                modifier = Modifier.fillMaxWidth(),
+                height = 64.dp,
+                leading = "☾",
+            )
+            Text("Posez le téléphone sur le matelas, près de l'oreiller, puis éteignez l'écran. Branchez-le si possible.",
+                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+
+        }
+        if (evening) tonightBlock()
+
         // Roue des rêves (après une nuit enregistrée)
         val wheel by vm.wheelAvailable.collectAsStateWithLifecycle()
         com.somnia.ui.game.DreamWheelCard(wheel, onSpin = vm::spinWheel)
@@ -218,80 +301,7 @@ fun HomeScreen(
             }
         }
 
-        // Ce soir
-        SomniaCard {
-            SectionLabel("Ce soir")
-            Text("Coucher idéal", color = SomniaColors.Muted)
-            Text(TimeMath.format(ui.idealBed), style = MaterialTheme.typography.displayLarge, color = SomniaColors.Lavender)
-            Text(
-                "Pour ${ui.options.firstOrNull { it.ideal }?.cycles ?: 5} cycles de ~${ui.profile.cycleMin} min, " +
-                    "en comptant ${ui.profile.latencyMin} min pour vous endormir.",
-                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ui.options.filter { !it.ideal && it.recommended }.forEach {
-                    Text("ou ${TimeMath.format(it.bedtimeMin)} (${it.cycles} cycles)", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                }
-            }
-        }
-
-        SomniaCard {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    SectionLabel(if (ui.alarmTonight) "Réveil demain" else "Pas de réveil demain")
-                    Text(
-                        if (ui.profile.smartAlarmEnabled) "Sonne en sommeil léger, dans les ${ui.profile.smartWindowMin} min avant"
-                        else "Sonne à l'heure exacte",
-                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
-                    )
-                }
-                Switch(ui.alarmTonight, vm::setAlarmTonight)
-            }
-            if (ui.alarmTonight) {
-                TimeStepper(ui.profile.targetWakeMin, { vm.setWakeTime(it) }, Modifier.align(Alignment.CenterHorizontally), step = 5)
-            }
-            // Réveil réellement programmé pour la nuit en cours (suivi lancé, même automatiquement).
-            val live by com.somnia.tracking.TrackingState.status.collectAsStateWithLifecycle()
-            if (live.running && live.napMinutes == null) {
-                val at = live.alarmAt
-                Text(
-                    if (at == null) "🔕 Suivi en cours : aucun réveil programmé cette nuit."
-                    else "⏰ Suivi en cours : réveil programmé à ${TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(at))}" +
-                        if (ui.profile.smartAlarmEnabled) " (peut sonner jusqu'à ${ui.profile.smartWindowMin} min avant, en sommeil léger)." else ".",
-                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold,
-                )
-            }
-            if (ui.alarmTonight) {
-                if (!PermissionStatus.notifications(context) || !PermissionStatus.exactAlarms(context)) {
-                    Text("⚠ Autorisez les notifications et les alarmes exactes dans les réglages pour que le réveil sonne.",
-                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Awake)
-                }
-            }
-        }
-
-        SomniaCard(Modifier.clickable(onClick = onOpenRitual), accent = SomniaColors.Teal) {
-            val moon = com.somnia.domain.sleep.MoonPhase.fraction(System.currentTimeMillis())
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    SectionLabel("Rituel du soir · 3 min")
-                    Text("Préparer la chambre, respirer avec Brumi, choisir un son d'endormissement.",
-                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                    Text("${com.somnia.domain.sleep.MoonPhase.name(moon)} ce soir", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Gold)
-                }
-                Text("›", style = MaterialTheme.typography.headlineMedium, color = SomniaColors.Teal)
-            }
-        }
-
-        val trackingStatus by com.somnia.tracking.TrackingState.status.collectAsStateWithLifecycle()
-        GameButton(
-            if (trackingStatus.running) "Afficher l'écran de nuit" else "Commencer ma nuit",
-            onClick = { SleepTrackingService.start(context, vm.nextAlarmAt()) },
-            modifier = Modifier.fillMaxWidth(),
-            height = 64.dp,
-            leading = "☾",
-        )
-        Text("Posez le téléphone sur le matelas, près de l'oreiller, puis éteignez l'écran. Branchez-le si possible.",
-            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+        if (!evening) tonightBlock()
 
         SomniaCard(accent = SomniaColors.Gold) {
             SectionLabel("Sieste")

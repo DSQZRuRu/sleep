@@ -45,7 +45,10 @@ class SomniaApp : Application() {
                 com.somnia.tracking.TrackingState.status.map { it.running || it.ringing }.distinctUntilChanged(),
             ) { p, o, d, e, busy -> listOf(p.targetWakeMin, p.onboardingDone, o, d, e, busy) }
                 .distinctUntilChanged()
-                .collectLatest { com.somnia.alarm.AlarmSync.sync(this@SomniaApp) }
+                .collectLatest {
+                    com.somnia.alarm.AlarmSync.sync(this@SomniaApp)
+                    com.somnia.widget.SomniaWidget.refresh(this@SomniaApp)
+                }
         }
         // Reprogramme les rappels dès que le profil (heure de coucher) ou leurs réglages changent.
         appScope.launch {

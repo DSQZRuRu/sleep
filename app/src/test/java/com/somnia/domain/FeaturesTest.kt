@@ -414,3 +414,33 @@ class MoonPassTest {
         org.junit.Assert.assertTrue(p.tiers.all { it.stardust + it.xp > 0 })
     }
 }
+
+class PersonalNeedTest {
+    private fun r(sleep: Int, bed: Int, rating: Int) = com.somnia.domain.sleep.RatedNight(sleep, bed, rating)
+
+    @org.junit.Test fun notEnoughNights() {
+        org.junit.Assert.assertNull(com.somnia.domain.sleep.PersonalNeed.compute(List(5) { r(450, 1380, 4) }))
+    }
+
+    @org.junit.Test fun findsBestDurationAndBedtime() {
+        val nights = listOf(
+            r(400, 60, 2), r(410, 70, 2), r(415, 45, 3),        // ~6h40–6h55, couché vers 1h : fatigué
+            r(470, 1385, 5), r(475, 1390, 4), r(480, 1395, 5),  // ~7h50–8h, couché vers 23h : en forme
+            r(540, 1320, 3), r(545, 1325, 3),                   // 9h : moyen
+        )
+        val res = com.somnia.domain.sleep.PersonalNeed.compute(nights)!!
+        org.junit.Assert.assertEquals(8, res.nights)
+        org.junit.Assert.assertEquals(450, res.bestDuration!!.fromMin) // tranche 7h30–8h
+        org.junit.Assert.assertEquals(390, res.worstDuration!!.fromMin) // tranche 6h30–7h
+        org.junit.Assert.assertEquals(1380, res.bestBed!!.fromMin)      // 23h00–23h30
+        org.junit.Assert.assertTrue(res.durationCorrelation!! > 0f)
+    }
+
+    @org.junit.Test fun bedtimeBucketsAcrossMidnight() {
+        // 23h50 et 0h10 ne sont pas dans la même tranche, mais 0h05 et 0h20 oui (axe continu)
+        val nights = listOf(r(450, 5, 5), r(450, 20, 5), r(450, 1300, 2), r(450, 1310, 2), r(450, 1305, 3), r(450, 22, 4))
+        val res = com.somnia.domain.sleep.PersonalNeed.compute(nights)!!
+        org.junit.Assert.assertEquals(0, res.bestBed!!.fromMin)
+        org.junit.Assert.assertNull(res.durationCorrelation) // durée constante
+    }
+}

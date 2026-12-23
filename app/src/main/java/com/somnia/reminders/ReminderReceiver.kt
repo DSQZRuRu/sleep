@@ -38,6 +38,16 @@ class ReminderReceiver : BroadcastReceiver() {
                         container.reminderScheduler.reschedule()
                     }
                     ACTION_CHARGE_POLL -> onChargePoll(context, container)
+                    ACTION_CAFFEINE, ACTION_WINDDOWN -> {
+                        val exceptional = container.reminderPrefs.isExceptional(Clock.nightDay(System.currentTimeMillis()))
+                        if (!exceptional) {
+                            val bed = com.somnia.data.repository.ProfileRepository.idealBedtime(container.profileRepository.get())
+                            Notifications.post(context, Notifications.ID_HABIT,
+                                if (intent.action == ACTION_CAFFEINE) Notifications.caffeineCutoff(context, bed)
+                                else Notifications.windDown(context, bed))
+                        }
+                        container.reminderScheduler.reschedule()
+                    }
                     ACTION_WEEKLY -> {
                         Notifications.post(context, Notifications.ID_WEEKLY, Notifications.weeklyRecap(context))
                         container.reminderScheduler.reschedule()
@@ -134,6 +144,8 @@ class ReminderReceiver : BroadcastReceiver() {
         const val ACTION_AUTO_START = "com.somnia.reminders.AUTO_START"
         const val ACTION_CHARGE_WATCH_START = "com.somnia.reminders.CHARGE_WATCH_START"
         const val ACTION_CHARGE_POLL = "com.somnia.reminders.CHARGE_POLL"
+        const val ACTION_CAFFEINE = "com.somnia.reminders.CAFFEINE"
+        const val ACTION_WINDDOWN = "com.somnia.reminders.WINDDOWN"
     }
 }
 

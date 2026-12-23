@@ -18,6 +18,8 @@ data class StatNight(
     val deepMin: Int = 0,
     val awakeMin: Int = 0,
     val exceptional: Boolean = false,
+    /** Ressenti au réveil (1–5), si noté. */
+    val rating: Int? = null,
 )
 
 /** Une colonne de graphique : un jour, ou une semaine agrégée en vue 90 jours. */
@@ -43,6 +45,8 @@ data class SleepStatsResult(
     val regularity: Kpi,
     val latency: Kpi,
     val deepPct: Kpi,
+    /** Ressenti moyen au réveil, en dixièmes (ex. 38 = 3,8/5). */
+    val rating: Kpi,
     /** Part des nuits dans la zone 7–9 h. */
     val inRangePct: Int?,
     val meanBed: Int?,
@@ -77,6 +81,10 @@ object SleepStats {
         fun reg(l: List<StatNight>): Int? {
             val r = l.filter { !it.exceptional }
             return if (r.size < 2) null else RegularityCalculator.compute(r.map { it.bedMin }, r.map { it.wakeMin }).score
+        }
+        fun rating(l: List<StatNight>): Int? {
+            val r = l.mapNotNull { it.rating }
+            return if (r.isEmpty()) null else (r.average() * 10).roundToInt()
         }
         fun latency(l: List<StatNight>) = avg(l.filter { it.measured }.map { it.latencyMin })
         fun deep(l: List<StatNight>): Int? {
@@ -124,6 +132,7 @@ object SleepStats {
             regularity = Kpi(reg(cur), reg(prev)),
             latency = Kpi(latency(cur), latency(prev)),
             deepPct = Kpi(deep(cur), deep(prev)),
+            rating = Kpi(rating(cur), rating(prev)),
             inRangePct = if (perNight.isEmpty()) null
                 else (perNight.count { it.first in 420..540 } * 100f / perNight.size).roundToInt(),
             meanBed = TimeMath.circularMean(regular.map { it.bedMin }),

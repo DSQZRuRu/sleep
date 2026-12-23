@@ -40,11 +40,18 @@ object AlarmSync {
         val scheduler = SmartAlarmScheduler(context)
         val profile = c.profileRepository.getOrNull()
         if (profile == null || !profile.onboardingDone) { scheduler.cancel(); return }
+        val wake = planned(c, profile)
+        if (wake != null) scheduler.schedule(wake) else scheduler.cancel()
+    }
+
+    /** Prochain réveil prévu hors suivi (null = aucun), d'après le profil et les préférences. */
+    fun planned(c: com.somnia.AppContainer, profile: com.somnia.data.db.ProfileEntity): Long? {
+        if (!profile.onboardingDone) return null
         var wake = NightPlanner.nextWakeAt(profile)
         // Matin déjà réglé (levé avant l'heure, nuit arrêtée) : on vise le lendemain.
         if (NightPlanner.eveningOf(wake) == c.reminderPrefs.alarmHandledEvening) wake += 86_400_000L
         val evening = NightPlanner.eveningOf(wake)
         val wanted = c.reminderPrefs.alarmWanted(evening, NightPlanner.dayOfWeek(wake)) && !c.reminderPrefs.isExceptional(evening)
-        if (wanted) scheduler.schedule(wake) else scheduler.cancel()
+        return if (wanted) wake else null
     }
 }

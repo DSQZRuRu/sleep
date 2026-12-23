@@ -23,6 +23,10 @@ data class ReminderSettings(
     val autoAtBedtime: Boolean = true,
     /** Suivi automatique : démarre quand le téléphone est branché le soir. */
     val autoOnCharge: Boolean = true,
+    /** Rappel « dernier café » 8 h avant le coucher idéal (la caféine agit 5 à 8 h). */
+    val caffeineReminder: Boolean = false,
+    /** Rappel « on ralentit » 1 h avant le coucher : lumière tamisée, écrans de côté. */
+    val windDownReminder: Boolean = false,
 )
 
 /** Réglages des rappels et état de la surveillance, en SharedPreferences (lisibles depuis les receivers). */
@@ -42,6 +46,8 @@ class ReminderPrefs(context: Context) {
         healthConnect = sp.getBoolean("health_connect", false),
         autoAtBedtime = sp.getBoolean("auto_bedtime", true),
         autoOnCharge = sp.getBoolean("auto_charge", true),
+        caffeineReminder = sp.getBoolean("caffeine", false),
+        windDownReminder = sp.getBoolean("winddown", false),
     )
 
     fun update(transform: (ReminderSettings) -> ReminderSettings) {
@@ -56,6 +62,8 @@ class ReminderPrefs(context: Context) {
             .putBoolean("health_connect", s.healthConnect)
             .putBoolean("auto_bedtime", s.autoAtBedtime)
             .putBoolean("auto_charge", s.autoOnCharge)
+            .putBoolean("caffeine", s.caffeineReminder)
+            .putBoolean("winddown", s.windDownReminder)
             .apply()
         _settings.value = s
     }

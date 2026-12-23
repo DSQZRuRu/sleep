@@ -103,6 +103,8 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
                         KpiTile("Sommeil profond", st.deepPct, { "$it %" }, Modifier.weight(1f), color = SomniaColors.Light, deltaFormat = { "$it pts" })
                         KpiTile("Nuits 7–9 h", com.somnia.domain.sleep.Kpi(st.inRangePct, null), { "$it %" }, Modifier.weight(1f), color = SomniaColors.Teal)
                     }
+                    KpiTile("Ressenti au réveil", st.rating, { "${it / 10},${it % 10}/5" }, Modifier.fillMaxWidth(), color = SomniaColors.Gold,
+                        deltaFormat = { "${it / 10},${it % 10}" })
                 }
             }
             val weekly = st.days > 31
@@ -129,6 +131,7 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
                     ScoreChart(st.points, weekly)
                 }
             }
+            item { NeedCard(ui.need, ui.ratedNights) }
             st.stagePct?.let { (light, deep, awake) ->
                 item {
                     SomniaCard {
@@ -213,6 +216,46 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
                 )
             }
         }
+    }
+}
+
+/** « Ce qui vous réussit » : durée et coucher après lesquels l'utilisateur se sent le mieux. */
+@Composable
+private fun NeedCard(need: com.somnia.domain.sleep.PersonalNeed.Result?, rated: Int) {
+    SomniaCard(accent = SomniaColors.Gold) {
+        SectionLabel("Ce qui vous réussit · d'après votre ressenti")
+        if (need == null) {
+            val left = (com.somnia.domain.sleep.PersonalNeed.MIN_NIGHTS - rated).coerceAtLeast(1)
+            Text("Notez votre forme au réveil (écran du matin) : encore $left nuit${if (left > 1) "s" else ""} notée${if (left > 1) "s" else ""} " +
+                "et Somnia vous dira quelle durée et quelle heure de coucher vous réussissent le mieux.",
+                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+            return@SomniaCard
+        }
+        fun range(from: Int) = "${TimeMath.formatDuration(from)} – ${TimeMath.formatDuration(from + 30)}"
+        fun stars(r: Float) = "${(r * 10).toInt() / 10},${(r * 10).toInt() % 10}/5"
+        need.bestDuration?.let { b ->
+            Text("😊 Vous vous sentez le mieux après ${range(b.fromMin)} de sommeil", style = MaterialTheme.typography.titleMedium, color = SomniaColors.Moon)
+            Text("Ressenti moyen ${stars(b.avgRating)} sur ${b.nights} nuits.", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+        }
+        need.worstDuration?.let { w ->
+            Text("😴 Moins bien après ${range(w.fromMin)} (${stars(w.avgRating)}).", style = MaterialTheme.typography.bodyMedium, color = SomniaColors.Awake)
+        }
+        need.bestBed?.let { b ->
+            Text("🛏 Meilleur coucher : entre ${TimeMath.format(b.fromMin)} et ${TimeMath.format(b.fromMin + 30)} (${stars(b.avgRating)}).",
+                style = MaterialTheme.typography.bodyMedium, color = SomniaColors.Lavender)
+        }
+        need.durationCorrelation?.let { r ->
+            Text(
+                when {
+                    r >= 0.3f -> "Plus vous dormez, mieux vous vous sentez : votre besoin est sans doute dans le haut de la fourchette."
+                    r <= -0.3f -> "Dormir plus longtemps ne vous réussit pas forcément : la régularité compte sans doute davantage pour vous."
+                    else -> "Votre forme dépend peu de la durée seule : l'heure de coucher et la régularité jouent aussi."
+                },
+                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
+            )
+        }
+        Text("Basé sur ${need.nights} nuits notées. Des repères personnels, pas un avis médical.",
+            style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
     }
 }
 

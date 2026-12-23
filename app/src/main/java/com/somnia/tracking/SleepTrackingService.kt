@@ -56,6 +56,8 @@ class SleepTrackingService : LifecycleService() {
     private var napMode: Int? = null
     private var autoMode = false
     private var micActive = false
+    /** Le réveil a déjà sonné cette nuit : les réglages ne doivent plus écraser une répétition en cours. */
+    private var alarmRang = false
     private var autoWakeTarget: Long? = null
     private var sleepLikeMinutes = 0
     private var interactiveStreak = 0
@@ -191,6 +193,7 @@ class SleepTrackingService : LifecycleService() {
         val now = System.currentTimeMillis()
         val t = target?.takeIf { it > now }
         alarmAt = t
+        if (t != null) alarmRang = false // nouveau réveil choisi explicitement
         autoWakeTarget = t ?: autoWakeTarget
         container.sleepRepository.setAlarmTarget(id, t)
         if (t != null) container.alarmScheduler.schedule(t) else container.alarmScheduler.cancel()
@@ -209,8 +212,8 @@ class SleepTrackingService : LifecycleService() {
                 smartEnabled = p.smartAlarmEnabled
                 smartWindowMs = p.smartWindowMin * 60_000L
                 val current = alarmAt
-                // Réveil déjà passé (il sonne ou a sonné) : on n'y touche plus.
-                if (current != null && current <= System.currentTimeMillis()) return@collect
+                // Réveil déjà passé (il sonne, a sonné ou est répété) : on n'y touche plus.
+                if (alarmRang || (current != null && current <= System.currentTimeMillis())) return@collect
                 val target = desiredAlarm(p)
                 if (target != current) applyAlarm(target)
             }
@@ -346,6 +349,7 @@ class SleepTrackingService : LifecycleService() {
     private suspend fun ring(id: Long) {
         container.sleepRepository.markAlarmRang(id, System.currentTimeMillis())
         alarmAt = null
+        alarmRang = true
         AlarmController.ring(this)
     }
 
