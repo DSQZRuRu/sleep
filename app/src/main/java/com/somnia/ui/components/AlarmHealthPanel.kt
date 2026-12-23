@@ -30,7 +30,15 @@ fun AlarmHealthPanel(modifier: Modifier = Modifier, showOk: Boolean = true) {
     var issues by remember { mutableStateOf(AlarmHealth.issues(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { issues = AlarmHealth.issues(context) }
     if (issues.isEmpty()) {
-        if (showOk) Text("✓ Réveil prêt : autorisations et volume vérifiés", modifier,
+        // Heure relue là où elle est réellement programmée, pas recalculée pour l'affichage.
+        val next by androidx.compose.runtime.produceState(0L) {
+            while (true) { value = com.somnia.alarm.AlarmStore(context).next; kotlinx.coroutines.delay(2_000) }
+        }
+        val at = next.takeIf { it > System.currentTimeMillis() }?.let {
+            val now = java.time.ZonedDateTime.now(com.somnia.data.repository.Clock.zone())
+            "✓ Programmé : ${com.somnia.domain.alarm.AlarmPlan.dayWord(it, now)} à ${com.somnia.domain.sleep.TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(it))} · volume et autorisations vérifiés"
+        }
+        if (showOk) Text(at ?: "✓ Volume et autorisations vérifiés", modifier,
             style = MaterialTheme.typography.bodySmall, color = SomniaColors.Teal)
         return
     }

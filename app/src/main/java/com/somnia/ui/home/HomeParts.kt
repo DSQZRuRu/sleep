@@ -76,6 +76,11 @@ internal fun NightHero(
 ) {
     val ideal = ui.options.firstOrNull { it.ideal }
     val wake = ui.profile.targetWakeMin
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val wakeDay = remember(nowMin, ui.profile, ui.alarmTonight) {
+        com.somnia.domain.alarm.AlarmPlan.dayWord(com.somnia.alarm.AlarmSync.upcoming(context, ui.profile),
+            java.time.ZonedDateTime.now(com.somnia.data.repository.Clock.zone()))
+    }
     var editWake by remember { mutableStateOf(false) }
     SomniaCard(accent = SomniaColors.Lavender) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -124,7 +129,7 @@ internal fun NightHero(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f).pressable { editWake = !editWake }) {
-                Text(if (ui.alarmTonight) "Réveil demain · ${TimeMath.format(wake)}" else "Pas de réveil demain",
+                Text(if (ui.alarmTonight) "Réveil $wakeDay · ${TimeMath.format(wake)}" else "Pas de réveil $wakeDay",
                     style = MaterialTheme.typography.titleSmall)
                 Text(
                     if (!ui.alarmTonight) "Réveil naturel, sans alarme"

@@ -14,6 +14,8 @@ permissions:
 
 jobs:
   build:
+    # Un réveil cassé ne doit jamais être publié.
+    needs: alarm-tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -66,6 +68,22 @@ jobs:
           path: app/build/reports/tests/
           if-no-files-found: ignore
 
+  # Parcours du réveil sur un Android simulé. Un échec bloque la publication.
+  alarm-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Alarm flow tests
+        run: |
+          ./gradlew --no-daemon testDebugUnitTest -Pscreens --tests "com.somnia.flows.*" || {
+            grep -h -A12 "<failure" app/build/test-results/testDebugUnitTest/*.xml | head -120; exit 1; }
+
   # Captures d'écran (données de démonstration) pour revoir le design : en parallèle,
   # sans jamais retarder ni bloquer la publication de l'APK.
   screens:
@@ -81,6 +99,7 @@ jobs:
           - tall evening
           - morning morningSkip settings
           - small newUser
+          - alarm alarmSmall
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

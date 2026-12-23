@@ -48,7 +48,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
 
     /** Réveil de la prochaine nuit, selon les jours choisis et l'éventuelle exception de ce soir. */
     private fun wantedTonight(profile: com.somnia.data.db.ProfileEntity): Boolean {
-        val wake = com.somnia.data.repository.NightPlanner.nextWakeAt(profile)
+        val wake = com.somnia.alarm.AlarmSync.upcoming(c.appContext, profile)
         return c.reminderPrefs.alarmWanted(
             com.somnia.data.repository.NightPlanner.eveningOf(wake), com.somnia.data.repository.NightPlanner.dayOfWeek(wake),
         )
@@ -226,7 +226,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
     }
 
     fun setAlarmTonight(v: Boolean) {
-        val wake = com.somnia.data.repository.NightPlanner.nextWakeAt(ui.value.profile)
+        val wake = com.somnia.alarm.AlarmSync.upcoming(c.appContext, ui.value.profile)
         c.reminderPrefs.setAlarmForNight(com.somnia.data.repository.NightPlanner.eveningOf(wake), v)
         alarmTonight.value = v
     }

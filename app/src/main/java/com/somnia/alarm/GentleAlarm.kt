@@ -23,11 +23,11 @@ object GentleAlarm {
     private var vibrator: Vibrator? = null
 
     @Synchronized
-    fun start(context: Context) {
+    fun start(context: Context, fullVolume: Boolean = false, onFailure: () -> Unit = {}) {
         if (running) return
         running = true
-        thread = Thread({ play() }, "somnia-gentle-alarm").apply { start() }
-        vibrate(context)
+        thread = Thread({ if (!play(fullVolume)) onFailure() }, "somnia-gentle-alarm").apply { start() }
+        vibrate(context, strong = fullVolume)
     }
 
     @Synchronized
@@ -39,7 +39,7 @@ object GentleAlarm {
         vibrator = null
     }
 
-    private fun vibrate(context: Context) {
+    fun vibrate(context: Context, strong: Boolean = false) {
         val v = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
         } else {
@@ -50,10 +50,15 @@ object GentleAlarm {
         // Impulsions de plus en plus fortes, puis répétition du dernier motif.
         val timings = longArrayOf(0, 120, 1800, 160, 1500, 220, 1200, 300, 900, 400, 700)
         val amps = intArrayOf(0, 40, 0, 80, 0, 130, 0, 190, 0, 255, 0)
-        runCatching { v.vibrate(VibrationEffect.createWaveform(timings, amps, 7)) }
+        val effect = if (strong) VibrationEffect.createWaveform(longArrayOf(0, 600, 400, 600, 400, 900, 600), 0)
+        else VibrationEffect.createWaveform(timings, amps, 7)
+        // Usage « alarme » : sinon Android ignore les vibrations d'une app en arrière-plan ou en silencieux.
+        @Suppress("DEPRECATION")
+        runCatching { v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()) }
     }
 
-    private fun play() {
+    /** @return faux si le son n'a pas pu être joué. */
+    private fun play(fullVolume: Boolean): Boolean {
         val minBuf = AudioTrack.getMinBufferSize(RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val track = runCatching {
             AudioTrack.Builder()
@@ -63,7 +68,8 @@ object GentleAlarm {
                     .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                 .setBufferSizeInBytes(maxOf(minBuf, RATE))
                 .build()
-        }.getOrNull() ?: return
+        }.getOrNull() ?: return false
+        var ok = true
         // Do pentatonique, deux octaves : une mélodie lente qui tourne en boucle.
         val notes = doubleArrayOf(523.25, 659.25, 783.99, 880.0, 1046.5, 880.0, 783.99, 659.25)
         val noteLen = (RATE * 0.9).toInt()
@@ -74,7 +80,7 @@ object GentleAlarm {
             track.play()
             while (running) {
                 val f = notes[n % notes.size]
-                val ramp = ((System.currentTimeMillis() - started) / 60_000.0).coerceIn(0.08, 1.0)
+                val ramp = if (fullVolume) 1.0 else ((System.currentTimeMillis() - started) / 60_000.0).coerceIn(0.08, 1.0)
                 for (i in 0 until noteLen) {
                     val t = i.toDouble() / RATE
                     // Cloche : fondamentale + partiels inharmoniques, décroissance exponentielle.
@@ -83,13 +89,15 @@ object GentleAlarm {
                         0.2 * sin(2 * PI * f * 5.4 * t) * exp(-5.0 * t)) * 0.45 * ramp
                     buf[i] = (v.coerceIn(-1.0, 1.0) * Short.MAX_VALUE).toInt().toShort()
                 }
-                track.write(buf, 0, buf.size)
+                if (track.write(buf, 0, buf.size) < 0) { ok = false; break }
                 n++
             }
         } catch (_: Exception) {
+            ok = false
         } finally {
             runCatching { track.stop() }
             track.release()
         }
+        return ok || !running
     }
 }

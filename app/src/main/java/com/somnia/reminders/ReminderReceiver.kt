@@ -170,7 +170,19 @@ class SystemEventsReceiver : BroadcastReceiver() {
         val pending = goAsync()
         val container = (context.applicationContext as SomniaApp).container
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-            try { container.reminderScheduler.reschedule(); com.somnia.alarm.AlarmSync.sync(context) } finally { pending.finish() }
+            try {
+                container.reminderScheduler.reschedule()
+                com.somnia.alarm.AlarmSync.sync(context)
+                // Nuit interrompue par un redémarrage ou une mise à jour : le suivi reprend.
+                val open = container.sleepRepository.openSession()
+                val now = System.currentTimeMillis()
+                // Rallumé bien après l'heure du réveil : la nuit est finie, on l'analyse sans sonner.
+                val over = open?.alarmTargetTime?.let { it < now - com.somnia.alarm.AlarmBootReceiver.LATE_MS } ?: false
+                if (over) container.nightProcessor.closeStaleNight(0L)
+                else if (open != null && !TrackingState.status.value.running && !TrackingState.status.value.ringing &&
+                    now - open.startTime < 14 * 3_600_000L
+                ) com.somnia.tracking.SleepTrackingService.resume(context)
+            } finally { pending.finish() }
         }
     }
 }

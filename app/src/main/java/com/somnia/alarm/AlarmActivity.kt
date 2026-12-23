@@ -5,45 +5,40 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.somnia.MainActivity
-import com.somnia.ui.components.CompanionView
-import com.somnia.domain.game.CompanionMood
+import com.somnia.SomniaApp
 import com.somnia.domain.game.CompanionStage
-import com.somnia.ui.theme.SomniaColors
+import com.somnia.tracking.TrackingState
+import com.somnia.ui.alarm.AlarmScreen
 import com.somnia.ui.theme.SomniaTheme
 import java.text.DateFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-/** Écran plein écran du réveil, affiché par-dessus l'écran de verrouillage. */
+/** Écran plein écran du réveil, affiché par-dessus l'écran de verrouillage (même avant le premier déverrouillage). */
 class AlarmActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true)
@@ -52,53 +47,42 @@ class AlarmActivity : ComponentActivity() {
             @Suppress("DEPRECATION")
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON)
         }
-        val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // Arrêté depuis la notification : l'écran se ferme aussi.
+        lifecycleScope.launch {
+            TrackingState.status.first { !it.ringing }
+            finish()
+        }
         setContent {
             SomniaTheme {
-                val pulse by rememberInfiniteTransition(label = "sun").animateFloat(
-                    0.95f, 1.08f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse",
-                )
-                Column(
-                    Modifier.fillMaxSize()
-                        .background(Brush.verticalGradient(listOf(SomniaColors.Night, SomniaColors.Dawn)))
-                        .padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    CompanionView(CompanionStage.YOUNG, CompanionMood.RADIANT, Modifier.size(160.dp).scale(pulse))
-                    Spacer(Modifier.height(24.dp))
-                    Text(time, style = MaterialTheme.typography.displayLarge, color = SomniaColors.Moon)
-                    Text("C'est l'heure de vous lever en douceur.", color = SomniaColors.Muted)
-                    Spacer(Modifier.height(48.dp))
-                    Button(onClick = { dismiss() }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
-                        Text("Je me lève")
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton(onClick = { snooze() }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Encore ${SmartAlarmScheduler.SNOOZE_MIN} minutes")
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    OutlinedButton(onClick = { backToSleep() }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Je me rendors (réveil oublié)")
+                val status by TrackingState.status.collectAsStateWithLifecycle()
+                val test = remember { TrackingState.status.value.test }
+                var now by remember { mutableStateOf(Date()) }
+                var stage by remember { mutableStateOf(CompanionStage.YOUNG) }
+                LaunchedEffect(Unit) {
+                    if (AlarmStore.unlocked(this@AlarmActivity)) runCatching {
+                        (application as SomniaApp).container.gameRepository.state.first().let { stage = CompanionStage.forCare(it.companionCare) }
                     }
                 }
+                LaunchedEffect(Unit) { while (true) { now = Date(); delay(1_000) } }
+                BackHandler { } // « Retour » ne doit pas cacher un réveil qui sonne.
+                AlarmScreen(
+                    time = DateFormat.getTimeInstance(DateFormat.SHORT).format(now),
+                    date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)).replaceFirstChar { it.uppercase() },
+                    stage = stage, test = test, nap = status.napMinutes != null,
+                    onUp = { dismiss(test) },
+                    onSnooze = { AlarmController.snooze(this); finish() },
+                    onBackToSleep = { AlarmController.backToSleep(this); finish() },
+                )
             }
         }
     }
 
-    private fun dismiss() {
+    private fun dismiss(test: Boolean) {
         AlarmController.dismiss(this)
-        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
-        finish()
-    }
-
-    private fun backToSleep() {
-        AlarmController.backToSleep(this)
-        finish()
-    }
-
-    private fun snooze() {
-        AlarmController.snooze(this)
+        if (!test && AlarmStore.unlocked(this)) {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
+        }
         finish()
     }
 }

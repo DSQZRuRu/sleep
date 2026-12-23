@@ -43,6 +43,11 @@ class SleepRepository(private val dao: SleepDao) {
         dao.session(sessionId)?.let { dao.updateSession(it.copy(alarmRangAt = at)) }
     }
 
+    /** Nouveau réveil choisi après la sonnerie : la nuit attend de nouveau un réveil. */
+    suspend fun clearAlarmRang(sessionId: Long) {
+        dao.session(sessionId)?.let { dao.updateSession(it.copy(alarmRangAt = null)) }
+    }
+
     suspend fun markRewardsSeen(sessionId: Long) {
         dao.session(sessionId)?.let { dao.updateSession(it.copy(rewardsSeen = true)) }
     }

@@ -72,7 +72,7 @@ android {
                     it.testLogging { events("started", "passed", "failed", "skipped") }
                     it.maxHeapSize = "3g"
                 } else {
-                    it.exclude("**/screens/**")
+                    it.exclude("**/screens/**", "**/flows/**")
                 }
             }
         }

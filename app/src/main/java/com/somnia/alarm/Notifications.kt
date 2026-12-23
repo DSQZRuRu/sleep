@@ -47,7 +47,7 @@ object Notifications {
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALARM, "Réveil", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel(CHANNEL_ALARM, "Réveil · sonnerie", NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Sonnerie du réveil intelligent"
                 setSound(
                     RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
@@ -61,8 +61,8 @@ object Notifications {
             }
         )
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ALARM_SOFT, "Réveil doux", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Le carillon est joué par Somnia ; ce canal n'a pas de son propre"
+            NotificationChannel(CHANNEL_ALARM_SOFT, "Réveil · affichage", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Affiche le réveil à l'écran ; le son est joué par Somnia"
                 setSound(null, null)
                 enableVibration(false)
                 setBypassDnd(true)
@@ -214,7 +214,8 @@ object Notifications {
             .build()
     }
 
-    fun alarm(context: Context, gentle: Boolean = false): Notification {
+    /** @param systemSound la notification sonne elle-même (repli) ; sinon Somnia joue le son. */
+    fun alarm(context: Context, systemSound: Boolean = false): Notification {
         val fullScreen = PendingIntent.getActivity(
             context, 20,
             Intent(context, AlarmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
@@ -232,10 +233,10 @@ object Notifications {
             context, 23, Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_BACK_TO_SLEEP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val n = NotificationCompat.Builder(context, if (gentle) CHANNEL_ALARM_SOFT else CHANNEL_ALARM)
+        val n = NotificationCompat.Builder(context, if (systemSound) CHANNEL_ALARM else CHANNEL_ALARM_SOFT)
             .setSmallIcon(R.drawable.ic_moon)
             .setContentTitle("Bonjour !")
-            .setContentText("C'est le bon moment pour vous lever en douceur.")
+            .setContentText(if (com.somnia.tracking.TrackingState.status.value.test) "Essai du réveil" else "C'est l'heure de vous lever en douceur.")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -247,7 +248,7 @@ object Notifications {
             .addAction(0, "Encore 9 min", snooze)
             .addAction(0, "Je me rendors", backToSleep)
             .build()
-        if (!gentle) n.flags = n.flags or Notification.FLAG_INSISTENT
+        if (systemSound) n.flags = n.flags or Notification.FLAG_INSISTENT
         return n
     }
 
@@ -273,6 +274,10 @@ object Notifications {
         (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
             NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    /** Sonnerie choisie par l'utilisateur dans la catégorie « Réveil » (null = aucune). */
+    fun alarmChannelSound(context: Context): android.net.Uri? =
+        context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_ALARM)?.sound
 
     /** Vrai si la catégorie « Réveil » ne produirait aucun son (désactivée, muette ou sans sonnerie). */
     fun alarmChannelSilent(context: Context): Boolean {

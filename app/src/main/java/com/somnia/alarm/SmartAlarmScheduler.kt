@@ -19,8 +19,23 @@ class SmartAlarmScheduler(private val context: Context) {
     fun canScheduleExact(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
 
+    private val store = AlarmStore(context)
+
     fun schedule(triggerAt: Long) {
-        val operation = deadlineIntent()
+        store.next = triggerAt
+        set(triggerAt, deadlineIntent())
+    }
+
+    /** Essai depuis les réglages : alarme distincte, le vrai réveil reste programmé. */
+    fun scheduleTest(triggerAt: Long) = set(
+        triggerAt,
+        PendingIntent.getBroadcast(
+            context, 40, Intent(context, AlarmReceiver::class.java).setAction(AlarmReceiver.ACTION_TEST),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        ),
+    )
+
+    private fun set(triggerAt: Long, operation: PendingIntent) {
         if (canScheduleExact()) {
             val show = PendingIntent.getActivity(
                 context, 31, Intent(context, MainActivity::class.java),
@@ -33,7 +48,10 @@ class SmartAlarmScheduler(private val context: Context) {
         }
     }
 
-    fun cancel() = alarmManager.cancel(deadlineIntent())
+    fun cancel() {
+        store.next = 0L
+        alarmManager.cancel(deadlineIntent())
+    }
 
     private fun deadlineIntent(): PendingIntent = PendingIntent.getBroadcast(
         context, 30,

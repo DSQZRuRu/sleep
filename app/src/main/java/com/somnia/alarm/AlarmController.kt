@@ -1,39 +1,79 @@
 package com.somnia.alarm
 
 import android.content.Context
+import com.somnia.SomniaApp
 import com.somnia.tracking.SleepTrackingService
 import com.somnia.tracking.TrackingState
 
-/** Point d'entrée unique pour faire sonner, répéter ou arrêter le réveil. */
+/**
+ * Point d'entrée unique pour faire sonner, répéter ou arrêter le réveil.
+ * Peut être appelé avant le premier déverrouillage du téléphone : les réglages et la base sont
+ * alors illisibles, seul [AlarmStore] est disponible.
+ */
 object AlarmController {
 
-    fun ring(context: Context) {
+    /** @param test essai depuis les réglages : ne touche ni au vrai réveil ni à la nuit en cours. */
+    fun ring(context: Context, test: Boolean = false) {
         var already = false
-        TrackingState.update { already = it.ringing; it.copy(ringing = true) }
+        TrackingState.update {
+            // Un vrai réveil prend le relais d'un essai en cours.
+            already = it.ringing && !(it.test && !test)
+            if (already) it else it.copy(ringing = true, test = test)
+        }
         if (already) return
         com.somnia.sound.Soundscape.stop()
-        SmartAlarmScheduler(context).cancel()
-        val prefs = (context.applicationContext as com.somnia.SomniaApp).container.reminderPrefs
-        // Le réveil doux est joué par le processus : seulement si le suivi le maintient en vie.
-        val gentle = prefs.settings.value.gentleAlarm && TrackingState.status.value.running
-        val posted = Notifications.post(context, Notifications.ID_ALARM, Notifications.alarm(context, gentle))
-        when {
-            gentle -> GentleAlarm.start(context)
-            // Notification refusée ou catégorie muette : Somnia joue la sonnerie elle-même.
-            !posted || Notifications.alarmChannelSilent(context) -> AlarmSound.start(context)
+        if (!test) SmartAlarmScheduler(context).cancel()
+        play(context)
+    }
+
+    /** Android a relancé le processus pendant la sonnerie. */
+    fun resumeRinging(context: Context) {
+        TrackingState.update { it.copy(ringing = true, test = false) }
+        AlarmPlayer.start(context, gentle(context))
+    }
+
+    private fun gentle(context: Context) =
+        !AlarmStore.unlocked(context) || container(context).reminderPrefs.settings.value.gentleAlarm
+
+    private fun play(context: Context) {
+        AlarmPlayer.start(context, gentle(context))
+        if (TrackingState.status.value.running) {
+            // Le service de suivi garde déjà le processus en vie.
+            Notifications.post(context, Notifications.ID_ALARM, Notifications.alarm(context))
+        } else if (!AlarmRingService.start(context)) {
+            fallback(context)
         }
     }
 
-    private fun prefs(context: Context) = (context.applicationContext as com.somnia.SomniaApp).container.reminderPrefs
+    /** Pas de service possible : la sonnerie est confiée au système, qui survit à l'arrêt de Somnia. */
+    fun fallback(context: Context) {
+        val systemRings = !Notifications.alarmChannelSilent(context) &&
+            Notifications.post(context, Notifications.ID_ALARM, Notifications.alarm(context, systemSound = true))
+        if (systemRings) AlarmPlayer.stop()
+    }
+
+    private fun container(context: Context) = (context.applicationContext as SomniaApp).container
+
+    private fun silence(context: Context) {
+        AlarmPlayer.stop()
+        Notifications.cancel(context, Notifications.ID_ALARM)
+    }
+
+    /** Fin d'un essai : on coupe le son, rien d'autre ne change. */
+    private fun endTest(context: Context): Boolean {
+        if (!TrackingState.status.value.test) return false
+        silence(context)
+        TrackingState.update { it.copy(ringing = false, test = false) }
+        return true
+    }
 
     fun snooze(context: Context) {
-        AlarmSound.stop()
-        GentleAlarm.stop()
-        Notifications.cancel(context, Notifications.ID_ALARM)
+        if (endTest(context)) return
+        silence(context)
         val until = System.currentTimeMillis() + SmartAlarmScheduler.SNOOZE_MIN * 60_000L
-        prefs(context).snoozeUntil = until
-        TrackingState.update { it.copy(ringing = false) }
+        AlarmStore(context).snoozeUntil = until
         SmartAlarmScheduler(context).schedule(until)
+        TrackingState.update { it.copy(ringing = false, alarmAt = if (it.running) until else it.alarmAt) }
     }
 
     /**
@@ -42,29 +82,32 @@ object AlarmController {
      * sera regroupée avec la précédente le matin.
      */
     fun backToSleep(context: Context) {
-        AlarmSound.stop()
-        GentleAlarm.stop()
-        Notifications.cancel(context, Notifications.ID_ALARM)
+        if (endTest(context)) return
+        silence(context)
         SmartAlarmScheduler(context).cancel()
-        prefs(context).snoozeUntil = 0L
+        AlarmStore(context).snoozeUntil = 0L
+        val unlocked = AlarmStore.unlocked(context)
+        if (unlocked && TrackingState.status.value.napMinutes == null) AlarmSync.markMorningHandled(context)
         TrackingState.update { it.copy(ringing = false, alarmAt = null) }
-        if (!TrackingState.status.value.running) {
+        if (unlocked && !TrackingState.status.value.running) {
             runCatching { SleepTrackingService.start(context, null) }
         }
     }
 
     /** Arrête la sonnerie et termine la nuit (analyse + récompenses). */
     fun dismiss(context: Context) {
-        AlarmSound.stop()
-        GentleAlarm.stop()
-        Notifications.cancel(context, Notifications.ID_ALARM)
+        if (endTest(context)) return
+        silence(context)
         SmartAlarmScheduler(context).cancel()
-        prefs(context).snoozeUntil = 0L
-        AlarmSync.markMorningHandled(context)
+        AlarmStore(context).snoozeUntil = 0L
+        val status = TrackingState.status.value
+        val unlocked = AlarmStore.unlocked(context)
+        // Une sieste ne dispense jamais du réveil du matin.
+        if (unlocked && status.napMinutes == null) AlarmSync.markMorningHandled(context)
         TrackingState.update { it.copy(ringing = false) }
-        if (TrackingState.status.value.running) {
+        if (status.running) {
             context.startService(SleepTrackingService.stopIntent(context))
-        } else {
+        } else if (unlocked) {
             AlarmSync.request(context) // prochain réveil (demain)
         }
     }

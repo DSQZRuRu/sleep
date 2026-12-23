@@ -26,7 +26,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChangedBy
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,6 +44,7 @@ class SleepTrackingService : LifecycleService() {
     private lateinit var sound: SoundLevelMonitor
     private var wakeLock: PowerManager.WakeLock? = null
     private var tickerJob: Job? = null
+    private var watchers: Job? = null
 
     private var sessionId: Long? = null
     private var alarmAt: Long? = null
@@ -135,6 +137,8 @@ class SleepTrackingService : LifecycleService() {
             } ?: false
             if (defaultAlarm && requestedAlarm == null && !exceptionalTonight && wanted) requestedAlarm = autoWakeTarget
             Notifications.cancel(this@SleepTrackingService, Notifications.ID_REMINDER)
+            // Nuit d'hier jamais terminée (téléphone éteint) : on la clôt au lieu de la prolonger.
+            container.nightProcessor.closeStaleNight(MAX_NIGHT_MS)
             val open = container.sleepRepository.openSession()
             if (resume && open == null) { stopSelf(); return@launch }
             if (open != null && open.autoStarted) autoMode = true
@@ -180,14 +184,32 @@ class SleepTrackingService : LifecycleService() {
             this@SleepTrackingService.micActive = micActive
             tickerJob = launch { tickLoop(id, micActive) }
             // Le réveil suit les changements faits pendant la nuit (heure de lever, réveil activé ou non…).
-            if (napMode == null) launch { followAlarmSettings() }
+            watchers?.cancel()
+            watchers = launch {
+                if (napMode == null) launch { followAlarmSettings() }
+                launch { followRinging(id) }
+            }
+        }
+    }
+
+    /**
+     * L'heure limite peut être sonnée par AlarmManager et non par ce service : sans cette mise à jour,
+     * il se croirait encore en attente et resonnerait dès la minute suivant « encore 9 min ».
+     */
+    private suspend fun followRinging(id: Long) {
+        TrackingState.status.map { it.ringing && !it.test }.distinctUntilChanged().collect { ringing ->
+            if (ringing && !alarmRang) {
+                alarmAt = null
+                alarmRang = true
+                container.sleepRepository.markAlarmRang(id, System.currentTimeMillis())
+            }
         }
     }
 
     /** Réveil voulu d'après le profil et les préférences (null = pas de réveil). */
     private fun desiredAlarm(profile: com.somnia.data.db.ProfileEntity): Long? {
         val exceptional = container.reminderPrefs.isExceptional(com.somnia.data.repository.Clock.nightDay(System.currentTimeMillis()))
-        val wake = NightPlanner.nextWakeAt(profile)
+        val wake = NightPlanner.nextOccurrence(profile.targetWakeMin, leadMin = 0)
         val wanted = container.reminderPrefs.alarmWanted(NightPlanner.eveningOf(wake), NightPlanner.dayOfWeek(wake))
         return if (!exceptional && wanted) wake else null
     }
@@ -195,11 +217,16 @@ class SleepTrackingService : LifecycleService() {
     /** Applique une nouvelle heure de réveil à la nuit en cours (AlarmManager, session, notification). */
     private suspend fun applyAlarm(target: Long?) {
         val id = sessionId ?: return
-        if (TrackingState.status.value.ringing) return
+        if (TrackingState.status.value.let { it.ringing && !it.test }) return
         val now = System.currentTimeMillis()
         val t = target?.takeIf { it > now }
         alarmAt = t
-        if (t != null) alarmRang = false // nouveau réveil choisi explicitement
+        if (t != null && alarmRang) {
+            // Nouveau réveil choisi explicitement : il remplace aussi une répétition en cours.
+            alarmRang = false
+            com.somnia.alarm.AlarmStore(this).snoozeUntil = 0L
+            container.sleepRepository.clearAlarmRang(id)
+        }
         autoWakeTarget = t ?: autoWakeTarget
         container.sleepRepository.setAlarmTarget(id, t)
         if (t != null) container.alarmScheduler.schedule(t) else container.alarmScheduler.cancel()
@@ -209,18 +236,28 @@ class SleepTrackingService : LifecycleService() {
 
     private suspend fun followAlarmSettings() {
         val prefs = container.reminderPrefs
+        var lastWake: Int? = null
         kotlinx.coroutines.flow.combine(container.profileRepository.profile, prefs.alarmOverride, prefs.alarmDays) { p, o, d ->
             Triple(p, o, d)
         }
             .distinctUntilChangedBy { (p, o, d) -> listOf(p.targetWakeMin, p.smartAlarmEnabled, p.smartWindowMin, o, d) }
-            .drop(1) // l'état au lancement est déjà appliqué
             .collect { (p, _, _) ->
+                // L'état au lancement est déjà appliqué.
+                val wakeChanged = lastWake != null && lastWake != p.targetWakeMin
+                val first = lastWake == null
+                lastWake = p.targetWakeMin
+                if (first) return@collect
                 smartEnabled = p.smartAlarmEnabled
                 smartWindowMs = p.smartWindowMin * 60_000L
                 val current = alarmAt
-                // Réveil déjà passé (il sonne, a sonné ou est répété) : on n'y touche plus.
-                if (alarmRang || (current != null && current <= System.currentTimeMillis())) return@collect
                 val target = desiredAlarm(p)
+                val now = System.currentTimeMillis()
+                // Réveil déjà passé (il sonne, a sonné ou est répété) : on n'y touche plus, sauf si une
+                // nouvelle heure est choisie pour ce matin (« finalement, 9 h »).
+                if (alarmRang || (current != null && current <= now)) {
+                    if (wakeChanged && target != null && target - now < 10 * 3_600_000L) applyAlarm(target)
+                    return@collect
+                }
                 if (target != current) applyAlarm(target)
             }
     }
@@ -259,7 +296,7 @@ class SleepTrackingService : LifecycleService() {
     private suspend fun checkSmartAlarm(id: Long) {
         val target = alarmAt ?: return
         val status = TrackingState.status.value
-        if (status.ringing) return
+        if (status.ringing && !status.test) return
         val now = System.currentTimeMillis()
         if (now >= target) {
             ring(id)
@@ -321,6 +358,7 @@ class SleepTrackingService : LifecycleService() {
                 sound.stop()
                 runCatching { unregisterReceiver(screenReceiver) }
                 container.alarmScheduler.cancel()
+                com.somnia.alarm.AlarmStore(this@SleepTrackingService).snoozeUntil = 0L
                 id?.let { container.sleepRepository.delete(it) }
                 releaseWakeLock()
                 TrackingState.set(TrackingStatus())
@@ -338,6 +376,8 @@ class SleepTrackingService : LifecycleService() {
         pendingStart = null
         started = false
         stopping = false
+        alarmRang = false
+        watchers?.cancel()
         sessionId = null
         tickerJob = null
         alarmAt = null
@@ -373,6 +413,7 @@ class SleepTrackingService : LifecycleService() {
                 sound.stop()
                 runCatching { unregisterReceiver(screenReceiver) }
                 container.alarmScheduler.cancel()
+                com.somnia.alarm.AlarmStore(this@SleepTrackingService).snoozeUntil = 0L
                 if (napMode == null) com.somnia.alarm.AlarmSync.markMorningHandled(this@SleepTrackingService)
                 val processed = id?.let { container.nightProcessor.finalizeSensorSession(it, System.currentTimeMillis()) }
                 releaseWakeLock()
@@ -465,6 +506,11 @@ class SleepTrackingService : LifecycleService() {
                 .putExtra(EXTRA_ALARM_AT, alarmAt ?: -1L)
             ContextCompat.startForegroundService(context, intent)
         }
+
+        /** Reprend la nuit restée ouverte dans la base (après un redémarrage). */
+        fun resume(context: Context): Boolean = runCatching {
+            ContextCompat.startForegroundService(context, Intent(context, SleepTrackingService::class.java).setAction(ACTION_START))
+        }.isSuccess
 
         /**
          * Suivi automatique (heure de coucher ou branchement). Démarrer un service de premier plan

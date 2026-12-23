@@ -158,6 +158,28 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w340dp-h4200dp-mdpi")
     fun small() = tour("small", fontScale = 1.3f)
 
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun alarm() = alarmShot("phone_10_alarm", 1f)
+
+    @Test @Config(qualifiers = "w340dp-h640dp-xhdpi")
+    fun alarmSmall() = alarmShot("small_10_alarm", 1.3f)
+
+    private fun alarmShot(name: String, scale: Float) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, scale),
+            ) {
+                SomniaTheme {
+                    com.somnia.ui.alarm.AlarmScreen("07:30", "Jeudi 24 décembre", com.somnia.domain.game.CompanionStage.GROWN,
+                        test = false, nap = false, onUp = {}, onSnooze = {}, onBackToSleep = {})
+                }
+            }
+        }
+        shot(name)
+    }
+
     /** Nouvel utilisateur : aucune nuit enregistrée. */
     @Test @Config(qualifiers = "w400dp-h2600dp-mdpi")
     fun newUser() = tour("new", nights = 0)

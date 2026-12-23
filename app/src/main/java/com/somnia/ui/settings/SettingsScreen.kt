@@ -177,8 +177,8 @@ fun SettingsScreen(vm: SettingsViewModel, updates: UpdateViewModel, onBack: () -
                     "Rappel envoyé ✓" else "Bloquée : autorisez les notifications ci-dessus."
             }, modifier = Modifier.fillMaxWidth()) { Text("Tester le rappel du coucher") }
             OutlinedButton(onClick = {
-                SmartAlarmScheduler(context).schedule(System.currentTimeMillis() + 10_000L)
-                devMessage = "Le réveil va sonner dans 10 secondes. Vous pouvez verrouiller l'écran."
+                SmartAlarmScheduler(context).scheduleTest(System.currentTimeMillis() + 10_000L)
+                devMessage = "Le réveil va sonner dans 10 secondes. Vous pouvez verrouiller l'écran. Votre vrai réveil n'est pas modifié."
             }, modifier = Modifier.fillMaxWidth()) { Text("Tester le réveil dans 10 s") }
             SectionLabel("Mode test")
             val testMode by vm.testMode.collectAsStateWithLifecycle()

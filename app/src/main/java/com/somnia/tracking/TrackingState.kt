@@ -12,6 +12,8 @@ data class TrackingStatus(
     val alarmAt: Long? = null,
     val micActive: Boolean = false,
     val ringing: Boolean = false,
+    /** La sonnerie en cours est un essai lancé depuis les réglages. */
+    val test: Boolean = false,
     val finishing: Boolean = false,
     /** Durée choisie si c'est une sieste (null = nuit). */
     val napMinutes: Int? = null,

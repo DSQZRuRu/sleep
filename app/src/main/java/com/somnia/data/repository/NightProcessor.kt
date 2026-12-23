@@ -380,6 +380,14 @@ class NightProcessor(
         )
     }
 
+    /** Clôt au dernier relevé une nuit restée ouverte depuis plus de [maxAgeMs]. */
+    suspend fun closeStaleNight(maxAgeMs: Long) {
+        val open = sleepDao.openSession() ?: return
+        if (System.currentTimeMillis() - open.startTime < maxAgeMs) return
+        val last = sleepDao.epochs(open.id).lastOrNull()
+        if (last == null) sleepDao.deleteSession(open.id) else finalizeSensorSession(open.id, last.timestamp + 60_000L)
+    }
+
     /**
      * Réapprend la durée de cycle sur les nuits mesurées : l'ancien calcul la surestimait
      * (jusqu'à 110 min), ce qui avançait le coucher idéal et gonflait la dette de sommeil.

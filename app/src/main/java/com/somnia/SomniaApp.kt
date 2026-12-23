@@ -12,17 +12,29 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class SomniaApp : Application() {
-    lateinit var container: AppContainer
-        private set
+    /** Créé au premier accès : la base et les réglages sont illisibles avant le premier déverrouillage. */
+    val container: AppContainer by lazy { AppContainer(this) }
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
-        container = AppContainer(this)
         Notifications.createChannels(this)
         // Tests d'interface (Robolectric) : pas de tâches de fond ni d'alarmes.
         if (android.os.Build.FINGERPRINT == "robolectric") return
+        if (com.somnia.alarm.AlarmStore.unlocked(this)) startBackgroundWork()
+        else registerReceiver(
+            object : android.content.BroadcastReceiver() {
+                override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+                    unregisterReceiver(this)
+                    startBackgroundWork()
+                }
+            },
+            android.content.IntentFilter(android.content.Intent.ACTION_USER_UNLOCKED),
+        )
+    }
+
+    private fun startBackgroundWork() {
         // Sauvegarde quotidienne dans Téléchargements/Somnia (survit à une désinstallation).
         appScope.launch {
             if (container.profileRepository.get().onboardingDone) container.backupManager.autoBackup()
