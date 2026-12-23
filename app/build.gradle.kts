@@ -5,6 +5,13 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Image Android utilisée par Robolectric pour les captures d'écran, résolue par Gradle (pas de téléchargement au test).
+val robolectricJars: Configuration by configurations.creating
+val copyRobolectricJars by tasks.registering(Copy::class) {
+    from(robolectricJars)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
+
 android {
     namespace = "com.somnia"
     compileSdk = 35
@@ -55,6 +62,9 @@ android {
             all {
                 // Captures d'écran (Robolectric) seulement sur demande : ./gradlew testDebugUnitTest -Pscreens
                 if (project.hasProperty("screens")) {
+                    it.dependsOn(copyRobolectricJars)
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.absolutePath)
                     it.systemProperty("roborazzi.test.record", "true")
                     it.maxHeapSize = "3g"
                 } else {
@@ -98,6 +108,7 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+    robolectricJars("org.robolectric:android-all-instrumented:14-robolectric-10818077-i7")
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.androidx.test.ext.junit)
