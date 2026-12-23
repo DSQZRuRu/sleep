@@ -90,7 +90,7 @@ fun AlarmScreen(
                     style = MaterialTheme.typography.bodyLarge, color = Color(0xFFE4DDF7), textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(24.dp))
-                CompanionView(stage, CompanionMood.RADIANT, Modifier.size(180.dp))
+                CompanionView(stage, CompanionMood.RADIANT, Modifier.size(if (com.somnia.ui.components.isCompact()) 120.dp else 180.dp))
             }
             if (test) {
                 GameButton("Ça marche, arrêter", onClick = onUp, leading = "✓", color = SomniaColors.Gold, height = 72.dp,

@@ -411,9 +411,9 @@ private fun AddNightDialog(onDismiss: () -> Unit, onAdd: (eveningDay: Long, bedM
                     }
                 }
                 Text("Couché à", style = MaterialTheme.typography.labelLarge)
-                com.somnia.ui.components.TimeStepper(bed, { bed = it })
+                com.somnia.ui.components.TimeStepper(bed, { bed = it }, title = "Couché à")
                 Text("Levé à", style = MaterialTheme.typography.labelLarge)
-                com.somnia.ui.components.TimeStepper(wake, { wake = it })
+                com.somnia.ui.components.TimeStepper(wake, { wake = it }, title = "Levé à")
                 Text("Sans mesure du téléphone : le sommeil est estimé avec votre temps d'endormissement habituel, sans phases.",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
             }

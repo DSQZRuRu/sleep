@@ -65,7 +65,7 @@ fun SettingsScreen(vm: SettingsViewModel, updates: UpdateViewModel, onBack: () -
 
         SomniaCard {
             SectionLabel("Heure de lever")
-            TimeStepper(p.targetWakeMin, { m -> vm.update { it.copy(targetWakeMin = m) } }, step = 5)
+            TimeStepper(p.targetWakeMin, { m -> vm.update { it.copy(targetWakeMin = m) } }, step = 5, title = "Heure de lever")
             SectionLabel("Jours du réveil")
             val days by vm.alarmDays.collectAsStateWithLifecycle()
             com.somnia.ui.components.DayPicker(days, onToggle = vm::toggleAlarmDay)

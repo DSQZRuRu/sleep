@@ -1,6 +1,5 @@
 package com.somnia.ui.home
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +44,6 @@ import com.somnia.ui.components.Pill
 import com.somnia.ui.components.SectionLabel
 import com.somnia.ui.components.SomniaCard
 import com.somnia.ui.components.StageBar
-import com.somnia.ui.components.TimeStepper
 import com.somnia.ui.components.pressable
 import com.somnia.ui.game.GameButton
 import com.somnia.ui.theme.SomniaColors
@@ -92,7 +90,7 @@ internal fun NightHero(
         val lines: @Composable (Modifier) -> Unit = { m ->
             TimeLine("☾", "Coucher", TimeMath.format(ui.idealBed), SomniaColors.Lavender, m)
             TimeLine(if (ui.alarmTonight) "⏰" else "🔕", "Réveil", if (ui.alarmTonight) TimeMath.format(wake) else "libre",
-                if (ui.alarmTonight) SomniaColors.Gold else SomniaColors.Muted, m, onClick = { editWake = !editWake })
+                if (ui.alarmTonight) SomniaColors.Gold else SomniaColors.Muted, m, onClick = { editWake = ui.alarmTonight })
         }
         val alternative: @Composable () -> Unit = {
             ui.options.filter { !it.ideal && it.recommended }.take(1).forEach {
@@ -123,12 +121,12 @@ internal fun NightHero(
             alternative()
         }
 
-        // Réveil : interrupteur + réglage de l'heure (repliable)
+        // Réveil : interrupteur + réglage de l'heure (molette)
         Row(
             Modifier.fillMaxWidth().background(Color(0x22000000), RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f).pressable { editWake = !editWake }) {
+            Column(Modifier.weight(1f).pressable { editWake = ui.alarmTonight }) {
                 Text(if (ui.alarmTonight) "Réveil $wakeDay · ${TimeMath.format(wake)}" else "Pas de réveil $wakeDay",
                     style = MaterialTheme.typography.titleSmall)
                 Text(
@@ -141,8 +139,9 @@ internal fun NightHero(
             Switch(ui.alarmTonight, onAlarmToggle, colors = SwitchDefaults.colors(checkedTrackColor = SomniaColors.Gold,
                 checkedThumbColor = SomniaColors.Night))
         }
-        AnimatedVisibility(editWake && ui.alarmTonight) {
-            TimeStepper(wake, onWakeChange, Modifier.fillMaxWidth().padding(vertical = 2.dp), step = 5)
+        if (editWake) com.somnia.ui.components.TimeWheelDialog("Heure du réveil", wake, onDismiss = { editWake = false }) {
+            editWake = false
+            onWakeChange(it)
         }
         if (trackingLive.running && trackingLive.napMinutes == null) {
             val at = trackingLive.alarmAt

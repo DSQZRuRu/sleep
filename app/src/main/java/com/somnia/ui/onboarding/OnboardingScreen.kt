@@ -112,7 +112,7 @@ private fun ColumnScope.Welcome(vm: OnboardingViewModel) {
 @Composable
 private fun ColumnScope.WakeStep(s: OnboardingState, vm: OnboardingViewModel) {
     Text("À quelle heure souhaitez-vous vous lever ?", style = MaterialTheme.typography.headlineMedium)
-    TimeStepper(s.wakeMin, { m -> vm.update { it.copy(wakeMin = m) } }, Modifier.align(Alignment.CenterHorizontally))
+    TimeStepper(s.wakeMin, { m -> vm.update { it.copy(wakeMin = m) } }, Modifier.align(Alignment.CenterHorizontally), title = "Heure de lever")
 
     SectionLabel("Temps habituel pour vous endormir")
     com.somnia.ui.components.SegmentedPills(
@@ -123,9 +123,9 @@ private fun ColumnScope.WakeStep(s: OnboardingState, vm: OnboardingViewModel) {
     SectionLabel("Contraintes")
     SomniaCard {
         ToggleRow("Je ne peux pas me coucher avant…", s.hasEarliest) { v -> vm.update { it.copy(hasEarliest = v) } }
-        if (s.hasEarliest) TimeStepper(s.earliestBedMin, { m -> vm.update { it.copy(earliestBedMin = m) } })
+        if (s.hasEarliest) TimeStepper(s.earliestBedMin, { m -> vm.update { it.copy(earliestBedMin = m) } }, title = "Pas avant")
         ToggleRow("Je veux me coucher au plus tard à…", s.hasLatest) { v -> vm.update { it.copy(hasLatest = v) } }
-        if (s.hasLatest) TimeStepper(s.latestBedMin, { m -> vm.update { it.copy(latestBedMin = m) } })
+        if (s.hasLatest) TimeStepper(s.latestBedMin, { m -> vm.update { it.copy(latestBedMin = m) } }, title = "Au plus tard")
         ToggleRow("Mes horaires changent le week-end", s.weekendDifferent) { v -> vm.update { it.copy(weekendDifferent = v) } }
     }
 }

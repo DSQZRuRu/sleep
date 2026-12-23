@@ -6,6 +6,9 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipeUp
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -157,6 +160,37 @@ class ScreenshotTest {
     /** Petit téléphone et texte agrandi (réglage d'accessibilité). */
     @Test @Config(qualifiers = "w340dp-h4200dp-mdpi")
     fun small() = tour("small", fontScale = 1.3f)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun wheel() = wheelShot("phone_11_wheel", 1f)
+
+    @Test @Config(qualifiers = "w340dp-h640dp-xhdpi")
+    fun wheelSmall() = wheelShot("small_11_wheel", 1.3f)
+
+    /** Molette : toucher la rangée suivante puis valider doit renvoyer l'heure affichée. */
+    private fun wheelShot(name: String, scale: Float) {
+        var result = -1
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, scale),
+            ) {
+                SomniaTheme { com.somnia.ui.components.TimeWheelCard("Heure du réveil", 7 * 60 + 33, onDismiss = {}) { result = it } }
+            }
+        }
+        settle()
+        shot(name)
+        compose.onAllNodesWithText("Valider")[0].performClick(); settle()
+        org.junit.Assert.assertEquals(7 * 60 + 33, result)
+        compose.onNodeWithContentDescription("Heures").performTouchInput { click(androidx.compose.ui.geometry.Offset(centerX, height * 0.7f)) }
+        settle(3000)
+        compose.onNodeWithContentDescription("Minutes").performTouchInput { swipeUp(durationMillis = 100) }
+        settle(6000)
+        compose.onAllNodesWithText("Valider")[0].performClick(); settle()
+        org.junit.Assert.assertEquals("heure suivante", 8, result / 60)
+        org.junit.Assert.assertTrue("minutes : ${result % 60}", result % 60 != 33)
+    }
 
     @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
     fun alarm() = alarmShot("phone_10_alarm", 1f)
