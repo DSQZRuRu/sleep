@@ -63,6 +63,18 @@ jobs:
         continue-on-error: true
         run: ./gradlew --no-daemon testDebugUnitTest -Pscreens --tests 'com.somnia.screens.*'
 
+      # Pré-release « screens » (ignorée par la mise à jour intégrée, qui lit /releases/latest).
+      - name: Publish screenshots
+        if: github.event_name == 'push'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd app/build/screens && zip -q ../../../screens.zip *.png && cd -
+          gh release delete screens --cleanup-tag --yes || true
+          gh release create screens screens.zip --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "Captures d'écran (build ${{ github.run_number }})" --notes "Captures automatiques de l'interface."
+
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
