@@ -50,13 +50,17 @@ fun GameButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val depth = 6.dp
     val press by animateDpAsState(if (pressed && enabled) depth - 1.dp else 0.dp, spring(stiffness = 2000f), label = "press")
     val shape = RoundedCornerShape(height / 2)
     val face = if (enabled) color else Color(0xFF3B4470)
     Box(
         modifier.height(height + depth).alpha(if (enabled) 1f else 0.7f)
-            .clickable(interaction, indication = null, enabled = enabled, onClick = onClick),
+            .clickable(interaction, indication = null, enabled = enabled, onClick = {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                onClick()
+            }),
     ) {
         Box(
             Modifier.fillMaxWidth().height(height).offset(y = depth)

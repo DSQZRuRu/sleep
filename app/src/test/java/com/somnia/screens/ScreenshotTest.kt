@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -87,7 +88,7 @@ class ScreenshotTest {
         tab("Carnet"); shot("${prefix}_3_journal")
         tab("Coach"); shot("${prefix}_4_coach")
         tab("Nuit")
-        compose.onAllNodesWithText("Chambre")[0].performClick(); settle(); shot("${prefix}_5_room")
+        compose.onAllNodesWithText("Chambre")[0].performScrollTo().performClick(); settle(); shot("${prefix}_5_room")
     }
 
     /** Écran de nuit (suivi en cours). */
@@ -113,7 +114,7 @@ class ScreenshotTest {
         seed(revealLast = true)
         compose.mainClock.autoAdvance = false
         compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
-        settle(3000)
+        settle(9000)
         shot("tall_7_morning")
     }
 

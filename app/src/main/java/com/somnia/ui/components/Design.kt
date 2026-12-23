@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -259,19 +260,26 @@ fun ScreenHeader(title: String, subtitle: String? = null, modifier: Modifier = M
 
 /** Sélecteur segmenté en pilule (périodes, filtres). */
 @Composable
-fun <T> SegmentedPills(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> SegmentedPills(
+    options: List<Pair<T, String>>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    accent: Color = SomniaColors.Lavender,
+    selectedText: Color = SomniaColors.Night,
+) {
     Row(
         modifier.fillMaxWidth().background(Color(0x33000000), RoundedCornerShape(50))
             .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(50)).padding(4.dp),
     ) {
         options.forEach { (value, label) ->
             val on = value == selected
-            val bg by androidx.compose.animation.animateColorAsState(if (on) SomniaColors.Lavender else Color.Transparent, label = "seg")
+            val bg by androidx.compose.animation.animateColorAsState(if (on) accent else Color.Transparent, label = "seg")
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(50)).background(bg).clickable { onSelect(value) }.padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) SomniaColors.Night else SomniaColors.Muted)
+                Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) selectedText else SomniaColors.Muted)
             }
         }
     }
@@ -306,6 +314,23 @@ fun EmojiRating(selected: Int?, onRate: (Int) -> Unit, modifier: Modifier = Modi
                     .clickable { onRate(value) },
                 contentAlignment = Alignment.Center,
             ) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
+        }
+    }
+}
+
+/** Jours de la semaine (1 = lundi … 7 = dimanche) en pastilles rondes, toujours sur une ligne. */
+@Composable
+fun DayPicker(selected: Set<Int>, onToggle: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        listOf("L", "M", "M", "J", "V", "S", "D").forEachIndexed { i, label ->
+            val on = (i + 1) in selected
+            Box(
+                Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
+                    .background(if (on) SomniaColors.Lavender else Color(0x22FFFFFF))
+                    .border(1.dp, if (on) SomniaColors.Lavender else Color(0x33FFFFFF), CircleShape)
+                    .clickable { onToggle(i + 1) },
+                contentAlignment = Alignment.Center,
+            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) SomniaColors.Night else SomniaColors.Muted) }
         }
     }
 }

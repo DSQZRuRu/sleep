@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.somnia.data.repository.Clock
 import com.somnia.domain.sleep.TimeMath
 import com.somnia.ui.theme.SomniaColors
+import androidx.compose.ui.graphics.Color
 
 /** Choix d'un son d'endormissement et de sa durée. */
 @Composable
@@ -38,15 +39,17 @@ fun SoundscapePicker(modifier: Modifier = Modifier, dim: Boolean = false) {
                 )
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Durée", style = MaterialTheme.typography.bodySmall, color = muted)
-            listOf(15, 30, 45, 60).forEach { m ->
-                FilterChip(selected = minutes == m, onClick = {
-                    minutes = m
-                    state.playing?.let { Soundscape.play(it, m) }
-                }, label = { Text("$m min") })
-            }
-        }
+        // Durée : sélecteur segmenté qui tient toujours sur une ligne (les puces débordaient sur les petits écrans).
+        Text("Durée du son", style = MaterialTheme.typography.bodySmall, color = muted)
+        com.somnia.ui.components.SegmentedPills(
+            listOf(15, 30, 45, 60).map { it to "$it min" }, minutes,
+            onSelect = { m ->
+                minutes = m
+                state.playing?.let { Soundscape.play(it, m) }
+            },
+            accent = if (dim) Color(0xFF2E3566) else SomniaColors.Lavender,
+            selectedText = if (dim) SomniaColors.Moon else SomniaColors.Night,
+        )
         state.endsAt?.let {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("S'arrête en douceur vers ${TimeMath.format(Clock.minuteOfDay(it))}", style = MaterialTheme.typography.bodySmall, color = muted)
