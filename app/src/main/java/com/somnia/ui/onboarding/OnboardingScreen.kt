@@ -115,12 +115,10 @@ private fun ColumnScope.WakeStep(s: OnboardingState, vm: OnboardingViewModel) {
     TimeStepper(s.wakeMin, { m -> vm.update { it.copy(wakeMin = m) } }, Modifier.align(Alignment.CenterHorizontally))
 
     SectionLabel("Temps habituel pour vous endormir")
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(5, 15, 25, 40).forEach { m ->
-            FilterChip(selected = s.latencyMin == m, onClick = { vm.update { it.copy(latencyMin = m) } },
-                label = { Text(if (m == 40) "40+ min" else "$m min") })
-        }
-    }
+    com.somnia.ui.components.SegmentedPills(
+        listOf(5, 15, 25, 40).map { it to if (it == 40) "40+ min" else "$it min" }, s.latencyMin,
+        onSelect = { m -> vm.update { it.copy(latencyMin = m) } },
+    )
 
     SectionLabel("Contraintes")
     SomniaCard {

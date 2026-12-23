@@ -125,11 +125,10 @@ fun RitualScreen(
 
             SomniaCard {
                 SectionLabel("Respirer avec Brumi · 3 minutes")
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BreathPattern.entries.forEach { p ->
-                        FilterChip(selected = pattern == p, onClick = { if (!running) pattern = p }, label = { Text(p.label) })
-                    }
-                }
+                com.somnia.ui.components.SegmentedPills(
+                    BreathPattern.entries.map { it to it.label }, pattern,
+                    onSelect = { if (!running) pattern = it }, accent = SomniaColors.Teal,
+                )
                 Text(pattern.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CompanionView(

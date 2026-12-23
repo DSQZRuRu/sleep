@@ -118,11 +118,10 @@ fun SettingsScreen(vm: SettingsViewModel, updates: UpdateViewModel, onBack: () -
         SomniaCard {
             SectionLabel("Rappels du soir")
             ToggleRow("Rappel à l'heure du coucher", r.bedtimeEnabled) { v -> vm.updateReminders { it.copy(bedtimeEnabled = v) } }
-            if (r.bedtimeEnabled) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0 to "À l'heure", 15 to "15 min avant", 30 to "30 min avant").forEach { (m, label) ->
-                    FilterChip(r.offsetMin == m, { vm.updateReminders { it.copy(offsetMin = m) } }, label = { Text(label) })
-                }
-            }
+            if (r.bedtimeEnabled) com.somnia.ui.components.SegmentedPills(
+                listOf(0 to "À l'heure", 15 to "−15 min", 30 to "−30 min"), r.offsetMin,
+                onSelect = { m -> vm.updateReminders { it.copy(offsetMin = m) } },
+            )
             ToggleRow("Rappel si j'éteins l'écran sans lancer le suivi", r.smartEnabled) { v -> vm.updateReminders { it.copy(smartEnabled = v) } }
             if (r.smartEnabled) Text(
                 "De 30 min avant l'heure de coucher jusqu'à 2 h après : si l'écran reste éteint 2 minutes sans suivi en cours, " +
