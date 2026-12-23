@@ -366,7 +366,7 @@ private fun CreatureTile(e: CreatureEntry, onClick: () -> Unit) {
             when {
                 e.owned != null -> "niv. ${e.owned.level}"
                 e.creature.eventId == "pleinelune" -> "Pleine lune"
-                e.creature.eventId != null -> "Événement"
+                e.creature.eventId != null -> "Saison"
                 else -> e.creature.type.label
             },
             style = MaterialTheme.typography.labelSmall,

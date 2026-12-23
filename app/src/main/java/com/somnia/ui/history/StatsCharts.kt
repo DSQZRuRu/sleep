@@ -78,7 +78,7 @@ fun KpiTile(label: String, kpi: Kpi, format: (Int) -> String, modifier: Modifier
         modifier.background(Color(0x14FFFFFF), RoundedCornerShape(18.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted, maxLines = 1)
+        Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted, maxLines = 2)
         Text(kpi.value?.let(format) ?: "—", style = MaterialTheme.typography.titleLarge, color = color)
         val d = kpi.delta
         if (d == null) Text("pas de comparaison", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
@@ -265,22 +265,29 @@ fun WeekdayChart(values: List<Int?>) {
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun Legend(items: List<Pair<Color, String>>, dashed: String?, extra: List<Pair<Color, String>> = emptyList()) {
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically) {
-        items.forEach { (c, l) ->
-            Box(Modifier.size(8.dp).background(c, CircleShape))
-            Text(l, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
-        }
+    androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth().padding(top = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
+        items.forEach { (c, l) -> LegendItem(l, Modifier.size(8.dp).background(c, CircleShape)) }
         (extra + listOfNotNull(dashed?.let { SomniaColors.Moon to it })).forEach { (c, l) ->
-            Box(Modifier.size(width = 12.dp, height = 2.dp).background(c))
-            Text(l, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
+            LegendItem(l, Modifier.size(width = 12.dp, height = 2.dp).background(c))
         }
     }
 }
 
+/** Repère et libellé inséparables : la légende passe à la ligne entre deux éléments. */
+@Composable
+private fun LegendItem(label: String, marker: Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(marker)
+        Text(label, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted, maxLines = 1)
+    }
+}
+
 /** Calendrier du mois : chaque soir coloré selon le score de la nuit. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SleepCalendar(sessions: List<com.somnia.data.db.SleepSessionEntity>, onOpen: (Long) -> Unit) {
     var monthOffset by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
@@ -334,13 +341,12 @@ fun SleepCalendar(sessions: List<com.somnia.data.db.SleepSessionEntity>, onOpen:
                 }
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
             listOf(SomniaColors.Teal.copy(alpha = 0.85f) to "≥ 80", SomniaColors.Teal.copy(alpha = 0.45f) to "65–79",
                 SomniaColors.Light.copy(alpha = 0.4f) to "50–64", SomniaColors.Awake.copy(alpha = 0.55f) to "< 50",
                 SomniaColors.Gold.copy(alpha = 0.55f) to "except.").forEach { (c, l) ->
-                Box(Modifier.size(10.dp).background(c, RoundedCornerShape(3.dp)))
-                Text(l, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
+                LegendItem(l, Modifier.size(10.dp).background(c, RoundedCornerShape(3.dp)))
             }
         }
     }

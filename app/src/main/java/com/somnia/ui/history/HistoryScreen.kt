@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -75,14 +76,14 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
             }
         }
         val st = ui.stats
-        item {
+        if (ui.sessions.isNotEmpty()) item {
             com.somnia.ui.components.SegmentedPills(listOf(7 to "7 jours", 30 to "30 jours", 90 to "3 mois"), ui.period, vm::setPeriod)
             st?.let {
                 Text("${it.nightsCount} nuit${if (it.nightsCount > 1) "s" else ""} suivie${if (it.nightsCount > 1) "s" else ""} sur ${it.days} · tendances comparées aux ${it.days} jours d'avant",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
             }
         }
-        if (st != null) {
+        if (st != null && ui.sessions.isNotEmpty()) {
             com.somnia.domain.game.SleepTitles.pick(st)?.let { title ->
                 item {
                     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -108,17 +109,17 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
             item {
                 val dur: (Int) -> String = { TimeMath.formatDuration(it) }
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        KpiTile("Sommeil moyen", st.avgSleep, dur, Modifier.weight(1f), deltaFormat = { "$it min" })
-                        KpiTile("Score moyen", st.avgScore, { "$it" }, Modifier.weight(1f), color = SomniaColors.Lavender)
+                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiTile("Sommeil moyen", st.avgSleep, dur, Modifier.weight(1f).fillMaxHeight(), deltaFormat = { "$it min" })
+                        KpiTile("Score moyen", st.avgScore, { "$it" }, Modifier.weight(1f).fillMaxHeight(), color = SomniaColors.Lavender)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        KpiTile("Régularité", st.regularity, { "$it/100" }, Modifier.weight(1f), color = SomniaColors.Teal)
-                        KpiTile("Endormissement", st.latency, { "$it min" }, Modifier.weight(1f), higherIsBetter = false, deltaFormat = { "$it min" })
+                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiTile("Régularité", st.regularity, { "$it/100" }, Modifier.weight(1f).fillMaxHeight(), color = SomniaColors.Teal)
+                        KpiTile("Endormissement", st.latency, { "$it min" }, Modifier.weight(1f).fillMaxHeight(), higherIsBetter = false, deltaFormat = { "$it min" })
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        KpiTile("Sommeil profond", st.deepPct, { "$it %" }, Modifier.weight(1f), color = SomniaColors.Light, deltaFormat = { "$it pts" })
-                        KpiTile("Nuits 7–9 h", com.somnia.domain.sleep.Kpi(st.inRangePct, null), { "$it %" }, Modifier.weight(1f), color = SomniaColors.Teal)
+                    Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        KpiTile("Sommeil profond", st.deepPct, { "$it %" }, Modifier.weight(1f).fillMaxHeight(), color = SomniaColors.Light, deltaFormat = { "$it pts" })
+                        KpiTile("Nuits 7–9 h", com.somnia.domain.sleep.Kpi(st.inRangePct, null), { "$it %" }, Modifier.weight(1f).fillMaxHeight(), color = SomniaColors.Teal)
                     }
                     KpiTile("Ressenti au réveil", st.rating, { "${it / 10},${it % 10}/5" }, Modifier.fillMaxWidth(), color = SomniaColors.Gold,
                         deltaFormat = { "${it / 10},${it % 10}" })
@@ -188,10 +189,10 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
                 SleepCalendar(ui.sessions, onOpen)
             }
         }
-        item {
+        if (ui.sessions.isNotEmpty()) item {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 com.somnia.ui.game.GameButton(
-                    "Bilan de la semaine", onClick = { onOpenRecap(0) }, leading = "✦",
+                    "Bilan hebdo", onClick = { onOpenRecap(0) }, leading = "✦",
                     height = 46.dp, color = SomniaColors.Teal, modifier = Modifier.weight(1f),
                 )
                 com.somnia.ui.game.GameButton(
@@ -216,7 +217,17 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
             }
         }
         if (ui.sessions.isEmpty()) {
-            item { Text("Aucune nuit enregistrée pour l'instant. Lancez votre première nuit ce soir !", color = SomniaColors.Muted) }
+            item {
+                SomniaCard(accent = SomniaColors.Lavender) {
+                    SectionLabel("Tout commence ce soir")
+                    Text("Aucune nuit pour l'instant", style = MaterialTheme.typography.titleLarge)
+                    Text("Dès demain matin, vous verrez ici votre durée de sommeil, vos horaires et votre score. " +
+                        "Les tendances et ce qui vous réussit apparaissent après quelques nuits.",
+                        style = MaterialTheme.typography.bodyMedium, color = SomniaColors.Muted)
+                    Text("Vous avez dormi sans Somnia ? Ajoutez la nuit avec « + Nuit ».",
+                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Lavender)
+                }
+            }
         }
         if (ui.sessions.isNotEmpty()) item { SectionLabel("Toutes les nuits") }
         items(ui.sessions, key = { it.id }) { s ->

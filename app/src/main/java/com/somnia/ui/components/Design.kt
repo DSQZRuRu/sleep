@@ -104,6 +104,11 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
     }
 }
 
+/** Écran étroit pour la taille de texte choisie : les rangées passent sur plusieurs lignes. */
+@Composable
+fun isCompact(): Boolean =
+    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350 * androidx.compose.ui.platform.LocalDensity.current.fontScale
+
 /** Tuile d'action compacte : icône dans un médaillon coloré, titre et sous-titre. */
 @Composable
 fun ActionTile(
@@ -132,8 +137,8 @@ fun ActionTile(
             Spacer(Modifier.weight(1f))
             badge?.let { Pill(it, accent) }
         }
-        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -93,8 +93,13 @@ fun CoachScreen(vm: CoachViewModel, onOpenRitual: () -> Unit) {
                         com.somnia.ui.game.GameButton("Adopter $sug cycles", onClick = vm::adoptSuggestedCycles, color = SomniaColors.Gold,
                             height = 46.dp, leading = "🎯", modifier = Modifier.fillMaxWidth())
                     } else {
-                        Text("C'est déjà ce que vise votre profil ($current cycles) : continuez comme ça.",
-                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Teal)
+                        val target = current * ui.profile.cycleMin
+                        val aligned = kotlin.math.abs(target - (best.fromMin + 15)) <= 30
+                        Text(
+                            if (aligned) "C'est déjà ce que vise votre profil ($current cycles) : continuez comme ça."
+                            else "Votre profil vise ${TimeMath.formatDuration(target)} ($current cycles). Somnia garde cette durée : " +
+                                "chez l'adulte, 7 à 9 h restent le repère, même si quelques nuits différentes semblent réussies.",
+                            style = MaterialTheme.typography.bodySmall, color = if (aligned) SomniaColors.Teal else SomniaColors.Muted)
                     }
                 }
             }
@@ -152,7 +157,10 @@ fun CoachScreen(vm: CoachViewModel, onOpenRitual: () -> Unit) {
                 SomniaCard {
                     Text("${p.emoji} ${p.title}", style = MaterialTheme.typography.titleMedium)
                     Text(p.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (com.somnia.ui.components.isCompact()) {
+                        Text("Récompense ✦ ${p.rewardStardust}", style = MaterialTheme.typography.labelLarge, color = SomniaColors.Gold)
+                        OutlinedButton(onClick = { vm.start(p) }, modifier = Modifier.fillMaxWidth()) { Text("Commencer ce soir") }
+                    } else Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Récompense ✦ ${p.rewardStardust}", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = SomniaColors.Gold)
                         OutlinedButton(onClick = { vm.start(p) }) { Text("Commencer ce soir") }
                     }

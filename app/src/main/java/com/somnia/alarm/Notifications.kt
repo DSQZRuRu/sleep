@@ -274,6 +274,12 @@ object Notifications {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
             NotificationManagerCompat.from(context).areNotificationsEnabled()
 
+    /** Vrai si la catégorie « Réveil » ne produirait aucun son (désactivée, muette ou sans sonnerie). */
+    fun alarmChannelSilent(context: Context): Boolean {
+        val c = context.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL_ALARM) ?: return true
+        return c.importance < NotificationManager.IMPORTANCE_DEFAULT || c.sound == null
+    }
+
     @Suppress("MissingPermission")
     fun post(context: Context, id: Int, notification: Notification): Boolean {
         if (!canPost(context)) return false

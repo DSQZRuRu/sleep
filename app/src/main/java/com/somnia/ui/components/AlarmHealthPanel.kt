@@ -36,6 +36,13 @@ fun AlarmHealthPanel(modifier: Modifier = Modifier, showOk: Boolean = true) {
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         issues.forEach { issue ->
+            val compact = isCompact()
+            val fix: @Composable () -> Unit = {
+                ChipButton("Corriger", color = SomniaColors.Awake, onClick = {
+                    AlarmHealth.fix(context, issue)
+                    issues = AlarmHealth.issues(context)
+                })
+            }
             Row(
                 Modifier.fillMaxWidth().background(SomniaColors.Awake.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
                     .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
@@ -44,11 +51,9 @@ fun AlarmHealthPanel(modifier: Modifier = Modifier, showOk: Boolean = true) {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
                     Text("⚠ ${issue.title}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Awake)
                     Text(issue.why, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                    if (compact) fix()
                 }
-                ChipButton("Corriger", color = SomniaColors.Awake, onClick = {
-                    AlarmHealth.fix(context, issue)
-                    issues = AlarmHealth.issues(context)
-                })
+                if (!compact) fix()
             }
         }
     }

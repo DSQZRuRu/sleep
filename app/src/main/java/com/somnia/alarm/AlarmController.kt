@@ -16,11 +16,11 @@ object AlarmController {
         val prefs = (context.applicationContext as com.somnia.SomniaApp).container.reminderPrefs
         // Le réveil doux est joué par le processus : seulement si le suivi le maintient en vie.
         val gentle = prefs.settings.value.gentleAlarm && TrackingState.status.value.running
-        if (Notifications.canPost(context)) {
-            Notifications.post(context, Notifications.ID_ALARM, Notifications.alarm(context, gentle))
-            if (gentle) GentleAlarm.start(context)
-        } else {
-            if (gentle) GentleAlarm.start(context) else AlarmSound.start(context)
+        val posted = Notifications.post(context, Notifications.ID_ALARM, Notifications.alarm(context, gentle))
+        when {
+            gentle -> GentleAlarm.start(context)
+            // Notification refusée ou catégorie muette : Somnia joue la sonnerie elle-même.
+            !posted || Notifications.alarmChannelSilent(context) -> AlarmSound.start(context)
         }
     }
 

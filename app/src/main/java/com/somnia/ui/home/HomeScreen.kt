@@ -289,6 +289,7 @@ private fun QuestsCard(
             Text("${q.rows.count { it.claimed }}/${q.rows.size}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Gold)
         }
         com.somnia.ui.game.GameGauge(q.rows.count { it.claimed } / q.rows.size.toFloat(), height = 8.dp)
+        val compact = com.somnia.ui.components.isCompact()
         q.rows.forEach { r ->
             Row(
                 Modifier.fillMaxWidth()
@@ -301,9 +302,12 @@ private fun QuestsCard(
                     Text(r.kind.title, style = MaterialTheme.typography.titleSmall,
                         color = if (r.claimed) SomniaColors.Muted else MaterialTheme.colorScheme.onSurface)
                     Text(r.kind.hint, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                    if (compact && r.done && !r.claimed) GameButton("+${r.kind.reward} ✦", onClick = { onClaim(r.kind) },
+                        color = SomniaColors.Gold, height = 40.dp, modifier = Modifier.padding(top = 6.dp).fillMaxWidth())
                 }
                 when {
                     r.claimed -> Text("✓", style = MaterialTheme.typography.titleLarge, color = SomniaColors.Teal)
+                    r.done && compact -> Unit
                     r.done -> GameButton("+${r.kind.reward} ✦", onClick = { onClaim(r.kind) }, color = SomniaColors.Gold, height = 40.dp,
                         modifier = Modifier.padding(start = 8.dp).width(92.dp))
                     else -> Text("${r.kind.reward} ✦", style = MaterialTheme.typography.labelLarge, color = SomniaColors.Muted)

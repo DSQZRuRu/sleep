@@ -25,6 +25,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Si la notification du réveil n'a pas pu s'afficher, ouvrir Somnia suffit pour l'arrêter.
+        if (com.somnia.tracking.TrackingState.status.value.ringing) {
+            startActivity(android.content.Intent(this, com.somnia.alarm.AlarmActivity::class.java))
+        }
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         PendingNav.handle(intent)

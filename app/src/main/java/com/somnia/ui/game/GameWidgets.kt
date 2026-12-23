@@ -52,22 +52,24 @@ fun GameButton(
     val pressed by interaction.collectIsPressedAsState()
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val depth = 6.dp
+    // Le bouton grandit avec la taille de texte du téléphone, pour ne jamais couper son libellé.
+    val h = height * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
     val press by animateDpAsState(if (pressed && enabled) depth - 1.dp else 0.dp, spring(stiffness = 2000f), label = "press")
-    val shape = RoundedCornerShape(height / 2)
+    val shape = RoundedCornerShape(h / 2)
     val face = if (enabled) color else Color(0xFF3B4470)
     Box(
-        modifier.height(height + depth).alpha(if (enabled) 1f else 0.7f)
+        modifier.height(h + depth).alpha(if (enabled) 1f else 0.7f)
             .clickable(interaction, indication = null, enabled = enabled, role = androidx.compose.ui.semantics.Role.Button, onClick = {
                 haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 onClick()
             }),
     ) {
         Box(
-            Modifier.fillMaxWidth().height(height).offset(y = depth)
+            Modifier.fillMaxWidth().height(h).offset(y = depth)
                 .background(lerp(face, Color.Black, 0.45f), shape),
         )
         Box(
-            Modifier.fillMaxWidth().height(height).offset(y = press)
+            Modifier.fillMaxWidth().height(h).offset(y = press)
                 .background(Brush.verticalGradient(listOf(lerp(face, Color.White, 0.35f), face)), shape)
                 .border(1.5.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.6f), Color.Transparent)), shape),
             contentAlignment = Alignment.Center,

@@ -68,7 +68,7 @@ class AlarmActivity : ComponentActivity() {
                     CompanionView(CompanionStage.YOUNG, CompanionMood.RADIANT, Modifier.size(160.dp).scale(pulse))
                     Spacer(Modifier.height(24.dp))
                     Text(time, style = MaterialTheme.typography.displayLarge, color = SomniaColors.Moon)
-                    Text("Vous êtes en sommeil léger : c'est le bon moment.", color = SomniaColors.Muted)
+                    Text("C'est l'heure de vous lever en douceur.", color = SomniaColors.Muted)
                     Spacer(Modifier.height(48.dp))
                     Button(onClick = { dismiss() }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                         Text("Je me lève")

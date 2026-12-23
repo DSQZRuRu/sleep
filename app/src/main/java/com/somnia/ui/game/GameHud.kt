@@ -45,13 +45,19 @@ fun GameHud(
     outfit: String? = null,
     onSettings: (() -> Unit)? = null,
 ) {
-    Row(
+    val compact = com.somnia.ui.components.isCompact()
+    val streaks: @Composable () -> Unit = {
+        ResourceChip("🔥", "$streak", Color(0xFFFF9A5C))
+        trackingStreak?.let { ResourceChip("📅", "$it", SomniaColors.Teal) }
+    }
+    Column(
         modifier.fillMaxWidth()
             .background(Brush.horizontalGradient(listOf(Color(0xE61D2547), Color(0xCC141A36))), RoundedCornerShape(24.dp))
             .border(1.dp, Brush.horizontalGradient(listOf(SomniaColors.Lavender.copy(alpha = 0.5f), Color.Transparent)), RoundedCornerShape(24.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             Box(
                 Modifier.size(52.dp).background(Brush.radialGradient(listOf(Color(0xFF3A4590), SomniaColors.Night)), CircleShape)
@@ -66,13 +72,12 @@ fun GameHud(
             GameGauge(level.xpIntoLevel / level.xpForLevel.toFloat(), Modifier.padding(vertical = 3.dp), height = 10.dp)
             Text("${level.xpIntoLevel} / ${level.xpForLevel} XP", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
         }
-        Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                ResourceChip("🔥", "$streak", Color(0xFFFF9A5C))
-                trackingStreak?.let { ResourceChip("📅", "$it", SomniaColors.Teal) }
+        if (!compact) {
+            Spacer(Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) { streaks() }
+                ResourceChip("✦", "$stardust", SomniaColors.Gold)
             }
-            ResourceChip("✦", "$stardust", SomniaColors.Gold)
         }
         onSettings?.let {
             Box(
@@ -80,5 +85,10 @@ fun GameHud(
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Filled.Settings, "Réglages", tint = SomniaColors.Moon, modifier = Modifier.size(20.dp)) }
         }
+    }
+    if (compact) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        streaks()
+        ResourceChip("✦", "$stardust", SomniaColors.Gold)
+    }
     }
 }

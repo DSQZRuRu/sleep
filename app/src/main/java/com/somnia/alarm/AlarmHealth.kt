@@ -12,7 +12,7 @@ import com.somnia.ui.permissions.PermissionStatus
 object AlarmHealth {
     enum class Issue(val title: String, val why: String) {
         NOTIFICATIONS("Notifications bloquées", "Sans elles, le réveil ne peut pas s'afficher."),
-        CHANNEL("Catégorie « Réveil » désactivée", "La sonnerie passe par cette catégorie de notifications."),
+        CHANNEL("Catégorie « Réveil » coupée", "Il sonnera, mais sans s'afficher sur l'écran."),
         EXACT("Alarmes exactes refusées", "Le réveil pourrait sonner en retard."),
         VOLUME("Volume des alarmes presque à zéro", "Le réveil sonnerait sans que vous l'entendiez."),
         SILENCE("« Ne pas déranger » en silence total", "Ce mode coupe aussi les alarmes."),
@@ -39,7 +39,7 @@ object AlarmHealth {
 
     private fun blockedChannel(nm: NotificationManager): String? =
         listOf(Notifications.CHANNEL_ALARM, Notifications.CHANNEL_ALARM_SOFT)
-            .firstOrNull { nm.getNotificationChannel(it)?.importance == NotificationManager.IMPORTANCE_NONE }
+            .firstOrNull { (nm.getNotificationChannel(it)?.importance ?: return@firstOrNull false) < NotificationManager.IMPORTANCE_DEFAULT }
 
     /** Corrige directement (volume) ou ouvre le bon écran de réglages. */
     fun fix(c: Context, issue: Issue) {
