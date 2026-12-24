@@ -100,7 +100,7 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 val st = ui.stats
-                if (ui.sessions.isEmpty()) item { EmptyCard() }
+                if (ui.sessions.isEmpty()) item { Column { EmptyCard() } }
                 else when (view) {
                     StatsView.SUMMARY -> if (st != null) {
                         item { HeroCard(ui, st) }
@@ -325,7 +325,19 @@ private fun EmptyCard() {
         Text("Vous avez dormi sans Somnia ? Ajoutez la nuit avec « + Nuit ».",
             style = MaterialTheme.typography.bodySmall, color = SomniaColors.Lavender)
     }
+    Spacer(Modifier.height(12.dp))
+    SomniaCard {
+        SectionLabel("Exemple · à quoi ressemblera une nuit")
+        Hypnogram(exampleNight, startLabel = "23:00", endLabel = "07:00")
+        StageLegend()
+        Text("Ce dessin est un exemple, pas une de vos nuits.", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+    }
 }
+
+/** Nuit inventée de 8 h, montrée tant qu'aucune vraie nuit n'est enregistrée. */
+private val exampleNight: List<com.somnia.domain.sleep.SleepStage> = listOf(
+    0 to 14, 1 to 18, 2 to 42, 1 to 30, 2 to 34, 1 to 48, 0 to 4, 1 to 26, 2 to 24, 1 to 74, 0 to 5, 1 to 90, 0 to 3, 1 to 62, 0 to 6,
+).flatMap { (code, min) -> List(min) { com.somnia.domain.sleep.SleepStage.fromCode(code) } }
 
 /** Une nuit en une ligne : score, date, durée et horaires. */
 @Composable
