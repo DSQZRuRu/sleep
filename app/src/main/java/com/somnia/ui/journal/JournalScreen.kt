@@ -7,6 +7,9 @@ import com.somnia.domain.game.Sketches
 import com.somnia.ui.components.inked
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawBehind
 import com.somnia.ui.components.InkShape
 import androidx.compose.foundation.background
@@ -240,14 +243,15 @@ fun JournalScreen(vm: JournalViewModel) {
             SomniaCard {
                 SectionLabel("Défis de la semaine")
                 ui.challenges.forEach { cp ->
-                    Column(Modifier.padding(vertical = 4.dp)) {
+                    Column(Modifier.padding(vertical = 5.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Row(Modifier.fillMaxWidth()) {
-                            Text((if (cp.completed) "✓ " else "") + cp.challenge.title, Modifier.weight(1f),
+                            Text(cp.challenge.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                                 color = if (cp.completed) SomniaColors.Teal else SomniaColors.Moon)
-                            Text("${cp.progress}/${cp.challenge.target}", color = SomniaColors.Muted)
+                            Text(if (cp.completed) "Réussi" else "+${cp.challenge.xpReward} XP", style = MaterialTheme.typography.labelMedium,
+                                color = if (cp.completed) SomniaColors.Teal else SomniaColors.Muted)
                         }
-                        Text(cp.challenge.description + " · +${cp.challenge.xpReward} XP", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                        ProgressBar(cp.progress / cp.challenge.target.toFloat(), color = SomniaColors.Teal)
+                        Stamps(cp.progress, cp.challenge.target)
+                        Text(cp.challenge.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
                     }
                 }
             }
@@ -683,3 +687,19 @@ private fun stampColor(f: com.somnia.domain.game.BadgeFamily): androidx.compose.
     com.somnia.domain.game.BadgeFamily.JOURNEY -> 0xFFE8955A
     com.somnia.domain.game.BadgeFamily.SEASONS -> 0xFFE3A79A
 })
+
+/** Carte à tampons : une case par nuit à réussir. */
+@Composable
+private fun Stamps(done: Int, target: Int) {
+    Row(Modifier.clearAndSetSemantics { contentDescription = "$done sur $target" }, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        repeat(target) { i ->
+            val on = i < done
+            Box(
+                Modifier.size(32.dp).graphicsLayer { rotationZ = if (on) (i * 37 % 23) - 11f else 0f }
+                    .inked(if (on) SomniaColors.TealFill else SomniaColors.Well, 16.dp, border = if (on) 2.dp else 1.5.dp,
+                        line = if (on) SomniaColors.Line else SomniaColors.tint(0.25f)),
+                contentAlignment = Alignment.Center,
+            ) { if (on) com.somnia.ui.components.InkSymbol("🌙", SomniaColors.Ink, 18.dp) }
+        }
+    }
+}
