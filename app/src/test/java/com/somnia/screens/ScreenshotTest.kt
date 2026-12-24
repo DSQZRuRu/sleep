@@ -144,7 +144,9 @@ class ScreenshotTest {
         clockAt(960)
         compose.mainClock.autoAdvance = false
         compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
-        settle(2000)
+        // Le chargement est asynchrone : on attend le bouton plutôt qu'une durée fixe.
+        var tries = 0
+        while (compose.onAllNodesWithText("Tout afficher").fetchSemanticsNodes().isEmpty() && tries++ < 30) settle(300)
         compose.onAllNodesWithText("Tout afficher")[0].performClick()
         settle(3000)
         shot("tall_7b_morning_all")
