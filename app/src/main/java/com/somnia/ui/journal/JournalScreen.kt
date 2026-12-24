@@ -254,7 +254,8 @@ fun JournalScreen(vm: JournalViewModel) {
                     Text(b.symbol, style = MaterialTheme.typography.headlineSmall, color = if (b.unlocked) SomniaColors.Ink else SomniaColors.tint(0.35f))
                 }
                 Text(b.name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, color = if (b.unlocked) SomniaColors.Moon else SomniaColors.Muted)
-                Text(b.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center, maxLines = 3)
+                Text(b.description, style = MaterialTheme.typography.bodySmall.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto, localeList = androidx.compose.ui.text.intl.LocaleList("fr")),
+                    color = SomniaColors.Muted, textAlign = TextAlign.Center)
             }
         }
         }

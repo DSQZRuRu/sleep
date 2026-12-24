@@ -43,6 +43,9 @@ data class CoachUi(
     val stage: com.somnia.domain.game.CompanionStage = com.somnia.domain.game.CompanionStage.EGG,
     val mood: com.somnia.domain.game.CompanionMood = com.somnia.domain.game.CompanionMood.CALM,
     val outfit: String? = null,
+    /** Courbe d'énergie du jour ; [wokeToday] : lever réel de ce matin connu, sinon lever prévu. */
+    val energy: com.somnia.domain.sleep.EnergyDay? = null,
+    val wokeToday: Boolean = false,
 )
 
 class CoachViewModel(private val c: AppContainer) : ViewModel() {
@@ -78,7 +81,10 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
         })
         val cycles = need?.bestDuration?.takeIf { it.nights >= 3 }?.let { com.somnia.domain.sleep.PersonalNeed.suggestedCycles(it, profile.cycleMin) }
             ?.takeIf { it != profile.preferredCycles }
+        val woke = history.firstOrNull { !it.isNap && Clock.nightDay(it.startTime) == Clock.today() - 1 }?.let { Clock.minuteOfDay(it.wakeTime) }
         CoachUi(
+            energy = com.somnia.domain.sleep.EnergyDay.of(woke ?: profile.targetWakeMin, ideal, debt?.debtMin ?: 0),
+            wokeToday = woke != null,
             need = need,
             recommended = CoachPrograms.recommended(debt?.debtMin ?: 0, recentLatency,
                 TimeMath.circularMean(history.take(7).filter { !it.exceptional }.map { Clock.minuteOfDay(it.startTime) }), ideal),

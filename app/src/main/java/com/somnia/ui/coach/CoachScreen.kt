@@ -99,6 +99,7 @@ fun CoachScreen(vm: CoachViewModel, onOpenRitual: () -> Unit) {
                     CoachView.TONIGHT -> {
                         val at = CoachPlan.at(ui.plan, now, ui.profile.targetWakeMin)
                         if (ui.plan.isNotEmpty()) item { NowCard(ui, at, onOpenRitual) }
+                        ui.energy?.let { e -> item { EnergyCard(e, now, !ui.wokeToday) } }
                         ui.program?.let { p -> ui.progress?.let { pr -> item { MissionCard(p, pr) { view = CoachView.PROGRAMS } } } }
                         if (ui.plan.isNotEmpty()) item { PlanCard(ui.plan, at, open, toggle) }
                     }
