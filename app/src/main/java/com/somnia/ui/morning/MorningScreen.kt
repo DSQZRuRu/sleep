@@ -206,7 +206,7 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
             AnimatedVisibility(phase >= 4 && ui.story.isNotEmpty(), enter = fadeIn() + slideInVertically { it / 3 }) { NightStoryCard(ui.story) }
 
             AnimatedVisibility(phase >= 4, enter = fadeIn() + slideInVertically { it / 3 }) {
-                RewardCard(rewards, ui.souvenirs, xpProgress = { xpAnim.value })
+                RewardCard(rewards, ui.souvenirs, ui.sky, xpProgress = { xpAnim.value })
             }
 
             AnimatedVisibility(phase >= 6, enter = fadeIn() + scaleIn()) {
@@ -409,7 +409,7 @@ private fun MorningScene(
 
 /** Tous les gains de la nuit en une carte : trois chiffres, le niveau, et le calcul complet sur demande. */
 @Composable
-private fun RewardCard(rewards: StoredRewards, souvenirs: List<com.somnia.domain.game.Souvenir>, xpProgress: () -> Float) {
+private fun RewardCard(rewards: StoredRewards, souvenirs: List<com.somnia.domain.game.Souvenir>, sky: com.somnia.domain.game.MonthSky.Sky?, xpProgress: () -> Float) {
     var detail by remember { mutableStateOf(false) }
     var chapter by remember { mutableStateOf<com.somnia.domain.game.DreamRegion?>(null) }
     val levelUp = rewards.levelAfter > rewards.levelBefore
@@ -430,6 +430,7 @@ private fun RewardCard(rewards: StoredRewards, souvenirs: List<com.somnia.domain
         }
         rewards.event?.let { Note("${it.symbol} ${it.name}", SomniaColors.readable(androidx.compose.ui.graphics.Color(it.accent))) }
         if (rewards.fullMoon) Note("◯ Nuit de pleine lune", SomniaColors.Gold)
+        sky?.let { Note("⭐ " + (if (it.complete) "${it.figure.name} : constellation complète !" else "Une étoile de plus pour ${it.figure.name.replaceFirstChar { c -> c.lowercase() }} · ${it.lit.size}/${it.days}"), SomniaColors.Moon) }
         if (rewards.expeditionSteps > 0) Note("🧭 Expédition : Brumi a avancé de ${rewards.expeditionSteps} étape${if (rewards.expeditionSteps > 1) "s" else ""}", SomniaColors.Moon)
         souvenirs.forEach { s ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

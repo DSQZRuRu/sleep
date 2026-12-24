@@ -7,7 +7,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -17,56 +16,24 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
-import com.somnia.domain.game.CompanionMood
-import com.somnia.domain.game.CompanionStage
 import com.somnia.domain.game.CreatureLook
 import com.somnia.domain.game.Feature
-import kotlin.math.cos
-import kotlin.math.sin
 
 private val Ink = Color(0xFF0B1026)
 
 /** Créature du rêve dessinée de façon procédurale (aucune image : univers 100 % original). */
 @Composable
 fun CreatureView(look: CreatureLook, modifier: Modifier = Modifier, animated: Boolean = true, silhouette: Boolean = false) {
-    val float = if (animated) {
-        val t by rememberInfiniteTransition(label = "float").animateFloat(
+    val floating = if (animated) {
+        rememberInfiniteTransition(label = "float").animateFloat(
             -1f, 1f, infiniteRepeatable(tween(2200), RepeatMode.Reverse), label = "y",
         )
-        t
-    } else 0f
+    } else null
     Canvas(modifier) {
         val body = if (silhouette) Color(0xFF2A3157) else Color(look.body)
         val accent = if (silhouette) Color(0xFF2A3157) else Color(look.accent)
         val glow = if (silhouette) Color.Transparent else Color(look.glow)
-        drawCreature(body, accent, glow, look.features, look.roundness, if (silhouette) -1 else look.eyeStyle, float * size.minDimension * 0.03f)
-    }
-}
-
-/** Ancien rendu procédural de Brumi (conservé comme référence). */
-@Composable
-fun ProceduralCompanionView(stage: CompanionStage, mood: CompanionMood, modifier: Modifier = Modifier) {
-    val t by rememberInfiniteTransition(label = "brumi").animateFloat(
-        -1f, 1f, infiniteRepeatable(tween(2600), RepeatMode.Reverse), label = "bob",
-    )
-    Canvas(modifier) {
-        val bob = t * size.minDimension * 0.025f
-        val eyes = when (mood) {
-            CompanionMood.RADIANT -> 1
-            CompanionMood.CALM -> 0
-            CompanionMood.SLEEPY, CompanionMood.TIRED -> 3
-        }
-        when (stage) {
-            CompanionStage.EGG -> drawEgg(bob)
-            CompanionStage.SPROUT -> drawCreature(Color(0xFFC9D1FF), Color(0xFFEEF1FF), Color(0xFFA9B4FF), setOf(Feature.ANTENNA), 1.2f, eyes, bob, scale = 0.7f)
-            CompanionStage.YOUNG -> drawCreature(Color(0xFFB3BEFF), Color(0xFFE6EBFF), Color(0xFF8FA4FF), setOf(Feature.EARS, Feature.ANTENNA), 1.1f, eyes, bob, scale = 0.85f)
-            CompanionStage.GROWN -> drawCreature(Color(0xFF9DA9FF), Color(0xFFDDE2FF), Color(0xFF7B8CFF), setOf(Feature.EARS, Feature.TAIL, Feature.SPOTS), 1.05f, eyes, bob)
-            CompanionStage.ASTRAL -> {
-                drawStars(t)
-                drawCreature(Color(0xFF7F8CF5), Color(0xFFFFE6A8), Color(0xFFFFD98A), setOf(Feature.EARS, Feature.WINGS, Feature.TAIL, Feature.CROWN), 1.05f, eyes, bob)
-            }
-        }
-        if (mood == CompanionMood.TIRED || mood == CompanionMood.SLEEPY) drawZzz(t)
+        drawCreature(body, accent, glow, look.features, look.roundness, if (silhouette) -1 else look.eyeStyle, (floating?.value ?: 0f) * size.minDimension * 0.03f)
     }
 }
 
@@ -178,33 +145,10 @@ private fun DrawScope.drawCreature(
     }
 }
 
-private fun DrawScope.drawEgg(dy: Float) {
-    val s = size.minDimension
-    val c = Offset(size.width / 2, size.height / 2 + dy)
-    drawCircle(Brush.radialGradient(listOf(Color(0x66A9B4FF), Color.Transparent), c, s * 0.5f), s * 0.5f, c)
-    drawOval(
-        Brush.verticalGradient(listOf(Color(0xFFEEF1FF), Color(0xFFA9B4FF)), startY = c.y - s * 0.3f, endY = c.y + s * 0.3f),
-        Offset(c.x - s * 0.22f, c.y - s * 0.3f), Size(s * 0.44f, s * 0.58f),
-    )
-    drawCircle(Color(0xFFFFD98A).copy(alpha = 0.8f), s * 0.03f, Offset(c.x - s * 0.08f, c.y - s * 0.08f))
-    drawCircle(Color(0xFF7FD6C7).copy(alpha = 0.8f), s * 0.025f, Offset(c.x + s * 0.09f, c.y + s * 0.05f))
-    drawCircle(Color(0xFFFFD98A).copy(alpha = 0.6f), s * 0.02f, Offset(c.x - s * 0.02f, c.y + s * 0.15f))
-}
-
-private fun DrawScope.drawStars(t: Float) {
-    val s = size.minDimension
-    val c = Offset(size.width / 2, size.height / 2)
-    for (i in 0 until 6) {
-        val a = (i * 60f + t * 12f) * (Math.PI / 180f).toFloat()
-        val p = Offset(c.x + cos(a) * s * 0.46f, c.y + sin(a) * s * 0.42f)
-        drawCircle(Color(0xFFFFE6A8).copy(alpha = 0.5f + 0.3f * ((i % 2) * t)), s * 0.012f, p)
-    }
-}
-
 /** Petits « z » qui flottent au-dessus d'une créature endormie. */
 @Composable
-fun ZzzOverlay(modifier: Modifier, t: Float) {
-    Canvas(modifier) { drawZzz(t * 2f - 1f) }
+fun ZzzOverlay(modifier: Modifier, t: () -> Float) {
+    Canvas(modifier) { drawZzz(t() * 2f - 1f) }
 }
 
 private fun DrawScope.drawZzz(t: Float) {

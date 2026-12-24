@@ -138,15 +138,16 @@ fun CreatureView(
 
 @Composable
 private fun CreatureImage(@DrawableRes art: Int, creature: DreamCreature, modifier: Modifier, animated: Boolean, silhouette: Boolean) {
-    val breath = if (animated) {
-        val t by rememberInfiniteTransition(label = "breath").animateFloat(
+    // État lu seulement au dessin : respirer ne recompose rien.
+    val breathing = if (animated) {
+        rememberInfiniteTransition(label = "breath").animateFloat(
             0f, 1f, infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "t",
         )
-        t
-    } else 0f
+    } else null
     Image(
         painterResource(art), contentDescription = if (silhouette) null else creature.name,
         modifier = modifier.graphicsLayer {
+            val breath = breathing?.value ?: 0f
             transformOrigin = TransformOrigin(0.5f, 0.9f)
             scaleY = 1f + breath * 0.035f
             scaleX = 1f - breath * 0.015f
@@ -260,7 +261,7 @@ fun CompanionView(stage: CompanionStage, mood: CompanionMood, modifier: Modifier
                 )
             }
         }
-        if (sleepy) ZzzOverlay(Modifier.fillMaxSize(), t)
+        if (sleepy) ZzzOverlay(Modifier.fillMaxSize()) { t }
     }
 }
 

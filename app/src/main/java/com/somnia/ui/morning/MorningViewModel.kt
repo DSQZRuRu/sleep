@@ -39,6 +39,8 @@ data class MorningUi(
     val unlock: com.somnia.domain.game.Unlock? = null,
     /** Les moments de la nuit, racontés dans l'ordre. */
     val story: List<com.somnia.domain.sleep.NightStory.Moment> = emptyList(),
+    /** Étoile allumée par cette nuit : ciel du mois à jour, jour de l'étoile. */
+    val sky: com.somnia.domain.game.MonthSky.Sky? = null,
     /** Souvenirs ramenés par Brumi cette nuit. */
     val souvenirs: List<com.somnia.domain.game.Souvenir> = emptyList(),
     /** Trace suivie la veille au soir : créature, et est-elle venue ? */
@@ -71,6 +73,13 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
             _ui.value = MorningUi(
                 // Seulement pour la nuit la plus récente : rouvrir une vieille nuit ne réannonce rien.
                 unlock = if (nights.firstOrNull()?.id == sessionId && session?.startCandidate == null) com.somnia.domain.game.Unlock.justOpened(nights.size) else null,
+                sky = session?.takeIf { !it.isNap && it.processed }?.let { s ->
+                    val month = java.time.YearMonth.from(java.time.LocalDate.ofEpochDay(Clock.nightDay(s.startTime)))
+                    val first = month.atDay(1).toEpochDay()
+                    com.somnia.domain.game.MonthSky.Sky(month.year, month.monthValue, month.lengthOfMonth(),
+                        nights.map { (Clock.nightDay(it.startTime) - first + 1).toInt() to it.score }.filter { it.first in 1..month.lengthOfMonth() }
+                            .groupBy({ it.first }, { it.second }).mapValues { (_, v) -> v.max() })
+                },
                 souvenirs = if (nights.firstOrNull()?.id != sessionId || rewards == null) emptyList() else com.somnia.domain.game.Souvenirs.justFound(
                     com.somnia.domain.game.ExpeditionState(game.expeditionRegion, game.expeditionProgress), rewards.expeditionSteps, rewards.regionsCompleted.size),
                 track = followed?.let { f -> f to (rewards?.creatures.orEmpty().any { it.id == f.id }) },
