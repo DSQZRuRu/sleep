@@ -94,7 +94,10 @@ class JournalViewModel(private val c: AppContainer) : ViewModel() {
         val moons: Int = 0,
         val claimed: Set<Int> = emptySet(),
         val daysLeft: Int = 0,
-    )
+    ) {
+        /** Paliers atteints dont la récompense attend encore. */
+        val claimable: Int get() = com.somnia.domain.game.MoonPass.tiers.count { moons >= it.required && it.index !in claimed }
+    }
 
     val pass: StateFlow<PassUi> = combine(c.sleepRepository.history, c.reminderPrefs.pass) { history, p ->
         val now = LocalDate.now()

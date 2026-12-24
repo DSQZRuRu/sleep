@@ -40,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -83,6 +84,9 @@ fun StardustChip(amount: Int, modifier: Modifier = Modifier) {
     }
 }
 
+private enum class JournalView(val label: String) { CREATURES("Créatures"), ADVENTURE("Aventure"), TREASURES("Trésors") }
+
+/** Trois onglets : les créatures et le lit, les histoires en cours, les récompenses. */
 @Composable
 fun JournalScreen(vm: JournalViewModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -93,26 +97,28 @@ fun JournalScreen(vm: JournalViewModel) {
     var replaceCandidate by remember { mutableStateOf<String?>(null) }
     val full = GridItemSpan(3)
 
+    val pass by vm.pass.collectAsStateWithLifecycle()
+    var view by rememberSaveable { mutableStateOf(JournalView.CREATURES) }
+    Column(Modifier.fillMaxSize()) {
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.somnia.ui.components.ScreenHeader("Carnet des rêves") {
+                com.somnia.ui.game.ResourceChip("✦", "${ui.game.stardust}", SomniaColors.Gold)
+            }
+            val gifts = pass.claimable
+            com.somnia.ui.components.SegmentedPills(
+                JournalView.entries.map { it to if (it == JournalView.TREASURES && gifts > 0) "${it.label} · $gifts" else it.label }, view, { view = it })
+        }
+        // Chaque onglet garde sa propre position de défilement.
+        androidx.compose.runtime.key(view) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(3),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 20.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(span = { full }) {
-            com.somnia.ui.components.ScreenHeader("Carnet des rêves", "Créatures, passe lunaire et boutique") {
-                com.somnia.ui.game.ResourceChip("✦", "${ui.game.stardust}", SomniaColors.Gold)
-            }
-        }
-
-        item(span = { full }) { EventCard(ui) }
-
-        item(span = { full }) {
-            val pass by vm.pass.collectAsStateWithLifecycle()
-            MoonPassCard(pass, onClaim = vm::claimTier)
-        }
-
+        when (view) {
+        JournalView.CREATURES -> {
         // — Le lit —
         item(span = { full }) {
             SomniaCard {
@@ -149,6 +155,16 @@ fun JournalScreen(vm: JournalViewModel) {
             }
         }
 
+        item(span = { full }) { SectionLabel("Créatures du rêve · ${ui.discovered}/${ui.creatures.size} découvertes") }
+        items(ui.creatures, key = { it.creature.id }) { e -> CreatureTile(e) { detailId = e.creature.id } }
+
+        item(span = { full }) { SectionLabel("Créatures de saison et de pleine lune") }
+        items(ui.eventCreatures, key = { it.creature.id }) { e -> CreatureTile(e) { detailId = e.creature.id } }
+
+        item(span = { full }) { EventCard(ui) }
+
+        }
+        JournalView.ADVENTURE -> {
         item(span = { full }) { AlbumCard(album, onClaim = vm::claimSketches, onOpen = { detailId = it }) }
 
         item(span = { full }) { ExpeditionCard(ui.game.expeditionRegion, ui.game.expeditionProgress, ui.stage) }
@@ -225,21 +241,25 @@ fun JournalScreen(vm: JournalViewModel) {
             }
         }
 
-        item(span = { full }) { SectionLabel("Créatures du rêve · ${ui.discovered}/${ui.creatures.size} découvertes") }
-        items(ui.creatures, key = { it.creature.id }) { e -> CreatureTile(e) { detailId = e.creature.id } }
+        }
+        JournalView.TREASURES -> {
+        item(span = { full }) { MoonPassCard(pass, onClaim = vm::claimTier) }
 
-        item(span = { full }) { SectionLabel("Créatures de saison et de pleine lune") }
-        items(ui.eventCreatures, key = { it.creature.id }) { e -> CreatureTile(e) { detailId = e.creature.id } }
-
-        item(span = { full }) { SectionLabel("Badges") }
+        item(span = { full }) { SectionLabel("Badges · ${ui.badges.count { it.unlocked }}/${ui.badges.size}") }
         items(ui.badges, key = { it.id }) { b ->
-            Column(Modifier.alpha(if (b.unlocked) 1f else 0.35f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(56.dp).background(SomniaColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
-                    Text(b.symbol, style = MaterialTheme.typography.titleLarge, color = if (b.unlocked) SomniaColors.Gold else SomniaColors.Muted)
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                // Un tampon : plein et cerné une fois gagné, à peine esquissé avant.
+                Box(Modifier.size(62.dp).inked(if (b.unlocked) SomniaColors.fill(SomniaColors.Gold) else SomniaColors.Well, 31.dp, border = 2.dp,
+                    shadow = if (b.unlocked) 2.dp else 0.dp, line = if (b.unlocked) SomniaColors.Line else SomniaColors.tint(0.2f)), contentAlignment = Alignment.Center) {
+                    Text(b.symbol, style = MaterialTheme.typography.headlineSmall, color = if (b.unlocked) SomniaColors.Ink else SomniaColors.tint(0.35f))
                 }
-                Text(b.name, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                Text(b.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center, maxLines = 2)
+                Text(b.name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, color = if (b.unlocked) SomniaColors.Moon else SomniaColors.Muted)
+                Text(b.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center, maxLines = 3)
             }
+        }
+        }
+        }
+    }
         }
     }
 
@@ -488,7 +508,7 @@ private fun MoonPassCard(p: JournalViewModel.PassUi, onClaim: (com.somnia.domain
     val tiers = com.somnia.domain.game.MoonPass.tiers
     val max = tiers.last().required
     var open by remember { mutableStateOf(false) }
-    val claimable = tiers.count { p.moons >= it.required && it.index !in p.claimed }
+    val claimable = p.claimable
     SomniaCard(accent = SomniaColors.Lavender) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {

@@ -130,6 +130,8 @@ class ScreenshotTest {
             compose.onAllNodesWithText("Dormouflon")[0].performClick(); settle(); shot("tall_3b_sheet")
             compose.onAllNodesWithText("Fermer")[0].performClick(); settle()
         }
+        tab("Aventure"); shot("${prefix}_3c_adventure")
+        compose.onAllNodesWithText("Trésors", substring = true)[0].performClick(); shot("${prefix}_3d_treasures")
         tab("Coach"); shot("${prefix}_4_coach")
         tab("Programmes"); shot("${prefix}_4b_programs")
         if (prefix != "small") {
