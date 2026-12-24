@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import com.somnia.ui.theme.NightColors
 import com.somnia.ui.components.InkOutlinedButton as OutlinedButton
 import com.somnia.ui.components.InkText as Text
 import androidx.compose.material3.TextButton
@@ -100,8 +99,8 @@ fun TrackingScreen(status: TrackingStatus, stage: CompanionStage, friends: List<
             }
             battery?.let {
                 Text("⚠ Batterie à $it % : branchez le téléphone. Éteint, il ne pourrait pas vous réveiller.",
-                    Modifier.padding(top = 16.dp).fillMaxWidth().background(NightColors.Awake.copy(alpha = 0.12f), com.somnia.ui.components.InkShape(16.dp)).padding(14.dp),
-                    style = MaterialTheme.typography.titleSmall, color = NightColors.Awake)
+                    Modifier.padding(top = 16.dp).fillMaxWidth().background(SomniaColors.Awake.copy(alpha = 0.12f), com.somnia.ui.components.InkShape(16.dp)).padding(14.dp),
+                    style = MaterialTheme.typography.titleSmall, color = SomniaColors.Awake)
             }
             com.somnia.ui.components.AlarmHealthPanel(Modifier.padding(top = 16.dp), showOk = false)
         }
