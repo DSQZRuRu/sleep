@@ -43,7 +43,7 @@ object CompanionLogic {
 
     /** Une dette de sommeil marquée passe avant l'humeur : pas de « tout va bien » quand il manque des heures. */
     fun message(mood: CompanionMood, debtMin: Int = 0): String = if (debtMin >= 120) when (mood) {
-        CompanionMood.RADIANT, CompanionMood.CALM -> "Vos nuits sont belles, mais un peu courtes. On se couche plus tôt ce soir ?"
+        CompanionMood.RADIANT, CompanionMood.CALM -> "De belles nuits, mais trop courtes. On se couche plus tôt ?"
         else -> "$NAME baille… il vous manque du sommeil à tous les deux. On se couche plus tôt ?"
     } else when (mood) {
         CompanionMood.RADIANT -> "$NAME scintille : vos nuits lui font un bien fou !"

@@ -78,6 +78,11 @@ class ScreenshotTest {
         }
     }
 
+    /** Chargement asynchrone et animations : on attend un texte plutôt qu'une durée fixe. */
+    private fun waitFor(text: String) {
+        repeat(80) { if (compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty()) settle(300) }
+    }
+
     private fun shot(name: String) {
         settle()
         compose.onRoot().captureRoboImage("build/screens/$name.png")
@@ -133,7 +138,8 @@ class ScreenshotTest {
         seed(revealLast = true)
         compose.mainClock.autoAdvance = false
         compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
-        settle(9000)
+        waitFor("Commencer la journée")
+        settle(3000)
         shot("tall_7_morning")
     }
 
@@ -144,9 +150,7 @@ class ScreenshotTest {
         clockAt(960)
         compose.mainClock.autoAdvance = false
         compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
-        // Le chargement est asynchrone : on attend le bouton plutôt qu'une durée fixe.
-        var tries = 0
-        while (compose.onAllNodesWithText("Tout afficher").fetchSemanticsNodes().isEmpty() && tries++ < 30) settle(300)
+        waitFor("Tout afficher")
         compose.onAllNodesWithText("Tout afficher")[0].performClick()
         settle(3000)
         shot("tall_7b_morning_all")
@@ -163,7 +167,8 @@ class ScreenshotTest {
         runBlocking { app.container.gameRepository.buyAndPlace("scape_beach") }
         compose.mainClock.autoAdvance = false
         compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
-        settle(9000)
+        waitFor("Commencer la journée")
+        settle(3000)
         shot("phone_7_morning")
     }
 
@@ -173,7 +178,8 @@ class ScreenshotTest {
         clockAt(-60)
         compose.mainClock.autoAdvance = false
         compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
-        settle(9000)
+        waitFor("Commencer la journée")
+        settle(3000)
         shot("small_7_morning")
     }
 

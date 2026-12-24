@@ -129,7 +129,7 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
     Column(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
         if (session == null) return@Column
-        MorningScene(ui, sky, ring = phase >= 1, score = { scoreAnim.value.toInt() }, visitors = phase >= 3)
+        MorningScene(ui, sky, ring = phase >= 1, verdict = phase >= 2, score = { scoreAnim.value.toInt() }, visitors = phase >= 3)
         Column(
             Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp).then(if (phase < 7) Modifier.navigationBarsPadding() else Modifier),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -299,7 +299,8 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
     }
     if (phase in 1..6 && rewards != null) com.somnia.ui.components.ChipButton(
         "Tout afficher", onClick = { skipped++ }, color = SomniaColors.Moon,
-        modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
+        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 16.dp)
+            .background(SomniaColors.PanelTop, RoundedCornerShape(50)),
     )
     SparkleBurst(burst.takeIf { it > 0 }, Modifier.fillMaxSize())
     }
@@ -335,7 +336,7 @@ private fun Note(text: String, color: androidx.compose.ui.graphics.Color = Somni
 /** Le paysage de l'utilisateur au réveil : le score dans le ciel, Brumi dessous, et les visiteurs de la nuit qui arrivent. */
 @Composable
 private fun MorningScene(
-    ui: MorningUi, sky: Map<com.somnia.domain.sleep.DayPhase, Float>, ring: Boolean, score: () -> Int, visitors: Boolean,
+    ui: MorningUi, sky: Map<com.somnia.domain.sleep.DayPhase, Float>, ring: Boolean, verdict: Boolean, score: () -> Int, visitors: Boolean,
 ) {
     val session = ui.session ?: return
     val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -371,8 +372,8 @@ private fun MorningScene(
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    Text(SleepScoreCalculator.label(session.score), Modifier.background(SomniaColors.PanelTop.copy(alpha = 0.88f), RoundedCornerShape(50))
-                        .padding(horizontal = 16.dp, vertical = 5.dp), style = MaterialTheme.typography.titleMedium, color = SomniaColors.Moon)
+                    AnimatedVisibility(verdict, enter = fadeIn() + scaleIn()) { Text(SleepScoreCalculator.label(session.score), Modifier.background(SomniaColors.PanelTop.copy(alpha = 0.88f), RoundedCornerShape(50))
+                        .padding(horizontal = 16.dp, vertical = 5.dp), style = MaterialTheme.typography.titleMedium, color = SomniaColors.Moon) }
                 }
             }
         }
