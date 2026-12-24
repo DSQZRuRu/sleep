@@ -60,17 +60,20 @@ Les mises à jour s'installent par-dessus l'app sans rien effacer : il n'est pas
 | Bilan de la semaine | Écran animé et notification le dimanche à 19 h (désactivable). |
 | Alerte de pose | Si le capteur ne sent presque rien de la nuit, l'app signale que le téléphone n'était sans doute pas sur le matelas. |
 | Expéditions oniriques | Chaque vraie nuit fait avancer Brumi à travers 6 régions. La régularité et un bon score l'accélèrent. 6 chapitres racontent son histoire, puis viennent les voyages libres. |
+| Album des croquis | Chaque visiteur est dessiné dans l'une de ses 4 façons de dormir ; plus l'Éclat est haut, plus les poses rares sortent. 7 rangs à récompense. |
+| Tisanière | Les créatures du lit cueillent pendant la journée ; on compose une infusion pour le soir, dont le bonus ne compte que si la nuit est saine. 10 recettes à découvrir. |
+| Corriger une nuit | Heures de coucher et de lever modifiables après coup, minutes mesurées conservées. |
+| Réveils expliqués | Téléphone, bruit ou mouvement, avec un indice de fiabilité de la mesure et un essai en direct de la pose du téléphone. |
 | Évolution des créatures | Forme éveillée (aura) au niveau 5, forme astrale (couronne d'étoiles en orbite) au niveau 10. |
 | Sons d'endormissement | Bruit rose, bruit brun, vagues et pluie, synthétisés en direct, sans fichier audio. Minuteur de 15 à 60 min avec fondu. Pendant la lecture, le micro ignore les pics sonores. |
 | Widget | Brumi, l'heure de coucher idéale et un bouton pour lancer la nuit (Glance). |
 
 ### Interface de jeu
 
-- **Ciel nocturne animé** derrière tous les écrans : nébuleuses qui dérivent et étoiles qui scintillent.
-- **Accueil en forme de chambre** : Brumi dort sur l'oreiller et les créatures installées sont assises sur la couette. Un toucher ouvre le Carnet.
-- **Barre de statut** : avatar de Brumi, niveau, jauge d'XP, série et poussière d'étoiles.
-- **Habillage** : panneaux en verre sombre au liseré lumineux, boutons 3D qui s'enfoncent, barre d'onglets flottante, cartes de créatures encadrées de la couleur de leur rareté.
-- **Gerbes d'étoiles** à la révélation du score et des grandes récompenses.
+- **Style « carnet dessiné »** : papier crème, trait d'encre un peu tremblé, couleurs mates. De jour comme de nuit.
+- **Accueil en forme de paysage** : Brumi au centre, les créatures installées se promènent autour de lui et dorment debout la nuit.
+- **Barre de statut** : avatar de Brumi, niveau, jauge d'XP, séries et poussière d'étoiles.
+- **Icônes à l'encre** à la place des émojis (`InkText` les remplace automatiquement dans tous les textes).
 - Police **Grandstander** (SIL Open Font License 1.1, voir `licenses/Grandstander-OFL.txt`) pour les titres et les chiffres.
 
 ### Illustrations
