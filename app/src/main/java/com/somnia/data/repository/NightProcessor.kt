@@ -147,6 +147,69 @@ class NightProcessor(
         first.id
     }.also { recomputeStreak() }
 
+    /**
+     * Corrige les heures d'une nuit terminée. Les minutes mesurées qui restent dans l'intervalle sont conservées.
+     * Les récompenses ne sont recalculées que pour la dernière nuit : les plus anciennes ont déjà servi.
+     * @return un message d'erreur, ou null.
+     */
+    suspend fun editTimes(sessionId: Long, newStart: Long, newEnd: Long): String? {
+        val minutes = ((newEnd - newStart) / 60_000L).toInt()
+        if (minutes < MIN_EPOCHS) return "La nuit doit durer au moins $MIN_EPOCHS minutes."
+        if (minutes > 16 * 60) return "Une nuit ne peut pas dépasser 16 heures."
+        if (newEnd > System.currentTimeMillis() + 60_000L) return "L'heure de lever est dans le futur."
+        val error = db.withTransaction {
+            val s = sleepDao.session(sessionId) ?: return@withTransaction "Nuit introuvable."
+            if (!s.processed || s.isNap || s.startCandidate != null) return@withTransaction "Cette nuit n'est pas encore terminée."
+            val others = sleepDao.processedBetween(newStart - 86_400_000L, newEnd).filter { it.id != s.id }
+            if (others.any { it.startTime < newEnd && (it.endTime ?: it.wakeTime) > newStart }) return@withTransaction "Ces heures chevauchent une autre nuit."
+            val latest = sleepDao.recentProcessed(1).firstOrNull()?.id == s.id
+            val reward = latest && gameDao.reward(s.id) != null
+            if (reward) revertRewards(s)
+            val exceptional = s.exceptional
+            val deviation = if (exceptional) 0 else TimeMath.diff(Clock.minuteOfDay(newStart), s.targetBedMin)
+            val old = sleepDao.epochs(s.id)
+            val latency = (profileDao.get()?.latencyMin ?: 15).coerceIn(5, 30)
+            val updated = if (old.isNotEmpty()) {
+                val first = old.first().timestamp
+                // Les minutes manquantes (suivi coupé par le téléphone) sont remises à leur place, en éveil.
+                val byMinute = old.associateBy { Math.floorDiv(it.timestamp - first, 60_000L).toInt() }
+                val measured = List(byMinute.keys.max() + 1) { i -> byMinute[i]?.let { SleepStage.fromCode(it.stage) } ?: SleepStage.AWAKE }
+                val stages = com.somnia.domain.sleep.NightInsights.retime(first, measured, newStart, newEnd, latency)
+                val shift = Math.floorDiv(newStart - first, 60_000L).toInt()
+                sleepDao.deleteEpochs(s.id)
+                sleepDao.insertEpochs(stages.mapIndexed { i, st ->
+                    (byMinute[i + shift]?.copy(id = 0) ?: com.somnia.data.db.EpochEntity(sessionId = s.id, timestamp = 0, motionCount = 0f))
+                        .copy(timestamp = newStart + i * 60_000L, stage = st.code)
+                })
+                val an = NightMerger.statsOf(stages)
+                s.copy(
+                    startTime = newStart, endTime = newEnd,
+                    sleepOnset = an.sleepOnsetIndex?.let { newStart + it * 60_000L },
+                    finalWake = an.finalWakeIndex?.let { newStart + (it + 1) * 60_000L },
+                    totalSleepMin = an.totalSleepMin, lightMin = an.lightMin, deepMin = an.deepMin, awakeMin = an.awakeMin,
+                    latencyMin = an.latencyMin, awakenings = an.awakenings, efficiency = an.efficiency,
+                    score = SleepScoreCalculator.score(an, deviation, hasStages = s.source == SessionSource.SENSORS).total,
+                )
+            } else {
+                val sleep = (minutes - latency).coerceAtLeast(0)
+                val an = NightAnalysis(
+                    stages = emptyList(), sleepOnsetIndex = null, finalWakeIndex = null, totalSleepMin = sleep, lightMin = sleep, deepMin = 0,
+                    awakeMin = minutes - sleep, latencyMin = latency, awakenings = 0, efficiency = 0f, detectedCycles = 0,
+                )
+                s.copy(
+                    startTime = newStart, endTime = newEnd, sleepOnset = newStart + latency * 60_000L, finalWake = newEnd,
+                    totalSleepMin = sleep, lightMin = sleep, deepMin = 0, awakeMin = minutes - sleep, latencyMin = latency, awakenings = 0, efficiency = 0f,
+                    score = SleepScoreCalculator.score(an, deviation, hasStages = false).total,
+                )
+            }
+            sleepDao.updateSession(updated)
+            if (reward) grantRewards(updated)
+            null
+        }
+        if (error == null) recomputeStreak()
+        return error
+    }
+
     /** Retire les récompenses déjà attribuées à une nuit (avant de la regrouper avec une autre). */
     private suspend fun revertRewards(s: SleepSessionEntity) {
         val r = gameDao.reward(s.id) ?: return

@@ -384,10 +384,12 @@ private fun RecordCard(title: String, s: SleepSessionEntity, color: androidx.com
 fun NightDetailScreen(vm: NightDetailViewModel, onBack: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     var confirm by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf(false) }
+    var testPose by remember { mutableStateOf(false) }
     LaunchedEffect(ui.deleted) { if (ui.deleted) onBack() }
     val s = ui.session
 
-    Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") }
             Text(s?.let { nightTitle(it) } ?: "", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -400,7 +402,14 @@ fun NightDetailScreen(vm: NightDetailViewModel, onBack: () -> Unit) {
                 StatItem("Sommeil", TimeMath.formatDuration(s.totalSleepMin))
                 StatItem("Efficacité", if (s.hasStages) "${(s.efficiency * 100).toInt()} %" else "—")
             }
-            Text(SleepScoreCalculator.label(s.score), color = SomniaColors.Muted)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("${TimeMath.format(Clock.minuteOfDay(s.startTime))} – ${TimeMath.format(Clock.minuteOfDay(s.endTime ?: s.wakeTime))}",
+                        style = MaterialTheme.typography.titleMedium)
+                    Text(SleepScoreCalculator.label(s.score), color = SomniaColors.Muted, style = MaterialTheme.typography.bodySmall)
+                }
+                if (!s.isNap) com.somnia.ui.components.ChipButton("Corriger les heures", onClick = { vm.clearEditError(); editing = true })
+            }
         }
         if (ui.stages.isNotEmpty()) {
             SomniaCard {
@@ -421,6 +430,35 @@ fun NightDetailScreen(vm: NightDetailViewModel, onBack: () -> Unit) {
                 }
                 Text("Estimation par actigraphie (mouvements du matelas) : utile pour suivre des tendances, pas un examen médical.",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+            }
+        }
+        ui.reliability?.let { rel ->
+            SomniaCard {
+                SectionLabel("Réveils de la nuit")
+                if (ui.awakenings.isEmpty()) Text("Aucun réveil de plus d'une minute. Belle nuit d'une traite.")
+                else {
+                    ui.awakenings.sortedByDescending { it.minutes }.take(6).sortedBy { it.start }.forEach { w ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            com.somnia.ui.components.InkSymbol(w.cause.symbol, SomniaColors.Awake, 22.dp)
+                            Text(TimeMath.format(Clock.minuteOfDay(w.start)), style = MaterialTheme.typography.titleSmall)
+                            Text(w.cause.label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text("${w.minutes} min", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Muted)
+                        }
+                    }
+                    if (ui.awakenings.size > 6) Text("et ${ui.awakenings.size - 6} autres, plus courts", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                    val phone = ui.awakenings.count { it.cause == com.somnia.domain.sleep.WakeCause.PHONE }
+                    if (phone >= 2) Text("Le téléphone a prolongé $phone réveils : gardez-le face contre le matelas jusqu'au matin.",
+                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                }
+                Text("Plus longue plage de sommeil : ${TimeMath.formatDuration(ui.longestMin)}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Teal)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(rel.label + when (rel) {
+                        com.somnia.domain.sleep.Reliability.GOOD -> " · le capteur a suivi toute la nuit."
+                        com.somnia.domain.sleep.Reliability.PARTIAL -> " · il manque des minutes : vérifiez « Batterie sans restriction » dans les réglages."
+                        com.somnia.domain.sleep.Reliability.POOR -> " · le téléphone était loin de vous ou le suivi a été coupé."
+                    }, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                    if (rel != com.somnia.domain.sleep.Reliability.GOOD) com.somnia.ui.components.ChipButton("Tester la pose", onClick = { testPose = true })
+                }
             }
         }
         ui.sibling?.let { other ->
@@ -459,6 +497,30 @@ fun NightDetailScreen(vm: NightDetailViewModel, onBack: () -> Unit) {
                 Text("A sonné à ${TimeMath.format(Clock.minuteOfDay(it))}" + if (early > 0) ", $early min avant l'heure limite" else "")
             }
         }
+    }
+
+    if (testPose) com.somnia.ui.components.PoseTestDialog { testPose = false }
+    if (editing && s != null) {
+        var bed by remember { mutableStateOf(Clock.minuteOfDay(s.startTime)) }
+        var wake by remember { mutableStateOf(Clock.minuteOfDay(s.endTime ?: s.wakeTime)) }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Corriger les heures") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Couché à", style = MaterialTheme.typography.labelLarge)
+                    com.somnia.ui.components.TimeStepper(bed, { bed = it }, title = "Couché à")
+                    Text("Levé à", style = MaterialTheme.typography.labelLarge)
+                    com.somnia.ui.components.TimeStepper(wake, { wake = it }, title = "Levé à")
+                    Text("Les minutes mesurées sont gardées ; celles que vous ajoutez comptent en sommeil léger estimé. " +
+                        "Le score est recalculé, et les récompenses aussi si c'est votre dernière nuit.",
+                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                    ui.editError?.let { Text("⚠ $it", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Awake) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { vm.editTimes(bed, wake) { editing = false } }) { Text("Enregistrer") } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text("Annuler") } },
+        )
     }
 
     if (confirm) {

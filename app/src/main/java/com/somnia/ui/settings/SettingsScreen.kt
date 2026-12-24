@@ -91,6 +91,9 @@ fun SettingsScreen(vm: SettingsViewModel, updates: UpdateViewModel, onBack: () -
         SomniaCard {
             SectionLabel("Capteurs")
             ToggleRow("Analyser le niveau sonore", p.micEnabled) { v -> vm.update { it.copy(micEnabled = v) } }
+            var testPose by remember { mutableStateOf(false) }
+            OutlinedButton(onClick = { testPose = true }) { Text("Tester la pose du téléphone") }
+            if (testPose) com.somnia.ui.components.PoseTestDialog { testPose = false }
             Text("Seul un niveau sonore est calculé en local, chaque demi-seconde. Aucun audio n'est enregistré, stocké ni envoyé.",
                 style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
         }

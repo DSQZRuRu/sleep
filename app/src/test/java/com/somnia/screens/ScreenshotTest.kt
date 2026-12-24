@@ -297,6 +297,26 @@ class ScreenshotTest {
         org.junit.Assert.assertEquals("velours", state.value.brews[100L]?.recipeId)
     }
 
+    /** Détail d'une nuit : phases, causes des réveils, fiabilité. */
+    @Test @Config(qualifiers = "w400dp-h1700dp-mdpi")
+    fun detail() {
+        seed(nights = 3)
+        val id = runBlocking { app.container.sleepRepository.history.first().first().id }
+        compose.mainClock.autoAdvance = false
+        // Trois réveils de causes différentes.
+        runBlocking {
+            val ep = app.container.sleepRepository.epochs(id)
+            val awake = com.somnia.domain.sleep.SleepStage.AWAKE.code
+            app.container.database.sleepDao().updateEpochs(ep.subList(120, 126).map { it.copy(stage = awake, phoneUsed = true) } +
+                ep.subList(210, 213).map { it.copy(stage = awake, loudEvents = 2) } + ep.subList(300, 304).map { it.copy(stage = awake, motionCount = 30f) })
+        }
+        val vm = com.somnia.ui.history.NightDetailViewModel(app.container, id)
+        compose.setContent { SomniaTheme { com.somnia.ui.history.NightDetailScreen(vm, onBack = {}) } }
+        waitFor("Réveils de la nuit")
+        settle(); shot("detail_1")
+        compose.onAllNodesWithText("Corriger les heures")[0].performClick(); settle(); shot("detail_2_edit")
+    }
+
     /** Contenu des feuilles de l'accueil (la feuille elle-même est une autre fenêtre, hors capture). */
     @Test @Config(qualifiers = "w400dp-h2200dp-mdpi")
     fun sheets() {

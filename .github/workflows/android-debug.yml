@@ -96,13 +96,14 @@ jobs:
       matrix:
         tests:
           - phone onboarding night
-          - tall sheets tea
+          - tall sheets
           - evening day dawn lateNight daySmall
           - beach beachDusk forest
           - forestNight snow autoSnowNight
           - morning morningSkip settings
           - morningPhone morningSmall
           - small newUser
+          - tea detail
           - alarm alarmSmall wheel wheelSmall
           - ritual ritualSmall
     steps:

@@ -1,0 +1,72 @@
+package com.somnia.flows
+
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.somnia.SomniaApp
+import com.somnia.data.db.ProfileEntity
+import com.somnia.domain.game.Ingredient
+import com.somnia.domain.game.Tea
+import com.somnia.domain.game.TeaState
+import com.somnia.data.repository.Clock
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Correction des heures d'une nuit et infusion du soir, sur la vraie base de données. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35])
+class NightEditTest {
+    private val c get() = ApplicationProvider.getApplicationContext<SomniaApp>().container
+
+    @Test fun editingKeepsRewardsConsistent() = runBlocking {
+        c.profileRepository.save(ProfileEntity(onboardingDone = true))
+        val id = c.nightProcessor.simulateNight()!!
+        val before = c.sleepRepository.session(id)!!
+        val game = c.gameRepository.state.first()
+        val start = before.startTime
+        val end = before.endTime!!
+
+        // Une heure de moins au début, puis retour aux heures d'origine.
+        assertNull(c.nightProcessor.editTimes(id, start + 3_600_000L, end))
+        val shorter = c.sleepRepository.session(id)!!
+        assertEquals(start + 3_600_000L, shorter.startTime)
+        assertEquals(420, c.sleepRepository.epochs(id).size)
+        assertTrue(shorter.totalSleepMin < before.totalSleepMin)
+        assertEquals(1, c.sleepRepository.history.first().size)
+
+        assertNull(c.nightProcessor.editTimes(id, start, end))
+        assertEquals(480, c.sleepRepository.epochs(id).size)
+        // Corriger plusieurs fois ne doit rien faire gagner de plus qu'une nuit.
+        val after = c.gameRepository.state.first()
+        assertTrue("XP ${game.totalXp} → ${after.totalXp}", after.totalXp <= game.totalXp + 40)
+        assertNotNull(c.gameRepository.reward(id))
+    }
+
+    @Test fun impossibleTimesAreRefused() = runBlocking {
+        c.profileRepository.save(ProfileEntity(onboardingDone = true))
+        val id = c.nightProcessor.simulateNight()!!
+        val s = c.sleepRepository.session(id)!!
+        assertNotNull(c.nightProcessor.editTimes(id, s.startTime, s.startTime + 60_000L))
+        assertNotNull(c.nightProcessor.editTimes(id, s.startTime, System.currentTimeMillis() + 3_600_000L))
+        assertNotNull(c.nightProcessor.editTimes(id, s.endTime!! - 20 * 3_600_000L, s.endTime!!))
+        assertEquals(s, c.sleepRepository.session(id))
+    }
+
+    @Test fun infusionOfTheEveningCountsInTheDreamScore() = runBlocking {
+        c.profileRepository.save(ProfileEntity(onboardingDone = true))
+        val evening = Clock.nightDay(System.currentTimeMillis() - 8 * 3_600_000L)
+        val s = TeaState(since = 1, pantry = mapOf(Ingredient.CAMOMILLE to 3))
+        c.teaPrefs.set(Tea.brew(s, mapOf(Ingredient.CAMOMILLE to 3), evening)!!.first)
+        val id = c.nightProcessor.simulateNight()!!
+        val line = c.gameRepository.reward(id)!!.dreamLines.single { it.label.startsWith("Infusion") }
+        assertEquals(4, line.pct)
+        // Une autre soirée n'a pas d'infusion.
+        assertNull(c.teaPrefs.state.value.brews[evening + 1])
+    }
+}

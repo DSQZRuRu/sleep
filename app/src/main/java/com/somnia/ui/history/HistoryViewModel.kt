@@ -124,18 +124,30 @@ data class NightDetailUi(
     /** Autre partie de la même nuit (ex. rendormi après le réveil), à regrouper. */
     val sibling: SleepSessionEntity? = null,
     val deleted: Boolean = false,
+    val awakenings: List<com.somnia.domain.sleep.Awakening> = emptyList(),
+    val longestMin: Int = 0,
+    val reliability: com.somnia.domain.sleep.Reliability? = null,
+    val editError: String? = null,
 )
 
 class NightDetailViewModel(private val c: AppContainer, private val id: Long) : ViewModel() {
     private val _ui = MutableStateFlow(NightDetailUi())
     val ui: StateFlow<NightDetailUi> = _ui.asStateFlow()
 
-    init {
-        viewModelScope.launch {
+    init { viewModelScope.launch { load() } }
+
+    private suspend fun load() {
             val s = c.sleepRepository.session(id)
             val epochs = c.sleepRepository.epochs(id)
+            val stages = epochs.map { SleepStage.fromCode(it.stage) }
+            val measured = s?.source == com.somnia.data.db.SessionSource.SENSORS && epochs.isNotEmpty()
             _ui.value = NightDetailUi(
-                s, epochs.map { SleepStage.fromCode(it.stage) }, epochs.map { it.noiseDb }, c.gameRepository.reward(id),
+                awakenings = if (!measured) emptyList() else com.somnia.domain.sleep.NightInsights.awakenings(
+                    epochs.map { com.somnia.domain.sleep.EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) }, stages),
+                longestMin = com.somnia.domain.sleep.NightInsights.longestStretch(stages),
+                reliability = if (!measured) null else com.somnia.domain.sleep.NightInsights.reliability(
+                    epochs.map { it.motionCount }, (((s?.endTime ?: s?.wakeTime ?: 0) - (s?.startTime ?: 0)) / 60_000L).toInt()),
+                session = s, stages = epochs.map { SleepStage.fromCode(it.stage) }, noise = epochs.map { it.noiseDb }, rewards = c.gameRepository.reward(id),
                 phoneNotOnBed = com.somnia.domain.sleep.FactorInsights.phoneProbablyNotOnBed(epochs.map { it.motionCount }),
                 sibling = s?.let { me ->
                     c.sleepRepository.history.first().firstOrNull {
@@ -143,8 +155,27 @@ class NightDetailViewModel(private val c: AppContainer, private val id: Long) : 
                     }
                 },
             )
+    }
+
+    /** Corrige coucher et lever ; les heures sont prises au plus près de la nuit d'origine. */
+    fun editTimes(bedMin: Int, wakeMin: Int, onDone: () -> Unit) {
+        val s = _ui.value.session ?: return
+        fun near(ref: Long, minuteOfDay: Int): Long {
+            val at = java.time.Instant.ofEpochMilli(ref).atZone(Clock.zone())
+            return (-1L..1L).map { at.toLocalDate().plusDays(it).atTime(minuteOfDay / 60, minuteOfDay % 60).atZone(Clock.zone()).toInstant().toEpochMilli() }
+                .minBy { kotlin.math.abs(it - ref) }
+        }
+        val oldEnd = s.endTime ?: s.wakeTime
+        // Heure inchangée : on garde l'instant exact plutôt que la minute ronde.
+        val start = if (bedMin == Clock.minuteOfDay(s.startTime)) s.startTime else near(s.startTime, bedMin)
+        val end = if (wakeMin == Clock.minuteOfDay(oldEnd)) oldEnd else near(oldEnd, wakeMin)
+        viewModelScope.launch {
+            val error = c.nightProcessor.editTimes(id, start, end)
+            if (error == null) { load(); onDone() } else _ui.value = _ui.value.copy(editError = error)
         }
     }
+
+    fun clearEditError() { _ui.value = _ui.value.copy(editError = null) }
 
     fun mergeWithSibling() {
         val other = _ui.value.sibling ?: return

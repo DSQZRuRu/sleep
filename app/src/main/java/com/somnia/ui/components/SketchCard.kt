@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.somnia.domain.game.DreamCreature
 import com.somnia.domain.game.SleepPose
+import com.somnia.ui.components.InkText as Text
 import com.somnia.ui.theme.SomniaColors
 
 private val Ink = Color(0xFF2C2A24)
