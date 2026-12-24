@@ -45,7 +45,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.somnia.ui.components.InkOutlinedButton as OutlinedButton
 import com.somnia.ui.components.InkText as Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -279,7 +279,7 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         com.somnia.domain.sleep.SleepFactor.entries.forEach { f ->
-                            androidx.compose.material3.FilterChip(
+                            com.somnia.ui.components.InkChip(
                                 selected = f in ui.factors, onClick = { vm.toggleFactor(f) },
                                 label = { Text("${f.emoji} ${f.label}") },
                             )

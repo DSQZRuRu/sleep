@@ -29,7 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilterChip
+import com.somnia.ui.components.InkChip as FilterChip
 import androidx.compose.material3.MaterialTheme
 import com.somnia.ui.components.InkText as Text
 import androidx.compose.material3.TextButton
@@ -344,9 +344,9 @@ private fun LazyListScope.tips(ui: CoachUi, vm: CoachViewModel, open: String?, c
         Column {
             SectionLabel("Bibliothèque")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(category == null, { onCategory(null) }, { Text("Tous") }, colors = chipColors())
+                FilterChip(category == null, { onCategory(null) }, { Text("Tous") })
                 SleepTipsCatalog.all.map { it.category }.distinct().forEach { c ->
-                    FilterChip(category == c, { onCategory(if (category == c) null else c) }, { Text("${categoryIcons[c] ?: "✦"} $c") }, colors = chipColors())
+                    FilterChip(category == c, { onCategory(if (category == c) null else c) }, { Text("${categoryIcons[c] ?: "✦"} $c") })
                 }
             }
         }
@@ -359,10 +359,6 @@ private fun LazyListScope.tips(ui: CoachUi, vm: CoachViewModel, open: String?, c
             style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center)
     }
 }
-
-@Composable
-private fun chipColors() = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-    selectedContainerColor = SomniaColors.Lavender, selectedLabelColor = SomniaColors.OnAccent)
 
 @Composable
 private fun TipCard(tip: SleepTip, label: String?, open: Boolean, onClick: () -> Unit) {

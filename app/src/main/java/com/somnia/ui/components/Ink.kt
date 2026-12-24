@@ -131,7 +131,8 @@ private val icons: Map<String, Int> = mapOf(
     "💜" to R.drawable.ic_ink_heart, "♥" to R.drawable.ic_ink_heart, "♡" to R.drawable.ic_ink_heart, "💡" to R.drawable.ic_ink_bulb,
     "🌫" to R.drawable.ic_ink_fog, "🌊" to R.drawable.ic_ink_wave, "🟤" to R.drawable.ic_ink_sound, "👑" to R.drawable.ic_ink_crown,
     "🌬" to R.drawable.ic_ink_wind, "🔋" to R.drawable.ic_ink_battery, "🍷" to R.drawable.ic_ink_wine, "🍽" to R.drawable.ic_ink_meal,
-    "🧳" to R.drawable.ic_ink_bag, "🕯" to R.drawable.ic_ink_candle, "⭐" to R.drawable.ic_ink_star, "⚑" to R.drawable.ic_ink_flag,
+    "🧳" to R.drawable.ic_ink_bag, "🕯" to R.drawable.ic_ink_candle, "⭐" to R.drawable.ic_ink_star, "⚑" to R.drawable.ic_ink_flag, "⏪" to R.drawable.ic_ink_rewind,
+    "◯" to R.drawable.ic_ink_full_moon, "✓" to R.drawable.ic_ink_check,
 )
 
 /** Icône dessinée correspondant à un symbole, s'il y en a une. */
@@ -153,7 +154,7 @@ internal fun splitSymbols(text: String): List<Pair<String, Int?>> {
     var i = 0
     while (i < text.length) {
         val n = Character.charCount(text.codePointAt(i))
-        val res = if (text[i].code < 0x2600) null else icons[text.substring(i, i + n)]
+        val res = if (text[i].code < 0x2300) null else icons[text.substring(i, i + n)]
         if (res != null) {
             if (plain < i) out += text.substring(plain, i) to null
             var end = i + n
@@ -189,7 +190,7 @@ fun InkText(
     minLines: Int = 1,
     style: TextStyle = LocalTextStyle.current,
 ) {
-    val parts = remember(text) { if (text.any { it.code >= 0x2600 }) splitSymbols(text) else emptyList() }
+    val parts = remember(text) { if (text.any { it.code >= 0x2300 }) splitSymbols(text) else emptyList() }
     if (parts.none { it.second != null }) {
         Text(text, modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration, textAlign, lineHeight,
             overflow, softWrap, maxLines, minLines, null, style)

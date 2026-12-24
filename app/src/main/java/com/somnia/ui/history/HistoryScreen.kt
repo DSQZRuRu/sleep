@@ -1,6 +1,7 @@
 package com.somnia.ui.history
 
 import com.somnia.ui.components.InkShape
+import com.somnia.ui.components.inked
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -30,7 +31,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
+import com.somnia.ui.components.InkChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -314,7 +315,7 @@ private fun EmptyCard() {
 @Composable
 private fun NightRow(s: SleepSessionEntity, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(InkShape(22.dp)).background(SomniaColors.Panel).clickable(onClick = onClick).padding(12.dp),
+        Modifier.fillMaxWidth().inked(SomniaColors.Panel, 20.dp, border = 2.dp, shadow = 3.dp).clip(InkShape(20.dp)).clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(46.dp).background(SomniaColors.Well, CircleShape), contentAlignment = Alignment.Center) {
