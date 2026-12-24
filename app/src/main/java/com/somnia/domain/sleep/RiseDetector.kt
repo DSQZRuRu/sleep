@@ -28,6 +28,11 @@ object RiseDetector {
         val still = end - start + 1
         if (still !in MIN_STILL..MAX_STILL || start < MIN_BEFORE) return null
 
+        // Un lit vide est aussi calme que les moments les plus calmes de la nuit. Une petite agitation continue,
+        // elle, vient d'un dormeur, même si elle reste sous le seuil des mouvements.
+        fun quiet(from: Int, to: Int) = SleepStageClassifier.percentile(raw.subList(from, to), 0.30f)
+        if (quiet(start, end + 1) > quiet(0, start) + 0.5f) return null
+
         // Juste avant : un vrai remue-ménage, pas un simple retournement.
         val stirred = (start - 6 until start).count { epochs[it].phoneUsed || raw[it] >= SleepStageClassifier.AWAKE_THRESHOLD }
         if (stirred < 2) return null

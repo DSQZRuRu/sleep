@@ -99,6 +99,24 @@ class RealisticNightTest {
         }
     }
 
+    /** Agitation légère mais continue en fin de nuit : ce n'est pas un lit vide. */
+    @Test fun steadyLightMotionIsNotAnEmptyBed() {
+        val wrong = (0 until 3000).count { RiseDetector.riseIndex(com.somnia.domain.sleep.NightSimulator.generate(0L, 480, seed = it.toLong())) != null }
+        assertTrue("coupées à tort : $wrong/3000", wrong == 0)
+    }
+
+    /** Capteur bruyant : le lever oublié reste repérable, car le lit vide n'est pas plus agité que la nuit. */
+    @Test fun forgottenRiseIsFoundWithANoisySensor() {
+        for (noise in listOf(2f, 4f)) {
+            val found = (0 until 200).count { k ->
+                val rnd = Random(k)
+                val empty = List(80 + rnd.nextInt(120)) { EpochInput(0L, rnd.nextFloat() * 2 * noise) } + List(3) { EpochInput(0L, 30f, phoneUsed = true) }
+                RiseDetector.riseIndex(record(phases(rnd, 450), rnd, 1f, noise) + empty)?.let { it in 445..452 } == true
+            }
+            assertTrue("bruit $noise : $found/200", found >= 150)
+        }
+    }
+
     /** Téléphone sur la table de nuit, consulté vers 5 h : le calme d'après ne prouve pas un lever. */
     @Test fun phoneOnTheNightstandIsLeftAlone() {
         val night = List(480) { EpochInput(0L, if (it in 330..333) 30f else 0f, phoneUsed = it in 331..332) }
