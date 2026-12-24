@@ -448,7 +448,7 @@ class ScreenshotTest {
         compose.onNodeWithText("Lumières tamisées").performClick()
         shot("${prefix}_12_ritual_room")
         tab("Continuer"); shot("${prefix}_12b_ritual_breathe")
-        compose.onNodeWithText("Commencer · 3 min").performClick()
+        compose.onNodeWithText("3\u00A0min", substring = true).performClick()
         settle(); compose.mainClock.advanceTimeBy(2_000)
         shot("${prefix}_12c_ritual_running")
         org.junit.Assert.assertEquals(0L, app.container.reminderPrefs.lastRitualAt)

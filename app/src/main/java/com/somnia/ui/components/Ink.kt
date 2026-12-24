@@ -190,6 +190,7 @@ fun InkText(
     minLines: Int = 1,
     style: TextStyle = LocalTextStyle.current,
 ) {
+    @Suppress("NAME_SHADOWING") val text = remember(text) { com.somnia.domain.Typo.glue(text) }
     val parts = remember(text) { if (text.any { it.code >= 0x2300 }) splitSymbols(text) else emptyList() }
     if (parts.none { it.second != null }) {
         Text(text, modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration, textAlign, lineHeight,
