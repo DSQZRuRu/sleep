@@ -39,6 +39,10 @@ data class CoachUi(
     /** Cycles conseillés par le ressenti, s'ils diffèrent du profil. */
     val suggestedCycles: Int? = null,
     val suggestedBed: Int? = null,
+    val recommended: Pair<CoachProgram, String>? = null,
+    val stage: com.somnia.domain.game.CompanionStage = com.somnia.domain.game.CompanionStage.EGG,
+    val mood: com.somnia.domain.game.CompanionMood = com.somnia.domain.game.CompanionMood.CALM,
+    val outfit: String? = null,
 )
 
 class CoachViewModel(private val c: AppContainer) : ViewModel() {
@@ -46,8 +50,8 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
     private fun needOf(p: ProfileEntity) = (p.preferredCycles * p.cycleMin).coerceIn(420, 540)
 
     val ui: StateFlow<CoachUi> = combine(
-        c.profileRepository.profile, c.sleepRepository.history, c.reminderPrefs.coach,
-    ) { profile, history, coach ->
+        c.profileRepository.profile, c.sleepRepository.history, c.reminderPrefs.coach, c.gameRepository.state, c.gameRepository.room,
+    ) { profile, history, coach, game, room ->
         val ideal = ProfileRepository.idealBedtime(profile)
         val debt = history.take(7).takeIf { it.size >= 3 }?.let { SleepDebt.compute(it.map { n -> n.totalSleepMin }, needOf(profile)) }
         val tagged = history.filter { it.factors.isNotBlank() && it.totalSleepMin >= 180 }
@@ -66,10 +70,15 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
         val need = com.somnia.domain.sleep.PersonalNeed.compute(history.mapNotNull { s ->
             s.morningRating?.let { com.somnia.domain.sleep.RatedNight(s.totalSleepMin, Clock.minuteOfDay(s.startTime), it) }
         })
-        val cycles = need?.bestDuration?.let { com.somnia.domain.sleep.PersonalNeed.suggestedCycles(it, profile.cycleMin) }
+        val cycles = need?.bestDuration?.takeIf { it.nights >= 3 }?.let { com.somnia.domain.sleep.PersonalNeed.suggestedCycles(it, profile.cycleMin) }
             ?.takeIf { it != profile.preferredCycles }
         CoachUi(
             need = need,
+            recommended = CoachPrograms.recommended(debt?.debtMin ?: 0, recentLatency,
+                TimeMath.circularMean(history.take(7).filter { !it.exceptional }.map { Clock.minuteOfDay(it.startTime) }), ideal),
+            stage = com.somnia.domain.game.CompanionStage.forCare(game.companionCare),
+            mood = com.somnia.domain.game.CompanionLogic.mood(history.take(3).map { it.score }.reversed()),
+            outfit = room.layout[com.somnia.domain.game.DecorSlot.BRUMI]?.id,
             suggestedCycles = cycles,
             suggestedBed = cycles?.let { ProfileRepository.idealBedtime(profile.copy(preferredCycles = it)) },
             profile = profile,

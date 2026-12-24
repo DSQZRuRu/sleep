@@ -119,6 +119,11 @@ class ScreenshotTest {
         }
         tab("Carnet"); shot("${prefix}_3_journal")
         tab("Coach"); shot("${prefix}_4_coach")
+        tab("Programmes"); shot("${prefix}_4b_programs")
+        if (prefix != "small") {
+            compose.onAllNodesWithText("Commencer ce soir")[0].performClick(); shot("${prefix}_4c_started")
+        }
+        tab("Conseils"); shot("${prefix}_4d_tips")
         if (prefix == "tall") {
             // Écran haut seulement : sur l'écran de téléphone, défiler jusqu'à la tuile bloquait le test.
             tab("Nuit")

@@ -337,6 +337,32 @@ class CoachTest {
         assertTrue(plan.any { it.title == "Dernière caféine" && it.timeMin == 17 * 60 - 20 })
         assertTrue(plan.any { it.emoji == "⏳" }) // latence élevée
     }
+
+    @Test
+    fun planKnowsWhatTimeItIs() {
+        val plan = com.somnia.domain.tips.CoachPlan.tonight(23 * 60 + 30, 7 * 60, 0, 10, caffeineHurts = false, screensHurt = false)
+        fun at(h: Int, m: Int = 0) = com.somnia.domain.tips.CoachPlan.at(plan, h * 60 + m, 7 * 60)
+        assertEquals("Dernière caféine", at(10).next?.title)
+        assertTrue(at(10).done.isEmpty())
+        assertEquals("Écrans posés", at(21).next?.title)
+        assertEquals(90, at(21).inMin)
+        assertEquals("Au lit", at(23, 10).next?.title)
+        assertTrue(!at(23, 10).asleepTime)
+        assertTrue(at(1, 17).asleepTime && at(1, 17).next?.title == "Lumière du matin")
+        assertTrue(!at(7, 30).asleepTime && at(7, 30).next?.title == "Lumière du matin")
+        // Coucher après minuit
+        val late = com.somnia.domain.tips.CoachPlan.tonight(90, 9 * 60, 0, 10, caffeineHurts = false, screensHurt = false)
+        assertEquals("Écrans posés", com.somnia.domain.tips.CoachPlan.at(late, 23 * 60, 9 * 60).next?.title)
+    }
+
+    @Test
+    fun recommendedProgramFollowsTheNights() {
+        fun rec(debt: Int, lat: Int, bed: Int?) = com.somnia.domain.tips.CoachPrograms.recommended(debt, lat, bed, 23 * 60).first.id
+        assertEquals("advance", rec(300, 40, 30))
+        assertEquals("debt", rec(300, 40, 23 * 60))
+        assertEquals("fall_asleep", rec(0, 40, 23 * 60))
+        assertEquals("regularity", rec(0, 10, null))
+    }
 }
 
 class QuestsAndDealTest {

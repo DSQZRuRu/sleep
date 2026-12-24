@@ -60,7 +60,6 @@ import com.somnia.ui.theme.SomniaColors
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.somnia.ui.game.GameNavBar
 import com.somnia.ui.game.NavItem
-import com.somnia.ui.tips.TipsScreen
 import com.somnia.ui.tracking.TrackingScreen
 import androidx.compose.runtime.LaunchedEffect
 import com.somnia.data.db.ProfileEntity

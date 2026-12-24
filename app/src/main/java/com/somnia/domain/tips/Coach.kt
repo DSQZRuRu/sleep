@@ -33,9 +33,24 @@ object CoachPlan {
                 "Vous mettez en moyenne $latencyMin min à vous endormir. Le contrôle du stimulus (se lever, activité calme, revenir quand " +
                     "la somnolence arrive) est l'une des techniques les plus efficaces contre l'insomnie (Edinger et al., 2021).")
         }
-        items += PlanItem("☀", TimeMath.normalize(wakeMin + 60), "Lumière du jour demain",
+        items += PlanItem("☀", TimeMath.normalize(wakeMin + 60), "Lumière du matin",
             "10 à 20 min de lumière naturelle dans l'heure qui suit le lever avancent l'horloge interne : on s'endort plus tôt le soir.")
         return items
+    }
+
+    /** Où l'on en est dans la soirée. [next] : prochaine étape ; [asleepTime] : l'heure du coucher est passée. */
+    data class Now(val done: Set<PlanItem>, val next: PlanItem?, val inMin: Int, val asleepTime: Boolean)
+
+    /** La journée du plan va d'un lever (+ 90 min, une fois la lumière du matin prise) au suivant. */
+    fun at(plan: List<PlanItem>, nowMin: Int, wakeMin: Int): Now {
+        val origin = wakeMin + 90
+        fun axis(m: Int) = TimeMath.normalize(m - origin)
+        val timed = plan.filter { it.timeMin != null }
+        val done = timed.filter { axis(it.timeMin!!) <= axis(nowMin) }.toSet()
+        val next = timed.filter { it !in done }.minByOrNull { axis(it.timeMin!!) }
+        val bed = timed.firstOrNull { it.title == "Au lit" }?.timeMin
+        return Now(done, next, next?.let { TimeMath.normalize(it.timeMin!! - nowMin) } ?: 0,
+            asleepTime = bed != null && axis(nowMin) >= axis(bed) && axis(nowMin) < axis(wakeMin))
     }
 }
 
@@ -91,6 +106,18 @@ object CoachPrograms {
             "Dormez au moins votre besoin moins 30 min, 5 nuits sur 7. On rattrape en régularité, pas en grasse matinée.",
             required = 5, rewardStardust = 200),
     )
+
+    /** Le programme le plus utile d'après vos nuits, avec la raison. [habitualBedMin] null = pas encore de nuits. */
+    fun recommended(debtMin: Int, latencyMin: Int, habitualBedMin: Int?, idealBedMin: Int): Pair<CoachProgram, String> {
+        val late = habitualBedMin?.let { TimeMath.diff(it, idealBedMin) } ?: 0
+        val (id, why) = when {
+            late >= 45 -> "advance" to "Vous vous couchez environ ${TimeMath.formatDuration(late)} après votre heure idéale."
+            debtMin >= 120 -> "debt" to "Il vous manque ${TimeMath.formatDuration(debtMin)} de sommeil sur vos dernières nuits."
+            latencyMin >= 25 -> "fall_asleep" to "Vous mettez en moyenne $latencyMin min à vous endormir."
+            else -> "regularity" to "Des horaires stables sont la meilleure base pour bien dormir."
+        }
+        return byId(id)!! to why
+    }
 
     fun byId(id: String?) = all.firstOrNull { it.id == id }
 
