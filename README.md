@@ -22,6 +22,7 @@ Les APK sont signés avec une clé de debug fixe (`app/debug.keystore`), donc ch
 | Suivi de nuit | Foreground Service (type `health`, + `microphone` si activé) avec notification persistante, écran éteint. Accéléromètre à ~5 Hz avec regroupement matériel des échantillons (batching de 20 s). |
 | Micro (option) | Niveau sonore RMS calculé sur des blocs de 0,5 s puis jeté : **aucun audio enregistré**. Détection de sons réguliers (ronflements probables). |
 | Phases | Actigraphie par minute, lissage pondéré façon Cole-Kripke, puis éveil / léger / profond (immobilité sur 10 min). Endormissement, réveil final, réveils, efficacité. |
+| Fiabilité | Cause probable de chaque réveil (téléphone, bruit, mouvement). Téléphone hors du lit : la nuit est comptée en durée seulement, sans phases ni apprentissage. Test de la pose en direct, heures corrigeables. |
 | Secours | Écran allumé/déverrouillé pendant la nuit = éveil. Sans suivi, estimation à partir du dernier usage le soir et du premier le matin (UsageStatsManager). |
 | Profil | Lever souhaité, temps d'endormissement, contraintes, chronotype inspiré du MEQ. Heures de coucher = lever − n×cycle − endormissement, avec recommandation 7–9 h. |
 | Apprentissage | Moyenne mobile exponentielle de la latence mesurée, durée de cycle estimée sur les nuits nettes, nombre de cycles ajusté selon le ressenti du matin. |
@@ -38,6 +39,9 @@ Les APK sont signés avec une clé de debug fixe (`app/debug.keystore`), donc ch
 - **Le lit** : jusqu'à 3 créatures installées (places débloquées aux niveaux 1, 3 et 6). Chaque créature a un bonus lié à un comportement sain (coucher à l'heure, 7–9 h, sommeil profond, efficacité, lever régulier, série, rebond, poussière). Le bonus ne compte **que si la nuit remplit sa condition**. L'**Harmonie** ajoute +3 % ou +8 % quand 2 ou 3 créatures du même type sont installées.
 - **Niveaux des créatures** (1 à 10) achetés en poussière d'étoiles. Une créature déjà connue rencontrée à nouveau se dissout en poussière.
 - **23 créatures du rêve**, illustrées en vectoriel : 14 permanentes et 9 exclusives aux **événements saisonniers** (Nuit des Givres à Noël, Nuit des Lueurs, Éveil des Songes, Nuits Courtes), qui doublent leur bonus pendant leur saison et augmentent la poussière gagnée.
+- **Traces du soir** : trois pistes par soir. On en suit une ; la créature vient à coup sûr si la nuit remplit une condition saine. En attendant, sa silhouette guette au bord du pré.
+- **La nuit racontée** : le matin, un récit illustré relie les mesures (endormissement, sommeil le plus profond, réveils) et le passage des créatures.
+- **Carnet** en trois onglets : Créatures, Aventure, Trésors. Les jeux de l'accueil s'ouvrent au fil des premières nuits.
 - **XP et niveaux**, **séries** avec une protection par semaine, **3 défis hebdomadaires**, **25 badges**.
 - **Écran du matin animé** : score, Éclat de rêve bonus par bonus, XP, série, créatures, évolution, badges, ressenti.
 

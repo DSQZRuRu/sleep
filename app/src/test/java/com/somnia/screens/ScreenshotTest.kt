@@ -2,6 +2,7 @@ package com.somnia.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
@@ -311,17 +312,22 @@ class ScreenshotTest {
     }
 
     /** La créature suivie guette au bord du pré. */
-    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi")
-    fun lurk() {
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun lurk() = lurkAt("lurk", com.somnia.domain.sleep.DayPhase.DAY)
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun lurkNight() = lurkAt("lurk_night", com.somnia.domain.sleep.DayPhase.NIGHT)
+
+    private fun lurkAt(name: String, phase: com.somnia.domain.sleep.DayPhase) {
+        com.somnia.ui.theme.SomniaColors.light = phase == com.somnia.domain.sleep.DayPhase.DAY
         compose.mainClock.autoAdvance = false
         compose.setContent {
             SomniaTheme {
+                val shore = androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+                com.somnia.ui.game.DreamScape(mapOf(phase to 1f), com.somnia.ui.game.Landscape.MEADOW, Modifier.fillMaxSize(), shore)
                 com.somnia.ui.home.MeadowScene(com.somnia.domain.game.CompanionStage.YOUNG, com.somnia.domain.game.CompanionMood.CALM, emptyList(), 1, null,
-                    20 * 60, 7 * 60, 23 * 60, 0, "Bonsoir !", com.somnia.ui.game.Landscape.MEADOW, {}, emptyList(), emptyList(), {}, {},
+                    20 * 60, 7 * 60, 23 * 60, 0, "Bonsoir !", com.somnia.ui.game.Landscape.MEADOW, { shore.floatValue = it }, emptyList(), emptyList(), {}, {},
                     lurking = com.somnia.domain.game.DreamCreatureCatalog.byId("mousselin"))
             }
         }
-        settle(3000); settle(1000); shot("lurk")
+        settle(3000); settle(1000); shot(name)
     }
 
     /** Traces du soir : suivre la première. */

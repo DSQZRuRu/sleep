@@ -151,11 +151,22 @@ internal fun MeadowScene(
                 .semantics { contentDescription = "Une silhouette guette : voir les traces du soir" }) {
                 com.somnia.ui.components.CreatureView(lurking, Modifier.fillMaxSize().graphicsLayer { translationY = size.height * (1f - peek) }, animated = false, silhouette = true)
             }
-            Canvas(Modifier.offset(x = w * 0.27f - s * 0.7f, y = ground - brumi * 0.42f - 10.dp).size(s * 1.4f, 14.dp)) {
-                val grass = if (SomniaColors.light) Color(0xFF6F9A4F) else Color(0xFF3F6B4A)
-                for (k in 0..10) {
-                    val x = size.width * k / 10f
-                    drawLine(grass, Offset(x, size.height), Offset(x + (if (k % 2 == 0) -2 else 2).dp.toPx(), if (k % 3 == 0) 0f else size.height * 0.3f), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+            Canvas(Modifier.offset(x = w * 0.27f - s * 0.75f, y = ground - brumi * 0.42f - s * 0.30f).size(s * 1.5f, s * 0.46f)) {
+                // Un buisson à l'encre : quelques bosses, un trait, trois brins.
+                val fill = if (SomniaColors.light) Color(0xFF6F9A4F) else Color(0xFF35604A)
+                val sx = size.width
+                val sy = size.height
+                val bush = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(sx * .02f, sy)
+                    cubicTo(-sx * .04f, sy * .45f, sx * .14f, sy * .30f, sx * .22f, sy * .48f)
+                    cubicTo(sx * .24f, sy * .02f, sx * .46f, sy * .02f, sx * .50f, sy * .36f)
+                    cubicTo(sx * .56f, sy * .02f, sx * .78f, sy * .06f, sx * .78f, sy * .48f)
+                    cubicTo(sx * .88f, sy * .30f, sx * 1.04f, sy * .50f, sx * .98f, sy)
+                }
+                drawPath(bush, fill)
+                drawPath(bush, SomniaColors.Line, style = Stroke(2.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                listOf(.33f to .40f, .60f to .46f, .84f to .66f).forEach { (x, y) ->
+                    drawLine(SomniaColors.Line.copy(alpha = 0.5f), Offset(sx * x, sy * y), Offset(sx * (x + .03f), sy * (y + .22f)), 1.6.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
                 }
             }
         }
