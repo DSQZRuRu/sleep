@@ -8,6 +8,7 @@ import com.somnia.data.db.SleepSessionEntity
 import com.somnia.data.repository.StoredRewards
 import com.somnia.domain.game.CompanionLogic
 import com.somnia.domain.game.CompanionMood
+import com.somnia.data.repository.measured
 import com.somnia.data.repository.toInput
 import com.somnia.data.repository.toSummary
 import com.somnia.domain.sleep.FactorInsights
@@ -27,6 +28,8 @@ data class MorningUi(
     val phoneNotOnBed: Boolean = false,
     /** Fin ramenée au lever probable : le téléphone est resté sur le lit, suivi lancé. */
     val riseTrimmed: Boolean = false,
+    /** Minutes perdues pendant une coupure du suivi, estimées. */
+    val lostMin: Int = 0,
     val fragment: String? = null,
     val dreamNote: String = "",
     /** Sommeil probable avant le lancement, en attente de confirmation (les récompenses attendent). */
@@ -94,7 +97,8 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
                 sketches = sketches,
                 session = session, rewards = rewards, mood = CompanionLogic.mood(recent), rating = session?.morningRating,
                 factors = SleepFactor.parse(session?.factors.orEmpty()),
-                phoneNotOnBed = FactorInsights.phoneOffBed(epochs.map { it.toInput() }),
+                phoneNotOnBed = FactorInsights.phoneOffBed(epochs.filter { it.measured }.map { it.toInput() }),
+                lostMin = epochs.count { !it.measured },
                 riseTrimmed = c.reminderPrefs.riseTrimmed == sessionId,
                 fragment = session?.takeIf { it.totalSleepMin >= 180 }?.let {
                     com.somnia.domain.game.DreamFragments.forNight(it.id, com.somnia.domain.game.RewardEngine.sleepType(it.toSummary()))

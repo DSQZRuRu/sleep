@@ -31,6 +31,10 @@ val SleepSessionEntity.deepRatio: Float get() = if (totalSleepMin > 0) deepMin.t
 val SleepSessionEntity.restless: Boolean
     get() = hasStages && (awakenings >= 4 || (totalSleepMin > 0 && awakeMin.toFloat() / (totalSleepMin + awakeMin) > 0.2f))
 
+/** Valeur de bruit d'une minute reconstituée après une coupure du suivi. */
+const val NOT_MEASURED = -1f
+val com.somnia.data.db.EpochEntity.measured: Boolean get() = noiseDb != NOT_MEASURED
+
 fun SleepSessionEntity.toSummary(): NightSummary = NightSummary(
     sessionId = id,
     nightDay = Clock.nightDay(startTime),

@@ -281,10 +281,19 @@ class NightProcessor(
         // Téléphone posé ailleurs que sur le lit : nuit estimée (durée seulement), sans phases ni apprentissage.
         val offBed = !session.isNap && sensed.totalSleepMin > 0 &&
             com.somnia.domain.sleep.FactorInsights.phoneOffBed(epochs.map { it.toInput() })
-        val analysis = if (!offBed) sensed else NightMerger.statsOf(
+        val measured = if (!offBed) sensed else NightMerger.statsOf(
             com.somnia.domain.sleep.NightInsights.withoutPhases(sensed.stages, (profileDao.get()?.latencyMin ?: 15).coerceIn(5, 30))
         )
-        sleepDao.updateEpochs(epochs.mapIndexed { i, e -> e.copy(stage = analysis.stages[i].code) })
+        // Suivi coupé un moment par Android : les minutes manquantes retrouvent leur place, estimées.
+        val minutes = com.somnia.domain.sleep.EpochGaps.fill(epochs.map { it.timestamp }, measured.stages, endTime)
+        val interrupted = minutes.any { it.index == null }
+        val analysis = if (interrupted) NightMerger.statsOf(minutes.map { it.stage }) else measured
+        epochs = minutes.map { m ->
+            m.index?.let { epochs[it].copy(stage = m.stage.code) }
+                ?: com.somnia.data.db.EpochEntity(sessionId = sessionId, timestamp = m.timestamp, motionCount = 0f, noiseDb = NOT_MEASURED, stage = m.stage.code)
+        }
+        sleepDao.updateEpochs(epochs.filter { it.measured })
+        if (interrupted) sleepDao.insertEpochs(epochs.filter { !it.measured })
 
         val onset = analysis.sleepOnsetIndex?.let { epochs[it].timestamp }
         val finalWake = analysis.finalWakeIndex?.let { epochs[it].timestamp + 60_000L }
@@ -463,12 +472,12 @@ class NightProcessor(
         )
     }
 
-    /** Clôt au dernier relevé une nuit restée ouverte depuis plus de [maxAgeMs]. */
-    suspend fun closeStaleNight(maxAgeMs: Long) {
+    /** Clôt au dernier relevé (ou à [end], s'il est connu) une nuit restée ouverte depuis plus de [maxAgeMs]. */
+    suspend fun closeStaleNight(maxAgeMs: Long, end: Long? = null) {
         val open = sleepDao.openSession() ?: return
         if (System.currentTimeMillis() - open.startTime < maxAgeMs) return
         val last = sleepDao.epochs(open.id).lastOrNull()
-        if (last == null) sleepDao.deleteSession(open.id) else finalizeSensorSession(open.id, last.timestamp + 60_000L)
+        if (last == null) sleepDao.deleteSession(open.id) else finalizeSensorSession(open.id, maxOf(last.timestamp + 60_000L, end ?: 0L))
     }
 
     /**

@@ -21,9 +21,13 @@ import java.time.ZonedDateTime
 object AlarmSync {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun request(context: Context) {
+    /** @param recoverNight le suivi s'était arrêté avant le réveil : analyser aussi la nuit restée ouverte. */
+    fun request(context: Context, recoverNight: Boolean = false) {
         val app = context.applicationContext
-        scope.launch { runCatching { sync(app) } }
+        scope.launch {
+            if (recoverNight) runCatching { com.somnia.tracking.NightRecovery.run(app) }
+            runCatching { sync(app) }
+        }
     }
 
     /** À appeler quand la nuit se termine ou que le réveil est arrêté : levé un peu avant l'heure, il ne sonne plus. */

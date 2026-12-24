@@ -113,7 +113,7 @@ class SleepTrackingService : LifecycleService() {
             // Déjà en cours (ex. lancé automatiquement) : on garde la session, mais un lancement
             // manuel affiche l'écran de nuit (le découpage et la fin automatiques restent actifs)
             // et applique le réveil choisi à ce moment-là (il remplace celui du lancement automatique).
-            if (!auto && !stopping && !resume && napMin == null && napMode == null) {
+            if (chosen && !auto && !stopping && !resume && napMin == null && napMode == null) {
                 TrackingState.update { it.copy(auto = false) }
                 lifecycleScope.launch {
                     val target = if (defaultAlarm && requestedAlarmArg == null) desiredAlarm(container.profileRepository.get()) else requestedAlarmArg
@@ -218,7 +218,7 @@ class SleepTrackingService : LifecycleService() {
         // Déjà sonné (« Je me rendors »), arrêté ou répété pendant l'interruption : ne pas resonner.
         // Une répétition en cours reste programmée dans AlarmManager.
         alarmRang = open.alarmRangAt != null ||
-            (target != null && target <= now && (store.snoozeUntil > now || store.handledUntil >= target))
+            (target != null && target <= now && (store.snoozeUntil > now || store.settled(target)))
         return when {
             alarmRang -> null
             open.isNap || (target != null && target <= now) -> target

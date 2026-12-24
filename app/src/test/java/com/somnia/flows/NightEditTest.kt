@@ -99,6 +99,28 @@ class NightEditTest {
         assertEquals(id, c.reminderPrefs.riseTrimmed)
     }
 
+    /** Suivi tué à 5 h, réveil sonné à 7 h : la nuit va jusqu'au réveil, et les minutes perdues sont signalées. */
+    @Test fun nightLostBeforeTheAlarmIsRecovered() = runBlocking {
+        c.profileRepository.save(ProfileEntity(onboardingDone = true))
+        val now = System.currentTimeMillis()
+        val start = now - 485 * 60_000L
+        val alarm = now - 5 * 60_000L
+        val id = c.sleepRepository.startSession(start, micEnabled = false, alarmTarget = alarm, targetBed = Clock.minuteOfDay(start), targetWake = 420)
+        c.database.sleepDao().insertEpochs(List(360) {
+            com.somnia.data.db.EpochEntity(sessionId = id, timestamp = start + it * 60_000L,
+                motionCount = if (it < 12) 30f else if (it % 9 == 0) 9f else 0f)
+        })
+        com.somnia.alarm.AlarmStore(c.appContext).lastRang = alarm
+        com.somnia.tracking.NightRecovery.run(c.appContext)
+        val s = c.sleepRepository.session(id)!!
+        assertTrue(s.processed)
+        assertEquals(alarm, s.endTime)
+        val ep = c.sleepRepository.epochs(id)
+        assertEquals(480, ep.size)
+        assertEquals(120, ep.count { it.noiseDb < 0f })
+        assertTrue("sommeil ${s.totalSleepMin}", s.totalSleepMin in 440..472)
+    }
+
     /** L'ancienne estimation du profond est corrigée sans toucher au reste ; une nuit modifiée est laissée intacte. */
     @Test fun pastDeepSleepIsRemeasuredOnce() = runBlocking {
         c.profileRepository.save(ProfileEntity(onboardingDone = true))

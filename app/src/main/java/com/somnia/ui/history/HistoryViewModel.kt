@@ -6,6 +6,7 @@ import com.somnia.AppContainer
 import com.somnia.data.db.SleepSessionEntity
 import com.somnia.data.repository.Clock
 import com.somnia.data.repository.hasStages
+import com.somnia.data.repository.measured
 import com.somnia.data.repository.toInput
 import com.somnia.data.repository.wakeTime
 import com.somnia.domain.sleep.SleepStage
@@ -159,10 +160,10 @@ class NightDetailViewModel(private val c: AppContainer, private val id: Long) : 
                     epochs.map { it.toInput() }, stages),
                 longestMin = com.somnia.domain.sleep.NightInsights.longestStretch(stages),
                 reliability = if (!measured) null else com.somnia.domain.sleep.NightInsights.reliability(
-                    epochs.map { it.toInput() }, (((s?.endTime ?: s?.wakeTime ?: 0) - (s?.startTime ?: 0)) / 60_000L).toInt()),
+                    epochs.filter { it.measured }.map { it.toInput() }, (((s?.endTime ?: s?.wakeTime ?: 0) - (s?.startTime ?: 0)) / 60_000L).toInt()),
                 session = s, stages = epochs.map { SleepStage.fromCode(it.stage) }, motion = epochs.map { it.motionCount },
                 snoring = if (s?.micEnabled == true) epochs.map { it.snoreLike } else emptyList(), rewards = c.gameRepository.reward(id),
-                phoneNotOnBed = com.somnia.domain.sleep.FactorInsights.phoneOffBed(epochs.map { it.toInput() }),
+                phoneNotOnBed = com.somnia.domain.sleep.FactorInsights.phoneOffBed(epochs.filter { it.measured }.map { it.toInput() }),
                 sibling = s?.let { me ->
                     c.sleepRepository.history.first().firstOrNull {
                         it.id != me.id && Clock.nightDay(it.startTime) == Clock.nightDay(me.startTime)

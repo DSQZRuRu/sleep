@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import com.somnia.ui.navigation.PendingNav
 import com.somnia.ui.navigation.SomniaRoot
 import com.somnia.ui.theme.SomniaTheme
@@ -23,6 +25,11 @@ class MainActivity : ComponentActivity() {
                 SomniaRoot(container)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        lifecycleScope.launch { runCatching { com.somnia.tracking.NightRecovery.run(this@MainActivity) } }
     }
 
     override fun onResume() {

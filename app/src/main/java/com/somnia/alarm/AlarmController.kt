@@ -22,7 +22,10 @@ object AlarmController {
         }
         if (already) return
         com.somnia.sound.Soundscape.stop()
-        if (!test) SmartAlarmScheduler(context).cancel()
+        if (!test) {
+            SmartAlarmScheduler(context).cancel()
+            AlarmStore(context).lastRang = System.currentTimeMillis()
+        }
         play(context)
     }
 
@@ -108,7 +111,7 @@ object AlarmController {
         if (status.running) {
             context.startService(SleepTrackingService.stopIntent(context))
         } else if (unlocked) {
-            AlarmSync.request(context) // prochain réveil (demain)
+            AlarmSync.request(context, recoverNight = true) // prochain réveil (demain)
         }
     }
 }
