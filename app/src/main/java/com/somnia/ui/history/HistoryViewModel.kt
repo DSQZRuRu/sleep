@@ -129,7 +129,9 @@ private fun SleepSessionEntity.toStatNight() = com.somnia.domain.sleep.StatNight
 data class NightDetailUi(
     val session: SleepSessionEntity? = null,
     val stages: List<SleepStage> = emptyList(),
-    val noise: List<Float> = emptyList(),
+    val motion: List<Float> = emptyList(),
+    /** Minutes de ronflement probable ; vide si le micro n'écoutait pas. */
+    val snoring: List<Boolean> = emptyList(),
     val rewards: com.somnia.data.repository.StoredRewards? = null,
     val phoneNotOnBed: Boolean = false,
     /** Autre partie de la même nuit (ex. rendormi après le réveil), à regrouper. */
@@ -158,7 +160,8 @@ class NightDetailViewModel(private val c: AppContainer, private val id: Long) : 
                 longestMin = com.somnia.domain.sleep.NightInsights.longestStretch(stages),
                 reliability = if (!measured) null else com.somnia.domain.sleep.NightInsights.reliability(
                     epochs.map { it.toInput() }, (((s?.endTime ?: s?.wakeTime ?: 0) - (s?.startTime ?: 0)) / 60_000L).toInt()),
-                session = s, stages = epochs.map { SleepStage.fromCode(it.stage) }, noise = epochs.map { it.noiseDb }, rewards = c.gameRepository.reward(id),
+                session = s, stages = epochs.map { SleepStage.fromCode(it.stage) }, motion = epochs.map { it.motionCount },
+                snoring = if (s?.micEnabled == true) epochs.map { it.snoreLike } else emptyList(), rewards = c.gameRepository.reward(id),
                 phoneNotOnBed = com.somnia.domain.sleep.FactorInsights.phoneOffBed(epochs.map { it.toInput() }),
                 sibling = s?.let { me ->
                     c.sleepRepository.history.first().firstOrNull {

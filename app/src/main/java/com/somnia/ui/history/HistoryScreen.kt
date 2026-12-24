@@ -54,6 +54,7 @@ import com.somnia.data.repository.wakeTime
 import com.somnia.domain.sleep.SleepScoreCalculator
 import com.somnia.domain.sleep.TimeMath
 import com.somnia.ui.components.Hypnogram
+import com.somnia.ui.components.NightTraces
 import com.somnia.ui.components.SectionLabel
 import com.somnia.ui.components.SomniaCard
 import com.somnia.ui.components.StageLegend
@@ -434,6 +435,7 @@ fun NightDetailScreen(vm: NightDetailViewModel, onBack: () -> Unit) {
                 Hypnogram(ui.stages, startLabel = TimeMath.format(Clock.minuteOfDay(s.startTime)),
                     endLabel = TimeMath.format(Clock.minuteOfDay(s.endTime ?: s.wakeTime)))
                 StageLegend()
+                NightTraces(ui.motion, ui.snoring, Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(4.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     StatItem("Léger", TimeMath.formatDuration(s.lightMin), color = SomniaColors.Light)

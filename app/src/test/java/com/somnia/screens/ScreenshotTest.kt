@@ -395,7 +395,10 @@ class ScreenshotTest {
             val ep = app.container.sleepRepository.epochs(id)
             val awake = com.somnia.domain.sleep.SleepStage.AWAKE.code
             app.container.database.sleepDao().updateEpochs(ep.subList(120, 126).map { it.copy(stage = awake, phoneUsed = true) } +
-                ep.subList(210, 213).map { it.copy(stage = awake, loudEvents = 2) } + ep.subList(300, 304).map { it.copy(stage = awake, motionCount = 30f) })
+                ep.subList(210, 213).map { it.copy(stage = awake, loudEvents = 2) } + ep.subList(300, 304).map { it.copy(stage = awake, motionCount = 30f) } +
+                (ep.subList(60, 85) + ep.subList(240, 262)).map { it.copy(snoreLike = true) })
+            val s = app.container.sleepRepository.session(id)!!
+            app.container.database.sleepDao().updateSession(s.copy(micEnabled = true, snoreMinutes = 47, awakenings = 3))
         }
         val vm = com.somnia.ui.history.NightDetailViewModel(app.container, id)
         compose.setContent { SomniaTheme { com.somnia.ui.history.NightDetailScreen(vm, onBack = {}) } }

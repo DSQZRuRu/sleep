@@ -63,6 +63,43 @@ fun Hypnogram(stages: List<SleepStage>, modifier: Modifier = Modifier, startLabe
     }
 }
 
+/**
+ * Ce que le téléphone a senti, sur le même axe que les phases : une barre par tranche de 5 minutes pour les
+ * mouvements, et un trait par minute de ronflement probable ([snoring] vide = micro coupé, rangée masquée).
+ */
+@Composable
+fun NightTraces(motion: List<Float>, snoring: List<Boolean>, modifier: Modifier = Modifier) {
+    if (motion.isEmpty()) return
+    val bars = androidx.compose.runtime.remember(motion) {
+        // Racine carrée : les petits mouvements restent visibles à côté des grands.
+        motion.chunked(5) { c -> kotlin.math.sqrt((c.sum() / c.size).coerceIn(0f, 40f) / 40f) }
+    }
+    val snores = snoring.count { it }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Mouvements", style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted)
+        Canvas(Modifier.fillMaxWidth().height(38.dp)) {
+            val slot = size.width * 5f / motion.size
+            bars.forEachIndexed { i, v ->
+                val h = (v * size.height).coerceAtLeast(2.dp.toPx())
+                val w = (slot - 1.5f.dp.toPx()).coerceAtLeast(1f)
+                drawRoundRect(SomniaColors.Muted.copy(alpha = if (v < 0.08f) 0.35f else 0.9f), Offset(i * slot, size.height - h),
+                    Size(w.coerceAtMost(size.width - i * slot), h), CornerRadius(1.5f.dp.toPx()))
+            }
+        }
+        if (snoring.isNotEmpty()) {
+            Text(if (snores == 0) "Ronflements : aucun son régulier" else "Ronflements probables",
+                style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted)
+            if (snores > 0) Canvas(Modifier.fillMaxWidth().height(14.dp)) {
+                drawLine(SomniaColors.tint(0.18f), Offset(0f, size.height / 2), Offset(size.width, size.height / 2), 2.dp.toPx())
+                val step = size.width / snoring.size
+                snoring.forEachIndexed { i, on ->
+                    if (on) drawRect(SomniaColors.Gold, Offset(i * step, 0f), Size(step.coerceAtLeast(1.5f.dp.toPx()), size.height))
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun StageLegend() {
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
