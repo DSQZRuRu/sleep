@@ -34,11 +34,11 @@ object DecorCatalog {
         DecorItem("scape_snow", "Vallée des flocons", DecorSlot.LANDSCAPE, 400, "La neige tombe sans bruit. Certaines nuits, une aurore danse."),
         // Couettes
         DecorItem("quilt_moons", "Couette des lunes", DecorSlot.QUILT, 0, "La couette d'origine, semée de petits croissants."),
-        DecorItem("quilt_dawn", "Couette aurore", DecorSlot.QUILT, 180, "Rose et lilas, comme le ciel juste avant le réveil.", BonusKind.WAKE_ON_TIME, 2),
+        DecorItem("quilt_dawn", "Couette aurore", DecorSlot.QUILT, 180, "Rose tendre, comme le ciel juste avant le réveil.", BonusKind.WAKE_ON_TIME, 2),
         DecorItem("quilt_forest", "Couette forêt", DecorSlot.QUILT, 180, "Un sous-bois douillet tissé de feuilles.", BonusKind.EFFICIENCY, 2),
-        DecorItem("quilt_stars", "Couette étoilée", DecorSlot.QUILT, 400, "Bleu nuit brodé d'or.", BonusKind.DEEP_SLEEP, 3),
+        DecorItem("quilt_stars", "Couette étoilée", DecorSlot.QUILT, 400, "Bleu canard brodé d'or.", BonusKind.DEEP_SLEEP, 3),
         // Rideaux
-        DecorItem("curtains_lilac", "Rideaux lilas", DecorSlot.CURTAINS, 0, "Les rideaux d'origine."),
+        DecorItem("curtains_lilac", "Rideaux de brume", DecorSlot.CURTAINS, 0, "Les rideaux d'origine."),
         DecorItem("curtains_velvet", "Rideaux de velours", DecorSlot.CURTAINS, 150, "Épais et sombres : la chambre reste noire jusqu'au matin.", BonusKind.DEEP_SLEEP, 2),
         DecorItem("curtains_peach", "Rideaux d'aube", DecorSlot.CURTAINS, 150, "Ils laissent entrer la lumière du matin, alliée du lever.", BonusKind.WAKE_ON_TIME, 2),
         // Veilleuses

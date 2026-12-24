@@ -1,5 +1,24 @@
 package com.somnia.ui.components
 
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.runtime.remember
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.layout.fillMaxSize
 import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.size
@@ -43,7 +62,7 @@ internal fun inkPath(r: Rect, radius: Float, bulge: Float): Path = Path().apply 
     val m = minOf(radius, r.width / 2, r.height / 2).coerceAtLeast(0f)
     fun c(i: Int) = m * cornerWobble[i]
     val k = 0.45f // 1 - 0,55 : arrondi proche du cercle
-    val b = minOf(bulge, r.height * 0.03f)
+    val b = -minOf(bulge, r.height * 0.02f) // bords légèrement bombés vers l'extérieur
     moveTo(r.left + c(0), r.top)
     quadraticTo(r.center.x, r.top + b, r.right - c(2), r.top)
     cubicTo(r.right - c(2) * k, r.top, r.right, r.top + c(3) * k, r.right, r.top + c(3))
@@ -94,25 +113,30 @@ private val grain by lazy {
 /** Grain de papier très léger par-dessus tout l'écran. */
 fun Modifier.paperGrain(): Modifier = drawWithCache { onDrawWithContent { drawContent(); drawRect(grain) } }
 
+private val icons: Map<String, Int> = mapOf(
+    "☾" to R.drawable.ic_ink_moon, "🌙" to R.drawable.ic_ink_moon, "☀" to R.drawable.ic_ink_sun, "🌤" to R.drawable.ic_ink_sun,
+    "🔥" to R.drawable.ic_ink_flame, "📅" to R.drawable.ic_ink_calendar, "🗓" to R.drawable.ic_ink_calendar,
+    "✦" to R.drawable.ic_ink_dust, "✧" to R.drawable.ic_ink_dust, "✨" to R.drawable.ic_ink_dust,
+    "📜" to R.drawable.ic_ink_scroll, "💌" to R.drawable.ic_ink_mail, "🏞" to R.drawable.ic_ink_hill, "👁" to R.drawable.ic_ink_eye,
+    "🎡" to R.drawable.ic_ink_wheel, "💤" to R.drawable.ic_ink_zzz, "😴" to R.drawable.ic_ink_zzz,
+    "⏰" to R.drawable.ic_ink_alarm, "⏱" to R.drawable.ic_ink_alarm, "🔕" to R.drawable.ic_ink_bell_off,
+    "🙂" to R.drawable.ic_ink_face, "😊" to R.drawable.ic_ink_face, "😄" to R.drawable.ic_ink_face,
+    "😣" to R.drawable.ic_ink_sad, "😫" to R.drawable.ic_ink_sad, "😕" to R.drawable.ic_ink_sad,
+    "☕" to R.drawable.ic_ink_cup, "📱" to R.drawable.ic_ink_phone, "🛏" to R.drawable.ic_ink_bed, "🎁" to R.drawable.ic_ink_gift,
+    "🧭" to R.drawable.ic_ink_compass, "⏳" to R.drawable.ic_ink_hourglass, "❄" to R.drawable.ic_ink_snow, "🛡" to R.drawable.ic_ink_shield,
+    "🦉" to R.drawable.ic_ink_owl, "🎯" to R.drawable.ic_ink_target, "🏷" to R.drawable.ic_ink_tag, "⚠" to R.drawable.ic_ink_warn,
+    "🔒" to R.drawable.ic_ink_lock, "🌧" to R.drawable.ic_ink_rain, "🔁" to R.drawable.ic_ink_repeat, "🏃" to R.drawable.ic_ink_run,
+    "📝" to R.drawable.ic_ink_note, "📖" to R.drawable.ic_ink_read, "📈" to R.drawable.ic_ink_up, "📉" to R.drawable.ic_ink_down,
+    "🌱" to R.drawable.ic_ink_sprout, "🏆" to R.drawable.ic_ink_trophy, "🛁" to R.drawable.ic_ink_bath, "🧪" to R.drawable.ic_ink_flask,
+    "💜" to R.drawable.ic_ink_heart, "♥" to R.drawable.ic_ink_heart, "♡" to R.drawable.ic_ink_heart, "💡" to R.drawable.ic_ink_bulb,
+    "🌫" to R.drawable.ic_ink_fog, "🌊" to R.drawable.ic_ink_wave, "🟤" to R.drawable.ic_ink_sound, "👑" to R.drawable.ic_ink_crown,
+    "🌬" to R.drawable.ic_ink_wind, "🔋" to R.drawable.ic_ink_battery, "🍷" to R.drawable.ic_ink_wine, "🍽" to R.drawable.ic_ink_meal,
+    "🧳" to R.drawable.ic_ink_bag, "🕯" to R.drawable.ic_ink_candle, "⭐" to R.drawable.ic_ink_star, "⚑" to R.drawable.ic_ink_flag,
+)
+
 /** Icône dessinée correspondant à un symbole, s'il y en a une. */
 @DrawableRes
-fun inkIcon(symbol: String): Int? = when (symbol.removeSuffix("\uFE0F")) {
-    "☾", "🌙" -> R.drawable.ic_ink_moon
-    "☀" -> R.drawable.ic_ink_sun
-    "🔥" -> R.drawable.ic_ink_flame
-    "📅", "🗓" -> R.drawable.ic_ink_calendar
-    "✦", "✧", "✨" -> R.drawable.ic_ink_dust
-    "📜" -> R.drawable.ic_ink_scroll
-    "💌" -> R.drawable.ic_ink_mail
-    "🏞" -> R.drawable.ic_ink_hill
-    "👁" -> R.drawable.ic_ink_eye
-    "🎡" -> R.drawable.ic_ink_wheel
-    "🙂" -> R.drawable.ic_ink_face
-    "💤" -> R.drawable.ic_ink_zzz
-    "⏰" -> R.drawable.ic_ink_alarm
-    "🔕" -> R.drawable.ic_ink_bell_off
-    else -> null
-}
+fun inkIcon(symbol: String): Int? = icons[symbol.removeSuffix("\uFE0F")]
 
 /** Symbole dessiné à l'encre ; texte simple s'il n'a pas encore son dessin. */
 @Composable
@@ -120,4 +144,68 @@ fun InkSymbol(symbol: String, color: Color, size: Dp, modifier: Modifier = Modif
     val res = inkIcon(symbol)
     if (res != null) Icon(painterResource(res), null, modifier.size(size), tint = color)
     else Text(symbol, modifier, color = color, style = MaterialTheme.typography.titleMedium)
+}
+
+/** Découpe un texte en morceaux : icône connue (non nul) ou texte ordinaire. */
+internal fun splitSymbols(text: String): List<Pair<String, Int?>> {
+    val out = mutableListOf<Pair<String, Int?>>()
+    var plain = 0
+    var i = 0
+    while (i < text.length) {
+        val n = Character.charCount(text.codePointAt(i))
+        val res = if (text[i].code < 0x2600) null else icons[text.substring(i, i + n)]
+        if (res != null) {
+            if (plain < i) out += text.substring(plain, i) to null
+            var end = i + n
+            if (end < text.length && text[end] == '\uFE0F') end++
+            out += text.substring(i, end) to res
+            plain = end; i = end
+        } else i += n
+    }
+    if (plain < text.length) out += text.substring(plain) to null
+    return out
+}
+
+/**
+ * Texte de l'app : les symboles et émojis connus y sont remplacés par nos icônes à l'encre,
+ * de la couleur et de la taille du texte. Importé sous le nom `Text` dans les écrans.
+ */
+@Composable
+fun InkText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    fontSize: TextUnit = TextUnit.Unspecified,
+    fontStyle: FontStyle? = null,
+    fontWeight: FontWeight? = null,
+    fontFamily: FontFamily? = null,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    textDecoration: TextDecoration? = null,
+    textAlign: TextAlign? = null,
+    lineHeight: TextUnit = TextUnit.Unspecified,
+    overflow: TextOverflow = TextOverflow.Clip,
+    softWrap: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE,
+    minLines: Int = 1,
+    style: TextStyle = LocalTextStyle.current,
+) {
+    val parts = remember(text) { if (text.any { it.code >= 0x2600 }) splitSymbols(text) else emptyList() }
+    if (parts.none { it.second != null }) {
+        Text(text, modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration, textAlign, lineHeight,
+            overflow, softWrap, maxLines, minLines, null, style)
+        return
+    }
+    val tint = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
+    val annotated = remember(parts) {
+        buildAnnotatedString { for ((s, res) in parts) if (res == null) append(s) else appendInlineContent("$res", s) }
+    }
+    val inline = remember(parts, tint) {
+        parts.mapNotNull { it.second }.distinct().associate { res ->
+            "$res" to InlineTextContent(Placeholder(1.15.em, 1.15.em, PlaceholderVerticalAlign.TextCenter)) {
+                Icon(painterResource(res), null, Modifier.fillMaxSize(), tint = tint)
+            }
+        }
+    }
+    Text(annotated, modifier, color, fontSize, fontStyle, fontWeight, fontFamily, letterSpacing, textDecoration, textAlign, lineHeight,
+        overflow, softWrap, maxLines, minLines, inline, {}, style)
 }

@@ -21,7 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
+import com.somnia.ui.components.InkText as Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -80,7 +80,7 @@ internal fun SleepPanel(
     var editWake by remember { mutableStateOf(false) }
     SomniaCard(accent = SomniaColors.Lavender, padding = 12.dp) {
         val bedTile: @Composable (Modifier) -> Unit = { m ->
-            TimeTile("☾", "Coucher · $cycles cycles", TimeMath.format(ui.idealBed), countdown(nowMin, ui.idealBed), SomniaColors.Lavender, m)
+            TimeTile("☾", "Coucher", TimeMath.format(ui.idealBed), "${countdown(nowMin, ui.idealBed)} · $cycles cycles", SomniaColors.Lavender, m)
         }
         val wakeTile: @Composable (Modifier) -> Unit = { m ->
             TimeTile(
@@ -205,7 +205,7 @@ internal fun LastNightCard(n: SleepSessionEntity) {
 @Composable
 private fun Legend(color: Color, label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).background(Brush.radialGradient(listOf(color, color)), RoundedCornerShape(50)))
+        Box(Modifier.size(8.dp).background(color, RoundedCornerShape(50)))
         Spacer(Modifier.width(5.dp))
         Text(label, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
     }

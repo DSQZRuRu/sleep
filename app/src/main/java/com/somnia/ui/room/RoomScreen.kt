@@ -21,7 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import com.somnia.ui.components.InkText as Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -100,7 +100,7 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
         if (!ui.room.owns(deal)) {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Brush.horizontalGradient(listOf(Color(0x66FFD98A), SomniaColors.PanelTop)), InkShape(22.dp))
+                    .background(SomniaColors.PanelTop, InkShape(22.dp))
                     .border(2.dp, SomniaColors.Gold, InkShape(22.dp))
                     .clickable { vm.selectSlot(deal.slot); vm.preview(deal) }
                     .padding(16.dp),
@@ -132,7 +132,7 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
             val shape = InkShape(22.dp)
             Column(
                 Modifier.fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(SomniaColors.PanelTop, SomniaColors.Panel)), shape)
+                    .background(SomniaColors.Panel, shape)
                     .border(if (selected || installed) 2.dp else 1.dp,
                         if (installed) SomniaColors.Teal else if (selected) SomniaColors.Lavender else SomniaColors.tint(0.2f), shape)
                     .clickable { vm.preview(item) }

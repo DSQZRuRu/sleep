@@ -949,6 +949,45 @@ ICONS = {
     "face": ("M3.5 12 a8.5 8.5 0 1 0 17 0 a8.5 8.5 0 1 0 -17 0 Z M8.5 14.5 Q12 18 15.5 14.5 M9 9 V10.5 M15 9 V10.5", ""),
     "alarm": ("M5 13 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M12 9 V13 L15 15 M3 7 L6.5 3.8 M21 7 L17.5 3.8", ""),
     "bell_off": ("M6 17 C7.5 15 7 12 7.5 9.5 A4.6 4.6 0 0 1 16.5 9.5 C17 12 16.5 15 18 17 Z M10.5 20 H13.5 M4 4 L20 20", ""),
+    "cup": ("M5 9 H16 V14 A5 5 0 0 1 11 19 H10 A5 5 0 0 1 5 14 Z M16 10.5 H18 A2.5 2.5 0 0 1 18 15.5 H16 M8.5 3 V5.5 M12.5 3 V5.5", ""),
+    "phone": ("M7 3 H17 V21 H7 Z M11 18 H13", ""),
+    "bed": ("M3 6 V19 M3 16 H21 V19 M21 16 V13 A3 3 0 0 0 18 10 H11 V16", "M5.2 12.5 a1.8 1.8 0 1 0 3.6 0 a1.8 1.8 0 1 0 -3.6 0 Z"),
+    "gift": ("M4 9 H20 V13 H4 Z M5.5 13 V20.5 H18.5 V13 M12 9 V20.5 M12 9 C9 9 7 7.5 7.5 5.5 C8.5 3.5 11.5 5 12 9 C12.5 5 15.5 3.5 16.5 5.5 C17 7.5 15 9 12 9", ""),
+    "compass": ("M3.5 12 a8.5 8.5 0 1 0 17.0 0 a8.5 8.5 0 1 0 -17.0 0 Z M15.5 8.5 L13.5 13.5 L8.5 15.5 L10.5 10.5 Z", ""),
+    "hourglass": ("M7 3 H17 M7 21 H17 M8 3 C8 9 11 10.5 12 12 C13 10.5 16 9 16 3 M8 21 C8 15 11 13.5 12 12 C13 13.5 16 15 16 21", ""),
+    "snow": ("M12 3 V21 M4.2 7.5 L19.8 16.5 M19.8 7.5 L4.2 16.5 M9.5 4.5 L12 7 L14.5 4.5 M9.5 19.5 L12 17 L14.5 19.5", ""),
+    "shield": ("M12 3 L19 6 C19 13 17 18 12 21 C7 18 5 13 5 6 Z", ""),
+    "owl": ("M5 4.5 L8.5 6.5 H15.5 L19 4.5 V14 A7 7 0 0 1 5 14 Z M10.8 15 L12 17 L13.2 15", "M7.5 11 a1.5 1.5 0 1 0 3.0 0 a1.5 1.5 0 1 0 -3.0 0 Z M13.5 11 a1.5 1.5 0 1 0 3.0 0 a1.5 1.5 0 1 0 -3.0 0 Z"),
+    "target": ("M3.5 12 a8.5 8.5 0 1 0 17.0 0 a8.5 8.5 0 1 0 -17.0 0 Z M7.4 12 a4.6 4.6 0 1 0 9.2 0 a4.6 4.6 0 1 0 -9.2 0 Z", "M10.6 12 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0 Z"),
+    "tag": ("M4 4 H12 L20 12 L12 20 L4 12 Z", "M6.6 8 a1.4 1.4 0 1 0 2.8 0 a1.4 1.4 0 1 0 -2.8 0 Z"),
+    "warn": ("M12 4 L21 19.5 H3 Z M12 10 V13.5", "M10.8 16.7 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0 Z"),
+    "lock": ("M6 11 H18 V20 H6 Z M8.5 11 V8 A3.5 3.5 0 0 1 15.5 8 V11", ""),
+    "rain": ("M7 14 A3.8 3.8 0 0 1 7 6.5 A5 5 0 0 1 16.5 7 A3.6 3.6 0 0 1 17 14 Z M8 17 L7 20 M12 17 L11 20 M16 17 L15 20", ""),
+    "repeat": ("M5 12 A7 7 0 0 1 17 7 L19 9 M19 4.5 V9 H14.5 M19 12 A7 7 0 0 1 7 17 L5 15 M5 19.5 V15 H9.5", ""),
+    "run": ("M14 8 L10.5 13.5 L14 16.5 L13 21 M10.5 13.5 L9 17.5 L5 18 M14 8 L9 8.5 L7 11.5 M14 8 L16.5 11.5 L19.5 11", "M14 4.6 a2 2 0 1 0 4 0 a2 2 0 1 0 -4 0 Z"),
+    "note": ("M15 9 V3.5 H5 V20.5 H10 M8 8 H12 M8 12 H11 M19.5 11 L13 18.5 L12.5 21 L15 20 L21 12.5 Z", ""),
+    "read": ("M12 6 C9 4 6 4 3 5 V19 C6 18 9 18 12 20 C15 18 18 18 21 19 V5 C18 4 15 4 12 6 Z M12 6 V20", ""),
+    "up": ("M4 4 V20 H20 M7 15 L11 10.5 L14 13 L19.5 6.5 M15.5 6.5 H19.5 V10.5", ""),
+    "down": ("M4 4 V20 H20 M7 7 L11 11.5 L14 9 L19.5 15.5 M15.5 15.5 H19.5 V11.5", ""),
+    "sprout": ("M12 21 V11 M12 13 C12 8 8 6 4 6.5 C4 11 7.5 13.5 12 13 M12 11 C12 7 15 4 20 4.5 C20 9 17 11.5 12 11", ""),
+    "sad": ("M3.5 12 a8.5 8.5 0 1 0 17.0 0 a8.5 8.5 0 1 0 -17.0 0 Z M8.5 16.5 Q12 13 15.5 16.5 M9 9 V10.5 M15 9 V10.5", ""),
+    "trophy": ("M7 4 H17 V9 A5 5 0 0 1 7 9 Z M7 5.5 H4 V7 A3 3 0 0 0 7 10 M17 5.5 H20 V7 A3 3 0 0 1 17 10 M12 14 V18 M8.5 20.5 H15.5", ""),
+    "bath": ("M3 12 H21 V14 A5 5 0 0 1 16 19 H8 A5 5 0 0 1 3 14 Z M6 12 V6 A2 2 0 0 1 10 6 M7 19 V21 M17 19 V21", ""),
+    "flask": ("M9.5 3.5 H14.5 M10.5 3.5 V9.5 L5 19.5 H19 L13.5 9.5 V3.5 M7.5 15 H16.5", ""),
+    "heart": ("M12 20 C5 15 3.5 11.5 3.5 8.5 C3.5 4 9.5 3.5 12 8 C14.5 3.5 20.5 4 20.5 8.5 C20.5 11.5 19 15 12 20 Z", ""),
+    "bulb": ("M9 17 C9 14 6 13 6 9 A6 6 0 0 1 18 9 C18 13 15 14 15 17 Z M9.5 20.5 H14.5", ""),
+    "fog": ("M4 8 C7 6 9 10 12 8 C15 6 17 10 20 8 M4 13 C7 11 9 15 12 13 C15 11 17 15 20 13 M4 18 C7 16 9 20 12 18 C15 16 17 20 20 18", ""),
+    "wave": ("M3 14 C6 14 7 7 12 6 C17 5.5 19 9 17 11.5 C15.5 13 13.5 12 14 10 M3 18.5 C6 16.5 9 20.5 12 18.5 C15 16.5 18 20.5 21 18.5", ""),
+    "sound": ("M4 10 V14 M8 7 V17 M12 4 V20 M16 8 V16 M20 10.5 V13.5", ""),
+    "crown": ("M4 18 L3.5 7 L8.5 11.5 L12 5 L15.5 11.5 L20.5 7 L20 18 Z", ""),
+    "wind": ("M3 9 H14 A2.7 2.7 0 1 0 11.5 5.5 M3 13.5 H18.5 A2.7 2.7 0 1 1 16 17 M3 17.5 H10", ""),
+    "battery": ("M3 8 H18 V16 H3 Z M21 11 V13 M6.5 11 V13 M10 11 V13", ""),
+    "wine": ("M7 3.5 H17 C17.5 10 15.5 13 12 13 C8.5 13 6.5 10 7 3.5 Z M12 13 V20.5 M8.5 20.5 H15.5 M7 8 H17", ""),
+    "meal": ("M7 3.5 V9 A2 2 0 0 0 11 9 V3.5 M9 3.5 V20.5 M17 3.5 C14.5 5 14.5 11 15 13 H17 M17 3.5 V20.5", ""),
+    "bag": ("M4 8 H20 V20 H4 Z M9 8 V5 H15 V8 M4 13.5 H20", ""),
+    "candle": ("M9 11 H15 V20.5 H9 Z M12 11 V8.5 M12 3 C13.5 5 14 6 12 8 C10 6 10.5 5 12 3 Z", ""),
+    "star": ("M12 3.5 L14.5 9 L20.5 9.7 L16 13.7 L17.3 19.7 L12 16.5 L6.7 19.7 L8 13.7 L3.5 9.7 L9.5 9 Z", ""),
+    "flag": ("M6 21 V4 C10 2 13 6 18 4 V13 C13 15 10 11 6 13", ""),
     "zzz": ("M4 11 H11 L4 19 H11 M14 4 H20 L14 11 H20", ""),
 }
 
@@ -966,6 +1005,18 @@ if __name__ == "__main__":
         open(os.path.join(svg_dir, "ic_ink_%s.svg" % name), "w", encoding="utf-8").write(s)
         open(os.path.join(res_dir, "ic_ink_%s.xml" % name), "w", encoding="utf-8").write(convert(s))
         cards.append('<figure style="background:#FBF3DF"><img src="svg/ic_ink_%s.svg" style="width:90px;height:90px"></figure>' % name)
+    # Icône de l'app : Brumi endormi sur sa colline.
+    body = ART["art_brumi_young_sleep"].split(">", 1)[1].rsplit("</svg>", 1)[0]
+    face = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108"><g transform="translate(20.5 17) scale(0.262)">%s</g></svg>' % body
+    back = ink('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">%s</svg>' % (
+        path("M0 0 H108 V108 H0 Z", "#2A5450") + path("M78 20 C70 22 67 33 74 38 C80 42 87 39 89 33 C82 36 75 29 78 20 Z", "#F0D9A0")
+        + path("M-6 74 C30 62 70 80 116 66 V116 H-6 Z", "#7FA45C")), 2, amp=0.6, line_w=1.1, hatch=False, min_size=6,
+        colors={c: c for c in ("#2A5450", "#F0D9A0", "#7FA45C")})
+    for name, s in (("ic_launcher_foreground", face), ("ic_launcher_background", back)):
+        open(os.path.join(svg_dir, name + ".svg"), "w", encoding="utf-8").write(s)
+        open(os.path.join(res_dir, name + ".xml"), "w", encoding="utf-8").write(convert(s))
+    cards.append('<figure style="position:relative;width:216px;height:216px;overflow:hidden"><img src="svg/ic_launcher_background.svg" style="position:absolute;left:0;top:0;width:216px;height:216px">'
+                 '<img src="svg/ic_launcher_foreground.svg" style="position:absolute;left:0;top:0;width:216px;height:216px"></figure>')
     open(os.path.join(ROOT, "art", "preview.html"), "w", encoding="utf-8").write(
         "<!doctype html><meta charset=utf-8><style>body{background:#44704F;color:#F2E6C8;font:13px sans-serif;"
         "display:flex;flex-wrap:wrap;gap:12px;padding:16px;margin:0}figure{margin:0;"

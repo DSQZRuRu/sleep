@@ -117,7 +117,7 @@ private fun scheme(c: Palette): ColorScheme {
         background = c.Night, onBackground = c.Moon, surface = c.Surface, onSurface = c.Moon,
         surfaceVariant = c.SurfaceHigh, onSurfaceVariant = c.Muted,
         surfaceContainerLow = c.Surface, surfaceContainer = c.Surface, surfaceContainerHigh = c.Surface,
-        surfaceContainerHighest = c.SurfaceHigh, outline = c.Muted.copy(alpha = 0.6f), outlineVariant = c.tint(0.2f),
+        surfaceContainerHighest = c.SurfaceHigh, outline = if (c.light) c.Line else c.Muted.copy(alpha = 0.7f), outlineVariant = c.tint(0.2f),
     )
 }
 

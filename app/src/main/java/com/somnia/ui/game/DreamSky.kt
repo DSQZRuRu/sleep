@@ -33,7 +33,7 @@ fun DreamSky(modifier: Modifier = Modifier) {
             cloud(size.width * 0.86f, size.height * 0.16f, size.width * 0.13f, Color(0xFFE6F0E2))
             cloud(size.width * 0.30f, size.height * 0.52f, size.width * 0.14f, Color(0xFFDCEADC))
         } else stars.forEach { (x, y, r) -> drawCircle(Color(0xFFE9DCB8).copy(alpha = 0.3f + 0.3f * (r - 0.5f)), r * 1.2f * density, Offset(x * size.width, y * size.height)) }
-        for ((i, h) in listOf(Triple(0.90f, 0.05f, 0.2f), Triple(0.95f, 0.04f, 0.65f)).withIndex()) {
+        for ((i, h) in listOf(Triple(0.90f, 0.03f, 0.2f), Triple(0.945f, 0.018f, 0.65f)).withIndex()) {
             val far = i == 0
             drawPath(hillPath(size, h.first, h.second, h.third), if (day) Color(if (far) 0xFFA9CBB0 else 0xFF8DBA8C) else Color(if (far) 0xFF28493F else 0xFF365C48))
             drawPath(hillPath(size, h.first, h.second, h.third, open = true), line, style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round))

@@ -1,5 +1,6 @@
 package com.somnia.ui.components
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -22,7 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import com.somnia.ui.components.InkText as Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -83,8 +84,7 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier, filled: Bool
     Text(
         text,
         modifier
-            .background(if (filled) color else color.copy(alpha = 0.14f), RoundedCornerShape(50))
-            .border(1.dp, color.copy(alpha = if (filled) 0f else 0.35f), RoundedCornerShape(50))
+            .inked(if (filled) color else color.copy(alpha = 0.16f), 10.dp, border = 1.5.dp, line = if (filled) SomniaColors.Line else color.copy(alpha = 0.7f))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelMedium,
         color = if (filled) SomniaColors.OnAccent else color,
@@ -109,12 +109,12 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, action: String? 
 fun isCompact(): Boolean =
     androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 350 * androidx.compose.ui.platform.LocalDensity.current.fontScale
 
-/** Anneau de score dégradé, animé à l'affichage. */
+/** Anneau de score cerné à l'encre, animé à l'affichage. */
 @Composable
 fun GlowRing(
     progress: Float,
     modifier: Modifier = Modifier,
-    colors: List<Color> = listOf(SomniaColors.Deep, SomniaColors.Lavender, SomniaColors.TealFill),
+    color: Color = when { progress >= 0.7f -> SomniaColors.TealFill; progress >= 0.4f -> SomniaColors.GoldFill; else -> SomniaColors.AwakeFill },
     strokeFraction: Float = 0.1f,
     durationMs: Int = 800,
     content: @Composable () -> Unit,
@@ -123,14 +123,13 @@ fun GlowRing(
     LaunchedEffect(progress) { p.animateTo(progress.coerceIn(0f, 1f), tween(durationMs)) }
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
+            val line = 2.5.dp.toPx()
             val stroke = size.minDimension * strokeFraction
-            val d = size.minDimension - stroke
+            val d = size.minDimension - stroke - line * 2
             val tl = Offset((size.width - d) / 2, (size.height - d) / 2)
-            drawArc(SomniaColors.tint(0.13f), 0f, 360f, false, tl, Size(d, d), style = Stroke(stroke))
-            rotate(-90f) {
-                drawArc(Brush.sweepGradient(colors + colors.first()), 0f, 360f * p.value, false, tl, Size(d, d),
-                    style = Stroke(stroke, cap = StrokeCap.Round))
-            }
+            drawArc(SomniaColors.Line, 0f, 360f, false, tl, Size(d, d), style = Stroke(stroke + line * 2))
+            drawArc(SomniaColors.SurfaceHigh, 0f, 360f, false, tl, Size(d, d), style = Stroke(stroke))
+            if (p.value > 0.001f) drawArc(color, -90f, 360f * p.value, false, tl, Size(d, d), style = Stroke(stroke))
         }
         content()
     }
@@ -140,7 +139,7 @@ fun GlowRing(
 @Composable
 fun StageBar(light: Int, deep: Int, awake: Int, modifier: Modifier = Modifier, height: Dp = 10.dp) {
     val total = (light + deep + awake).coerceAtLeast(1)
-    Row(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(50))) {
+    Row(modifier.fillMaxWidth().height(height + 4.dp).inked(SomniaColors.SurfaceHigh, height / 2, border = 2.dp).padding(2.dp).clip(RoundedCornerShape(50))) {
         listOf(deep to SomniaColors.Deep, light to SomniaColors.Light, awake to SomniaColors.AwakeFill).forEach { (v, col) ->
             if (v > 0) Box(Modifier.weight(v / total.toFloat()).height(height).background(col))
         }
@@ -179,20 +178,19 @@ fun <T> SegmentedPills(
     selectedText: Color = SomniaColors.OnAccent,
 ) {
     Row(
-        modifier.fillMaxWidth().background(SomniaColors.Well, RoundedCornerShape(50))
-            .border(1.dp, SomniaColors.tint(0.13f), RoundedCornerShape(50)).padding(4.dp).selectableGroup(),
+        modifier.fillMaxWidth().inked(SomniaColors.SurfaceHigh, 20.dp).padding(5.dp).selectableGroup(),
     ) {
         options.forEach { (value, label) ->
             val on = value == selected
-            val bg by androidx.compose.animation.animateColorAsState(if (on) accent else Color.Transparent, label = "seg")
+            val bg by androidx.compose.animation.animateColorAsState(if (on) SomniaColors.fill(accent) else Color.Transparent, label = "seg")
             Box(
                 // Un mot long a un peu plus de place, pour ne pas être coupé en gros caractères.
-                Modifier.weight(label.length.coerceIn(7, 11).toFloat()).clip(RoundedCornerShape(50)).background(bg)
+                Modifier.weight(label.length.coerceIn(7, 11).toFloat()).inked(bg, 15.dp, border = 2.dp, line = if (on) SomniaColors.Line else Color.Transparent)
                     .selectable(on, role = Role.RadioButton) { onSelect(value) }.heightIn(min = 44.dp).padding(horizontal = 2.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-                    color = if (on) selectedText else SomniaColors.Muted)
+                    color = if (!on) SomniaColors.Muted else if (bg.luminance() > 0.2f) SomniaColors.Ink else selectedText)
             }
         }
     }
@@ -203,8 +201,7 @@ fun <T> SegmentedPills(
 fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = SomniaColors.Lavender) {
     Text(
         text,
-        modifier.minimumInteractiveComponentSize().clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.16f))
-            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
+        modifier.minimumInteractiveComponentSize().inked(if (SomniaColors.light) SomniaColors.PanelTop else SomniaColors.SurfaceHigh, 14.dp, border = 2.dp, shadow = 2.dp)
             .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         style = MaterialTheme.typography.labelLarge, color = color,
     )
@@ -254,13 +251,12 @@ fun DayPicker(selected: Set<Int>, onToggle: (Int) -> Unit, modifier: Modifier = 
         listOf("L", "M", "M", "J", "V", "S", "D").forEachIndexed { i, label ->
             val on = (i + 1) in selected
             Box(
-                Modifier.weight(1f).aspectRatio(1f).clip(CircleShape)
-                    .background(if (on) SomniaColors.Lavender else SomniaColors.tint(0.13f))
-                    .border(1.dp, if (on) SomniaColors.Lavender else SomniaColors.tint(0.2f), CircleShape)
+                Modifier.weight(1f).aspectRatio(1f)
+                    .inked(if (on) SomniaColors.fill(SomniaColors.Lavender) else SomniaColors.SurfaceHigh, 14.dp, border = 2.dp)
                     .toggleable(on, role = Role.Checkbox) { onToggle(i + 1) }
                     .semantics { contentDescription = names[i] },
                 contentAlignment = Alignment.Center,
-            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) SomniaColors.OnAccent else SomniaColors.Muted) }
+            ) { Text(label, style = MaterialTheme.typography.labelLarge, color = if (on) SomniaColors.Ink else SomniaColors.Muted) }
         }
     }
 }

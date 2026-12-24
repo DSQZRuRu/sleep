@@ -1,5 +1,7 @@
 package com.somnia.ui.journal
 
+import com.somnia.ui.components.inked
+import androidx.compose.ui.graphics.lerp
 import com.somnia.ui.components.InkShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,7 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
+import com.somnia.ui.components.InkText as Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -308,8 +310,7 @@ private const val REPLACE = -100
 private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
-            .background(Brush.verticalGradient(listOf(SomniaColors.SurfaceHigh, SomniaColors.Panel)), InkShape(20.dp))
-            .border(1.dp, if (owned != null) SomniaColors.Lavender.copy(alpha = 0.6f) else SomniaColors.tint(0.2f), InkShape(20.dp))
+            .inked(SomniaColors.SurfaceHigh, 20.dp, border = 2.dp)
             .clickable(enabled = unlocked, onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -344,17 +345,16 @@ private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, mo
 private fun CreatureTile(e: CreatureEntry, onClick: () -> Unit) {
     val found = e.count > 0
     val frame = if (found) rarityColor(e.creature.rarity) else SomniaColors.Disabled
-    val shape = InkShape(18.dp)
     Column(
         Modifier
-            .background(Brush.verticalGradient(listOf(frame.copy(alpha = if (found) 0.28f else 0.08f), SomniaColors.Panel)), shape)
-            .border(if (found) 2.dp else 1.dp, Brush.verticalGradient(listOf(frame, frame.copy(alpha = 0.25f))), shape)
+            .inked(if (found) lerp(SomniaColors.PanelTop, frame, 0.22f) else SomniaColors.SurfaceHigh, 18.dp, border = 2.dp, shadow = if (found) 3.dp else 0.dp,
+                line = if (found) SomniaColors.Line else SomniaColors.Disabled)
             .clickable(enabled = found, onClick = onClick).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box {
             CreatureView(e.creature, Modifier.fillMaxWidth().aspectRatio(1f), animated = false, silhouette = !found, level = e.owned?.level ?: 1)
-            if (found) Box(Modifier.align(Alignment.TopStart).size(10.dp).background(frame, CircleShape).border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape))
+            if (found) Box(Modifier.align(Alignment.TopStart).size(10.dp).background(frame, CircleShape).border(1.5.dp, SomniaColors.Line, CircleShape))
             e.owned?.let { o -> com.somnia.ui.game.LevelBadge(o.level, Modifier.align(Alignment.BottomEnd), size = 22.dp) }
             if (e.owned?.slot != null) Text("☾", Modifier.align(Alignment.TopEnd), color = SomniaColors.Lavender)
         }
@@ -451,7 +451,7 @@ private fun MoonPassCard(p: JournalViewModel.PassUi, onClaim: (com.somnia.domain
         // Barre de progression avec les paliers
         Box(Modifier.fillMaxWidth().height(14.dp).background(SomniaColors.tint(0.13f), RoundedCornerShape(7.dp))) {
             Box(Modifier.fillMaxWidth((p.moons.toFloat() / max).coerceIn(0f, 1f)).height(14.dp)
-                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(SomniaColors.Light, SomniaColors.Lavender, SomniaColors.GoldFill)),
+                .background(SomniaColors.GoldFill,
                     RoundedCornerShape(7.dp)))
         }
         Text("Nuit enregistrée +2 · couché à l'heure +1 · score ≥ 75 +1 · chaque quête +1 · coffre +2. Nouvelle saison chaque mois.",
@@ -493,8 +493,7 @@ private fun EventCard(ui: JournalUi) {
         val accent = Color(active.accent)
         Column(
             Modifier.fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.35f), SomniaColors.Surface)), InkShape(24.dp))
-                .border(1.dp, accent.copy(alpha = 0.7f), InkShape(24.dp))
+                .inked(lerp(SomniaColors.Panel, accent, 0.28f), 24.dp, shadow = 4.dp)
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
