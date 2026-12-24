@@ -200,7 +200,9 @@ private val MossLow = Tones(0xFF6CA17A, 0xFF4FA36D, 0xFF3A6467, 0xFF152F49)
 private fun CacheDrawScope.forest(w: Map<DayPhase, Float>, dark: Float, t: State<Float>): DrawResult {
     val pine = pinePath(size.width * 0.10f)
     val moss = hillPath(size, 0.53f, 0.022f, 0.3f)
-    val back = hillPath(size, 0.47f, 0.03f, 0.7f)
+    // Sous-bois plein derrière chaque rangée : le ciel ne perce pas entre les troncs.
+    val back = hillPath(size, 0.435f, 0.02f, 0.7f)
+    val under = hillPath(size, 0.488f, 0.015f, 0.2f)
     val ground = Brush.verticalGradient(listOf(MossTop.at(w), MossLow.at(w)), size.height * 0.52f, size.height)
     val c1 = PineFar.at(w); val c2 = PineMid.at(w); val c3 = PineNear.at(w); val fern = MossLow.at(w)
     val rnd = Random(31)
@@ -215,7 +217,7 @@ private fun CacheDrawScope.forest(w: Map<DayPhase, Float>, dark: Float, t: State
             translate(x * size.width, y * size.height) { scale(k, k, Offset.Zero) { drawPath(pine, c) } }
         }
         pines(row1, 0.475f, c1); drawPath(back, c1)
-        pines(row2, 0.515f, c2)
+        pines(row2, 0.515f, c2); drawPath(under, c2)
         pines(row3, 0.555f, c3)
         drawPath(moss, ground)
         for (o in tufts) tuft(o.x * size.width, o.y * size.height, near(o.y, 0.5f, 2.2f) * 11.dp.toPx(), fern.copy(alpha = 0.7f))
