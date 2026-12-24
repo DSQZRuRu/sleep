@@ -120,6 +120,65 @@ class AlarmFlowTest {
         assertEquals(store.snoozeUntil, TrackingState.status.value.alarmAt)
     }
 
+    private fun startService(alarm: Long?): SleepTrackingService {
+        val intent = Intent(app, SleepTrackingService::class.java).setAction(SleepTrackingService.ACTION_START)
+        if (alarm != null) intent.putExtra(SleepTrackingService.EXTRA_ALARM_AT, alarm)
+        return Robolectric.buildService(SleepTrackingService::class.java, intent).create().startCommand(0, 1).get().also {
+            waitFor("suivi lancé") { TrackingState.status.value.running }
+        }
+    }
+
+    private fun wakeIn(hours: Long): Pair<ProfileEntity, Long> {
+        val at = java.time.ZonedDateTime.now().plusHours(hours).truncatedTo(java.time.temporal.ChronoUnit.MINUTES)
+        return ProfileEntity(onboardingDone = true, targetWakeMin = at.hour * 60 + at.minute) to at.toInstant().toEpochMilli()
+    }
+
+    private suspend fun openNight(startedMinAgo: Long, alarm: Long, nap: Boolean = false) = app.container.sleepRepository.startSession(
+        start = now() - startedMinAgo * 60_000L, micEnabled = false, alarmTarget = alarm, targetBed = 0, targetWake = 0, isNap = nap)
+
+    /** Suivi tué par Android la veille : « Dormir » doit programmer l'heure choisie, pas celle de l'ancienne session. */
+    @Test fun leftoverNightNeverImposesItsOldAlarm() {
+        val (profile, wake) = wakeIn(5)
+        runBlocking { app.container.profileRepository.save(profile); openNight(startedMinAgo = 600, alarm = now() + 2 * 3_600_000L) }
+        startService(wake)
+        assertEquals(wake, TrackingState.status.value.alarmAt)
+        assertEquals(wake, store.next)
+    }
+
+    /** Une vieille sieste, au réveil déjà passé, ne doit pas priver la nuit de réveil. */
+    @Test fun leftoverNapNeverSilencesTheNight() {
+        val (profile, wake) = wakeIn(5)
+        runBlocking { app.container.profileRepository.save(profile); openNight(startedMinAgo = 300, alarm = now() - 4 * 3_600_000L, nap = true) }
+        startService(wake)
+        assertEquals(wake, store.next)
+        assertEquals(null, TrackingState.status.value.napMinutes)
+    }
+
+    /** Heure changée pendant que le suivi était arrêté : la reprise et le réveil de secours suivent la nouvelle. */
+    @Test fun alarmChangedWhileTrackingWasDeadIsFollowed() {
+        val (profile, wake) = wakeIn(5)
+        val id = runBlocking {
+            app.container.profileRepository.save(profile)
+            openNight(startedMinAgo = 60, alarm = now() + 2 * 3_600_000L).also { AlarmSync.sync(app) }
+        }
+        assertEquals(wake, store.next)
+        startService(null)
+        assertEquals(id, TrackingState.status.value.sessionId)
+        assertEquals(wake, TrackingState.status.value.alarmAt)
+        assertEquals(wake, store.next)
+    }
+
+    /** Réveil arrêté pendant que le suivi était interrompu : la reprise ne le fait pas resonner. */
+    @Test fun handledAlarmDoesNotRingAgainOnResume() {
+        val (profile, _) = wakeIn(5)
+        val target = now() - 5 * 60_000L
+        runBlocking { app.container.profileRepository.save(profile); openNight(startedMinAgo = 400, alarm = target) }
+        store.handledUntil = target
+        startService(null)
+        assertEquals(null, TrackingState.status.value.alarmAt)
+        assertFalse(TrackingState.status.value.ringing)
+    }
+
     @Test fun lowBatteryIsReportedOnlyWhenUnplugged() {
         val bm = shadowOf(app.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager)
         bm.setIsCharging(false)

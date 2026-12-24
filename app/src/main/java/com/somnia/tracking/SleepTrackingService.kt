@@ -100,11 +100,14 @@ class SleepTrackingService : LifecycleService() {
         val defaultAlarm = intent?.getBooleanExtra(EXTRA_DEFAULT_ALARM, false) ?: false
         val nap = intent?.getIntExtra(EXTRA_NAP_MIN, 0)?.takeIf { it > 0 }
         val auto = intent?.getBooleanExtra(EXTRA_AUTO, false) ?: false
-        startTracking(requestedAlarm, resume = intent == null, defaultAlarm = defaultAlarm || auto, napMin = nap, auto = auto)
+        // Une reprise (service relancé par Android, téléphone redémarré) ne choisit pas de réveil ; un vrai lancement, si.
+        val chosen = intent != null && (intent.hasExtra(EXTRA_ALARM_AT) || defaultAlarm || nap != null || auto)
+        startTracking(requestedAlarm, resume = intent == null, defaultAlarm = defaultAlarm || auto, napMin = nap, auto = auto, chosen = chosen)
     }
 
     private fun startTracking(
         requestedAlarmArg: Long?, resume: Boolean, defaultAlarm: Boolean = false, napMin: Int? = null, auto: Boolean = false,
+        chosen: Boolean = false,
     ) {
         if (started) {
             // Déjà en cours (ex. lancé automatiquement) : on garde la session, mais un lancement
@@ -140,6 +143,7 @@ class SleepTrackingService : LifecycleService() {
             Notifications.cancel(this@SleepTrackingService, Notifications.ID_REMINDER)
             // Nuit d'hier jamais terminée (téléphone éteint) : on la clôt au lieu de la prolonger.
             container.nightProcessor.closeStaleNight(MAX_NIGHT_MS)
+            if (chosen) closeLeftovers(nap = napMin != null)
             val open = container.sleepRepository.openSession()
             if (resume && open == null) { stopSelf(); return@launch }
             if (open != null && open.autoStarted) autoMode = true
@@ -158,10 +162,9 @@ class SleepTrackingService : LifecycleService() {
             )
             if (open != null && open.isNap) napMode = napMode ?: ((open.alarmTargetTime ?: open.startTime) - open.startTime).div(60_000L).toInt()
             sessionId = id
-            alarmAt = open?.alarmTargetTime ?: requestedAlarm
-            // Reprise après redémarrage du processus : un réveil qui a déjà sonné ne doit pas
-            // resonner (« Je me rendors ») ; une répétition en cours reste programmée dans AlarmManager.
-            if (open?.alarmRangAt != null) { alarmAt = null; alarmRang = true }
+            alarmAt = if (open == null || chosen) requestedAlarm else resumedAlarm(open, profile)
+            if (open != null && chosen && requestedAlarm != null) container.sleepRepository.clearAlarmRang(id)
+            if (open != null && !alarmRang) container.sleepRepository.setAlarmTarget(id, alarmAt)
             smartEnabled = profile.smartAlarmEnabled
             smartWindowMs = profile.smartWindowMin * 60_000L
 
@@ -190,6 +193,36 @@ class SleepTrackingService : LifecycleService() {
                 if (napMode == null) launch { followAlarmSettings() }
                 launch { followRinging(id) }
             }
+        }
+    }
+
+    /**
+     * Un suivi tué par Android peut laisser une session ouverte. Si elle n'enregistre plus depuis une demi-heure
+     * (ou si c'était une sieste), le nouveau lancement est une autre nuit : on clôt l'ancienne, qui sera
+     * regroupée le matin si c'est la même soirée. Sans cela, son ancien réveil remplaçait celui qu'on vient de choisir.
+     */
+    private suspend fun closeLeftovers(nap: Boolean) {
+        repeat(3) {
+            val open = container.sleepRepository.openSession() ?: return
+            val lastSeen = container.sleepRepository.lastEpochs(open.id, 1).firstOrNull()?.timestamp ?: open.startTime
+            if (!nap && !open.isNap && System.currentTimeMillis() - lastSeen < 30 * 60_000L) return
+            container.nightProcessor.closeStaleNight(0L)
+        }
+    }
+
+    /** Réveil d'une nuit reprise : l'heure du profil, qui a pu changer pendant l'interruption. */
+    private fun resumedAlarm(open: com.somnia.data.db.SleepSessionEntity, profile: com.somnia.data.db.ProfileEntity): Long? {
+        val now = System.currentTimeMillis()
+        val target = open.alarmTargetTime
+        val store = com.somnia.alarm.AlarmStore(this)
+        // Déjà sonné (« Je me rendors »), arrêté ou répété pendant l'interruption : ne pas resonner.
+        // Une répétition en cours reste programmée dans AlarmManager.
+        alarmRang = open.alarmRangAt != null ||
+            (target != null && target <= now && (store.snoozeUntil > now || store.handledUntil >= target))
+        return when {
+            alarmRang -> null
+            open.isNap || (target != null && target <= now) -> target
+            else -> com.somnia.alarm.AlarmSync.planned(container, profile)
         }
     }
 

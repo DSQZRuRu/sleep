@@ -347,15 +347,6 @@ fun JournalScreen(vm: JournalViewModel) {
 private const val REPLACE = -100
 
 @Composable
-/** Couleur du tampon selon la famille du badge. */
-private fun stampColor(f: com.somnia.domain.game.BadgeFamily): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (f) {
-    com.somnia.domain.game.BadgeFamily.NIGHTS -> 0xFFF0C25E
-    com.somnia.domain.game.BadgeFamily.SLEEP -> 0xFF8FBAD0
-    com.somnia.domain.game.BadgeFamily.CREATURES -> 0xFF9CCB9A
-    com.somnia.domain.game.BadgeFamily.JOURNEY -> 0xFFE8955A
-    com.somnia.domain.game.BadgeFamily.SEASONS -> 0xFFE3A79A
-})
-
 private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
@@ -658,3 +649,12 @@ private fun ExpeditionCard(regionIndex: Int, progress: Int, stage: com.somnia.do
         )
     }
 }
+
+/** Couleur du tampon selon la famille du badge. */
+private fun stampColor(f: com.somnia.domain.game.BadgeFamily): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (f) {
+    com.somnia.domain.game.BadgeFamily.NIGHTS -> 0xFFF0C25E
+    com.somnia.domain.game.BadgeFamily.SLEEP -> 0xFF8FBAD0
+    com.somnia.domain.game.BadgeFamily.CREATURES -> 0xFF9CCB9A
+    com.somnia.domain.game.BadgeFamily.JOURNEY -> 0xFFE8955A
+    com.somnia.domain.game.BadgeFamily.SEASONS -> 0xFFE3A79A
+})

@@ -51,10 +51,11 @@ object AlarmSync {
         // Répétition en cours : reprogrammée telle quelle (un redémarrage l'aurait effacée).
         val snooze = AlarmStore(context).snoozeUntil
         if (snooze > now) { scheduler.schedule(snooze); return }
-        // Nuit commencée puis interrompue (redémarrage) : son réveil reste valable.
+        // Sieste interrompue (redémarrage) : son réveil reste valable. Pour une nuit, c'est l'heure du profil qui
+        // compte : elle a pu être changée depuis, et l'ancienne sonnerait trop tôt.
         val open = c.sleepRepository.openSession()
         val target = open?.alarmTargetTime
-        if (open != null && target != null && open.alarmRangAt == null && target > now && target - now < 16 * 3_600_000L) {
+        if (open != null && open.isNap && target != null && open.alarmRangAt == null && target > now && target - now < 16 * 3_600_000L) {
             scheduler.schedule(target); return
         }
         val profile = c.profileRepository.getOrNull()
