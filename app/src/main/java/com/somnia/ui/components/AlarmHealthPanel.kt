@@ -25,7 +25,7 @@ import com.somnia.ui.theme.SomniaColors
 
 /** Ce qui empêcherait le réveil de sonner, chaque point avec son bouton « Corriger ». */
 @Composable
-fun AlarmHealthPanel(modifier: Modifier = Modifier, showOk: Boolean = true) {
+fun AlarmHealthPanel(modifier: Modifier = Modifier, showOk: Boolean = true, max: Int = Int.MAX_VALUE) {
     val context = LocalContext.current
     var issues by remember { mutableStateOf(AlarmHealth.issues(context)) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { issues = AlarmHealth.issues(context) }
@@ -36,14 +36,14 @@ fun AlarmHealthPanel(modifier: Modifier = Modifier, showOk: Boolean = true) {
         }
         val at = next.takeIf { it > System.currentTimeMillis() }?.let {
             val now = java.time.ZonedDateTime.now(com.somnia.data.repository.Clock.zone())
-            "✓ Programmé : ${com.somnia.domain.alarm.AlarmPlan.dayWord(it, now)} à ${com.somnia.domain.sleep.TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(it))} · volume et autorisations vérifiés"
+            "✓ Programmé ${com.somnia.domain.alarm.AlarmPlan.dayWord(it, now)} à ${com.somnia.domain.sleep.TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(it))} · volume et accès vérifiés"
         }
         if (showOk) Text(at ?: "✓ Volume et autorisations vérifiés", modifier,
             style = MaterialTheme.typography.bodySmall, color = SomniaColors.Teal)
         return
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        issues.forEach { issue ->
+        issues.take(max).forEach { issue ->
             val compact = isCompact()
             val fix: @Composable () -> Unit = {
                 ChipButton("Corriger", color = SomniaColors.Awake, onClick = {
@@ -57,7 +57,7 @@ fun AlarmHealthPanel(modifier: Modifier = Modifier, showOk: Boolean = true) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                    Text("⚠ ${issue.title}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Awake)
+                    Text("⚠ ${issue.title}" + if (issues.size > max) " (+${issues.size - max})" else "", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Awake)
                     Text(issue.why, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
                     if (compact) fix()
                 }

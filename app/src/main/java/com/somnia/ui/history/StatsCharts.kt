@@ -75,7 +75,7 @@ private fun XAxis(points: List<StatPoint>, weekly: Boolean) {
 fun KpiTile(label: String, kpi: Kpi, format: (Int) -> String, modifier: Modifier = Modifier,
             color: Color = SomniaColors.Moon, higherIsBetter: Boolean = true, deltaFormat: (Int) -> String = { "$it" }) {
     Column(
-        modifier.background(SomniaColors.tint(0.08f), RoundedCornerShape(18.dp)).padding(12.dp),
+        modifier.background(SomniaColors.Panel, RoundedCornerShape(20.dp)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted, maxLines = 2)

@@ -10,7 +10,7 @@ enum class QuestKind(val emoji: String, val title: String, val hint: String, val
     FACTORS("📝", "Facteurs du matin", "Noter ce qui s'est passé hier sur l'écran du matin.", 10),
     LIGHT("☀", "Lumière du jour", "Valider le défi lumière du matin sur l'accueil.", 15),
     RITUAL("🌙", "Rituel du soir", "Faire la respiration du rituel du soir aujourd'hui.", 20),
-    BRUMI("💜", "Câlin à Brumi", "Toucher Brumi dans la chambre.", 5),
+    BRUMI("💜", "Câlin à Brumi", "Toucher Brumi sur l'accueil ou dans la chambre.", 5),
     TIP("📖", "Petite lecture", "Lire un conseil de la bibliothèque du Coach.", 10),
 }
 

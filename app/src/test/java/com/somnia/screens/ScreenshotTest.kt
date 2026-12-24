@@ -26,6 +26,7 @@ import com.somnia.data.repository.Clock
 import com.somnia.domain.sleep.NightSimulator
 import com.somnia.ui.navigation.SomniaRoot
 import com.somnia.ui.theme.SomniaTheme
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -89,6 +90,7 @@ class ScreenshotTest {
 
     private fun tour(prefix: String, nights: Int = 21, fontScale: Float = 1f) {
         seed(nights = nights)
+        clockAt(if (prefix == "new" || prefix == "small") 60 else 600) // clair pour les uns, sombre pour les autres
         compose.mainClock.autoAdvance = false
         compose.setContent {
             val d = androidx.compose.ui.platform.LocalDensity.current
@@ -139,6 +141,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w400dp-h2400dp-mdpi")
     fun morningSkip() {
         seed(revealLast = true)
+        clockAt(960)
         compose.mainClock.autoAdvance = false
         compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
         settle(2000)
@@ -163,13 +166,19 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w340dp-h640dp-xhdpi")
     fun daySmall() = homeAt("small_9_day", minutesToBed = 600, scale = 1.3f)
 
+    /** Décale le rythme de l'utilisateur pour être à [minutesToBed] du coucher (l'heure de la machine de CI varie). */
+    private fun clockAt(minutesToBed: Int) = runBlocking {
+        val now = Clock.minuteOfDay(System.currentTimeMillis())
+        app.container.profileRepository.update {
+            it.copy(targetWakeMin = com.somnia.domain.sleep.TimeMath.normalize(now + minutesToBed + it.preferredCycles * it.cycleMin + it.latencyMin))
+        }
+    }
+
     private fun homeAt(name: String, minutesToBed: Int, scale: Float = 1f) {
         seed(nights = 8)
-        val now = Clock.minuteOfDay(System.currentTimeMillis())
+        clockAt(minutesToBed)
         runBlocking {
-            app.container.profileRepository.update {
-                it.copy(targetWakeMin = com.somnia.domain.sleep.TimeMath.normalize(now + minutesToBed + it.preferredCycles * it.cycleMin + it.latencyMin))
-            }
+            app.container.gameRepository.owned.first().take(3).forEachIndexed { i, c -> app.container.gameRepository.equip(c.creature.id, i) }
         }
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -268,6 +277,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w400dp-h3200dp-mdpi")
     fun settings() {
         seed()
+        clockAt(600)
         compose.mainClock.autoAdvance = false
         compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
         settle(2000)

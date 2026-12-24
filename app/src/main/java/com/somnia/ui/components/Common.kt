@@ -28,7 +28,7 @@ import com.somnia.ui.theme.SomniaColors
 
 /** Panneau de jeu : crème le jour, indigo doux la nuit, posé sur une tranche colorée. */
 @Composable
-fun SomniaCard(modifier: Modifier = Modifier, accent: Color = SomniaColors.Lavender, content: @Composable ColumnScope.() -> Unit) {
+fun SomniaCard(modifier: Modifier = Modifier, accent: Color = SomniaColors.Lavender, padding: androidx.compose.ui.unit.Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(28.dp)
     val lip = lerp(accent, if (SomniaColors.light) Color(0xFFCFC8E6) else Color(0xFF12143A), if (SomniaColors.light) 0.72f else 0.7f)
     Column(
@@ -41,7 +41,7 @@ fun SomniaCard(modifier: Modifier = Modifier, accent: Color = SomniaColors.Laven
             .background(Brush.verticalGradient(listOf(SomniaColors.PanelTop, SomniaColors.Panel)), shape)
             .border(2.dp, if (SomniaColors.light) Color.White else SomniaColors.tint(0.10f), shape)
             .clip(shape)
-            .padding(20.dp),
+            .padding(padding),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )

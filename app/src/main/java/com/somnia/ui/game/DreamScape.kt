@@ -14,13 +14,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -73,7 +74,8 @@ fun DreamScape(weights: Map<DayPhase, Float>, modifier: Modifier = Modifier) {
         })
         val moonSize = 92.dp
         if (dark > 0.05f) MoonView(MoonPhase.fraction(System.currentTimeMillis()),
-            Modifier.offset(maxWidth * 0.60f, maxHeight * 0.17f).size(moonSize).alpha(dark))
+            Modifier.offset(maxWidth * 0.50f, maxHeight * 0.185f).size(moonSize)
+                .graphicsLayer { alpha = dark; compositingStrategy = CompositingStrategy.ModulateAlpha })
         Box(Modifier.fillMaxSize().drawWithCache {
             val clouds = listOf(0.05f, 0.42f, 0.74f).mapIndexed { i, x -> Triple(x, 0.17f + 0.075f * i, cloudPath(size.width * (0.15f - 0.02f * i))) }
             val cloudColor = Color.White.copy(alpha = 0.85f * (day + dawn * 0.8f) + 0.35f * dusk + 0.10f * night)
@@ -126,7 +128,7 @@ private fun DrawScope.drawSun(dawn: Float, day: Float, dusk: Float) {
         drawCircle(core.copy(alpha = k), r, c)
     }
     sun(dawn, 0.30f, 0.40f, Color(0xFFFFE7B0))
-    sun(day, 0.70f, 0.21f, Color(0xFFFFF0B8))
+    sun(day, 0.60f, 0.24f, Color(0xFFFFF0B8))
     sun(dusk, 0.32f, 0.41f, Color(0xFFFFCF9A))
 }
 

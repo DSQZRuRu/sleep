@@ -133,7 +133,7 @@ internal fun MeadowScene(
 
         AnimatedContent(line ?: greeting, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "bulle",
             contentAlignment = Alignment.BottomCenter,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 14.dp)) { SpeechBubble(it, w - 176.dp) }
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp + brumi * 0.92f)) { SpeechBubble(it, w - 176.dp) }
 
         ActionColumn(left, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 12.dp))
         ActionColumn(right, Modifier.align(Alignment.TopEnd).padding(end = 10.dp, top = 12.dp))

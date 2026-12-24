@@ -46,6 +46,7 @@ import com.somnia.domain.sleep.TimeMath
 import com.somnia.tracking.SleepTrackingService
 import com.somnia.tracking.TrackingState
 import com.somnia.ui.components.pressable
+import com.somnia.ui.game.GameButton
 import com.somnia.ui.game.GameHud
 import com.somnia.ui.theme.SomniaColors
 import kotlinx.coroutines.delay
@@ -92,19 +93,19 @@ fun HomeScreen(
     val notes = listOf(toRate, toLight, ui.usageEstimate != null).count { it }
     val questsReady = quests.rows.count { it.done && !it.claimed } + if (quests.allClaimed && !quests.chestClaimed) 1 else 0
 
-    val left = listOfNotNull(
+    val left = listOf(
         RoundAction("📜", "Quêtes", questsReady.badge()) { sheet = Sheet.QUESTS },
-        if (wheel) RoundAction("🎡", "Roue", "1") { sheet = Sheet.WHEEL } else null,
         RoundAction("💌", "Pour vous", notes.badge()) { sheet = Sheet.JOURNAL },
+        RoundAction("🛏️", "Chambre", onClick = onOpenRoom),
     )
     val right = listOf(
         RoundAction("🌙", "Rituel", onClick = onOpenRitual),
         RoundAction("☀️", "Sieste") { sheet = Sheet.NAP },
-        RoundAction("🛏️", "Chambre", onClick = onOpenRoom),
         RoundAction("✨", "Je veille", if (excTonight) "ON" else null) { if (excTonight) vm.setExceptionalTonight(false) else confirmExc = true },
     )
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val viewport = maxHeight
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             HomeStage(
@@ -116,6 +117,7 @@ fun HomeScreen(
                         // Une seule annonce à la fois, la plus utile maintenant.
                         val debt = ui.debt?.debtMin ?: 0
                         when {
+                            wheel -> Ribbon("🎡", "La roue des rêves vous attend", SomniaColors.Gold) { sheet = Sheet.WHEEL }
                             toRate -> Ribbon("🙂", "Comment vous sentez-vous ce matin ?", SomniaColors.Gold) { sheet = Sheet.JOURNAL }
                             toLight -> Ribbon("☀️", "Défi du matin : prenez la lumière", SomniaColors.Gold) { sheet = Sheet.JOURNAL }
                             ui.usageEstimate != null -> Ribbon("🌙", "Une nuit non suivie à enregistrer ?", SomniaColors.Lavender) { sheet = Sheet.JOURNAL }
@@ -141,12 +143,18 @@ fun HomeScreen(
                             ui = ui, nowMin = nowMin, trackingLive = trackingLive,
                             onAlarmToggle = vm::setAlarmTonight,
                             onWakeChange = { vm.setWakeTime(it) },
-                            onStart = { SleepTrackingService.start(context, vm.nextAlarmAt()) },
                         )
                     }
                 },
             )
         }
+    }
+    // Hors du défilement : toujours à portée de pouce, même avec un avertissement affiché.
+    GameButton(
+        if (trackingLive.running) "Afficher l'écran de nuit" else "Dormir",
+        onClick = { SleepTrackingService.start(context, vm.nextAlarmAt()) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 6.dp), height = 62.dp, leading = "☾",
+    )
     }
 
     when (sheet) {
@@ -193,7 +201,7 @@ private fun HomeStage(viewport: Dp, top: @Composable () -> Unit, scene: @Composa
         val tp = t.map { it.measure(loose) }
         val bp = b.map { it.measure(loose) }
         val used = tp.sumOf { it.height } + bp.sumOf { it.height }
-        val h = (viewport.roundToPx() - used).coerceAtLeast(330.dp.roundToPx())
+        val h = (viewport.roundToPx() - used).coerceAtLeast(300.dp.roundToPx())
         val sp = s.map { it.measure(c.copy(minHeight = h, maxHeight = h)) }
         layout(c.maxWidth, used + h) {
             var y = 0

@@ -76,7 +76,7 @@ object CreatureArt {
     }
 }
 
-private val SilhouetteFilter = ColorFilter.tint(Color(0xFF2A3157), BlendMode.SrcIn)
+private val SilhouetteFilter get() = ColorFilter.tint(com.somnia.ui.theme.SomniaColors.Disabled, BlendMode.SrcIn)
 
 /** Créature du rêve : illustration si elle existe, sinon dessin procédural. */
 @Composable

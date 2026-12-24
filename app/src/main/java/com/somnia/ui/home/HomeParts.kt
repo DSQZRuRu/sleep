@@ -59,8 +59,7 @@ internal fun countdown(nowMin: Int, bedMin: Int): String {
 }
 
 /**
- * Panneau du bas de l'accueil : coucher conseillé, réveil (toucher l'heure ouvre la molette)
- * et le gros bouton « Dormir ».
+ * Panneau du bas de l'accueil : coucher conseillé et réveil (toucher l'heure ouvre la molette).
  */
 @Composable
 internal fun SleepPanel(
@@ -69,7 +68,6 @@ internal fun SleepPanel(
     trackingLive: TrackingStatus,
     onAlarmToggle: (Boolean) -> Unit,
     onWakeChange: (Int) -> Unit,
-    onStart: () -> Unit,
 ) {
     val cycles = ui.options.firstOrNull { it.ideal }?.cycles ?: ui.profile.preferredCycles
     val wake = ui.profile.targetWakeMin
@@ -79,9 +77,9 @@ internal fun SleepPanel(
             java.time.ZonedDateTime.now(com.somnia.data.repository.Clock.zone()))
     }
     var editWake by remember { mutableStateOf(false) }
-    SomniaCard(accent = SomniaColors.Lavender) {
+    SomniaCard(accent = SomniaColors.Lavender, padding = 12.dp) {
         val bedTile: @Composable (Modifier) -> Unit = { m ->
-            TimeTile("☾ Coucher", TimeMath.format(ui.idealBed), countdown(nowMin, ui.idealBed), SomniaColors.Lavender, m)
+            TimeTile("☾ Coucher", TimeMath.format(ui.idealBed), countdown(nowMin, ui.idealBed) + " · $cycles cycles", SomniaColors.Lavender, m)
         }
         val wakeTile: @Composable (Modifier) -> Unit = { m ->
             TimeTile(
@@ -89,7 +87,7 @@ internal fun SleepPanel(
                 if (ui.alarmTonight) TimeMath.format(wake) else "Libre",
                 when {
                     !ui.alarmTonight -> "aucune alarme $wakeDay"
-                    ui.profile.smartAlarmEnabled -> "ou ${ui.profile.smartWindowMin} min avant, en sommeil léger"
+                    ui.profile.smartAlarmEnabled -> "dès ${TimeMath.format(TimeMath.normalize(wake - ui.profile.smartWindowMin))} si sommeil léger"
                     else -> "à l'heure exacte"
                 },
                 if (ui.alarmTonight) SomniaColors.Gold else SomniaColors.Muted,
@@ -101,7 +99,7 @@ internal fun SleepPanel(
         }
         if (com.somnia.ui.components.isCompact()) { bedTile(Modifier.fillMaxWidth()); wakeTile(Modifier.fillMaxWidth()) }
         else Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            bedTile(Modifier.weight(0.8f).fillMaxHeight()); wakeTile(Modifier.weight(1.2f).fillMaxHeight())
+            bedTile(Modifier.weight(0.85f).fillMaxHeight()); wakeTile(Modifier.weight(1.15f).fillMaxHeight())
         }
         if (editWake) com.somnia.ui.components.TimeWheelDialog("Heure du réveil", wake, onDismiss = { editWake = false }) {
             editWake = false
@@ -116,15 +114,7 @@ internal fun SleepPanel(
                 style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold,
             )
         }
-        if (ui.alarmTonight) com.somnia.ui.components.AlarmHealthPanel()
-        GameButton(
-            if (trackingLive.running) "Afficher l'écran de nuit" else "Dormir",
-            onClick = onStart, modifier = Modifier.fillMaxWidth(), height = 64.dp, leading = "☾",
-        )
-        Text("$cycles cycles · ${TimeMath.formatDuration(cycles * ui.profile.cycleMin)}" +
-            (ui.options.firstOrNull { !it.ideal && it.recommended }?.let { " · ou ${TimeMath.format(it.bedtimeMin)} pour ${it.cycles} cycles" } ?: ""),
-            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth())
+        if (ui.alarmTonight) com.somnia.ui.components.AlarmHealthPanel(max = 1)
     }
 }
 
@@ -133,10 +123,12 @@ private fun TimeTile(
     label: String, value: String, hint: String, color: Color, modifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null,
 ) {
-    Column(modifier.background(SomniaColors.SurfaceHigh, RoundedCornerShape(20.dp)).padding(horizontal = 12.dp, vertical = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = SomniaColors.Muted)
+    Column(modifier.background(SomniaColors.SurfaceHigh, RoundedCornerShape(20.dp)).padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(value, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, color = color, maxLines = 1)
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted)
+                Text(value, style = MaterialTheme.typography.headlineMedium, color = color, maxLines = 1)
+            }
             trailing?.invoke()
         }
         Text(hint, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
