@@ -100,13 +100,15 @@ object Notifications {
             context, 40, SleepTrackingService.startWithDefaultAlarmIntent(context),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val battery = AlarmHealth.lowBattery(context)
+        val text = if (battery != null) "Batterie à $battery % : branchez le téléphone, éteint il ne pourrait pas vous réveiller."
+        else if (smart) "L'écran est éteint mais le suivi n'est pas lancé. Brumi vous attend !"
+        else "Pensez à lancer le suivi de votre nuit dans Somnia."
         return NotificationCompat.Builder(context, if (loud) CHANNEL_REMINDER_LOUD else CHANNEL_REMINDER)
             .setSmallIcon(R.drawable.ic_moon)
             .setContentTitle(if (smart) "Vous allez dormir ? 🌙" else "C'est l'heure de se coucher 🌙")
-            .setContentText(
-                if (smart) "L'écran est éteint mais le suivi n'est pas lancé. Brumi vous attend !"
-                else "Pensez à lancer le suivi de votre nuit dans Somnia."
-            )
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)

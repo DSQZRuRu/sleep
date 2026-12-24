@@ -41,6 +41,19 @@ object AlarmHealth {
         }
     }
 
+    /** En dessous, une nuit de suivi peut vider la batterie, et un téléphone éteint ne sonne pas. */
+    const val LOW_BATTERY = 25
+
+    /** Pourcentage restant s'il est trop bas pour la nuit et que le téléphone n'est pas branché, sinon `null`. */
+    fun lowBattery(c: Context): Int? {
+        val bm = c.getSystemService(android.os.BatteryManager::class.java) ?: return null
+        if (bm.isCharging) return null
+        return isLow(bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY))
+    }
+
+    /** Une valeur nulle ou négative veut dire que l'appareil ne sait pas répondre. */
+    internal fun isLow(pct: Int): Int? = pct.takeIf { it in 1..LOW_BATTERY }
+
     private fun blockedChannel(nm: NotificationManager): String? =
         listOf(Notifications.CHANNEL_ALARM_SOFT)
             .firstOrNull { (nm.getNotificationChannel(it)?.importance ?: return@firstOrNull false) < NotificationManager.IMPORTANCE_DEFAULT }

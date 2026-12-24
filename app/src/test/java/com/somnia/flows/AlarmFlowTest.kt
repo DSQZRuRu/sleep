@@ -119,4 +119,18 @@ class AlarmFlowTest {
         assertEquals(store.snoozeUntil, store.next)
         assertEquals(store.snoozeUntil, TrackingState.status.value.alarmAt)
     }
+
+    @Test fun lowBatteryIsReportedOnlyWhenUnplugged() {
+        val bm = shadowOf(app.getSystemService(Context.BATTERY_SERVICE) as android.os.BatteryManager)
+        bm.setIsCharging(false)
+        bm.setIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY, 14)
+        assertEquals(14, com.somnia.alarm.AlarmHealth.lowBattery(app))
+        val text = com.somnia.alarm.Notifications.bedtimeReminder(app, smart = false, loud = false).extras.getCharSequence("android.text").toString()
+        assertTrue(text, "14 %" in text)
+        bm.setIsCharging(true)
+        assertEquals(null, com.somnia.alarm.AlarmHealth.lowBattery(app))
+        bm.setIsCharging(false)
+        bm.setIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY, 80)
+        assertEquals(null, com.somnia.alarm.AlarmHealth.lowBattery(app))
+    }
 }
