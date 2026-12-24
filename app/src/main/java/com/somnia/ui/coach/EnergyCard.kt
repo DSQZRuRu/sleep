@@ -72,7 +72,7 @@ internal fun EnergyCard(day: EnergyDay, now: Int, estimatedWake: Boolean) {
                 }
             }
         }
-        day.nap?.let { Text("☀️ Besoin d'une sieste ? 20 min vers ${TimeMath.format(it)}, pas plus tard.", style = MaterialTheme.typography.bodyMedium, color = SomniaColors.Moon) }
+        day.nap?.takeIf { day.napStillAhead(now) }?.let { Text("☀️ Besoin d'une sieste ? 20 min vers ${TimeMath.format(it)}, pas plus tard.", style = MaterialTheme.typography.bodyMedium, color = SomniaColors.Moon) }
         Text("Estimation d'après " + (if (estimatedWake) "votre heure de lever prévue" else "votre lever de ce matin") + ", votre coucher et votre dette de sommeil.",
             style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
     }

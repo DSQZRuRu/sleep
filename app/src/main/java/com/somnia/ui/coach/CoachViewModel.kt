@@ -83,9 +83,11 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
         val cycles = need?.bestDuration?.takeIf { it.nights >= 3 }?.let { com.somnia.domain.sleep.PersonalNeed.suggestedCycles(it, profile.cycleMin) }
             ?.takeIf { it != profile.preferredCycles }
         val woke = history.firstOrNull { !it.isNap && Clock.nightDay(it.startTime) == Clock.today() - 1 }?.let { Clock.minuteOfDay(it.wakeTime) }
+        // Lever trop proche ou trop loin du coucher idéal (nuit très décalée) : on s'en tient au lever prévu.
+        val real = woke?.let { com.somnia.domain.sleep.EnergyDay.of(it, ideal, debt?.debtMin ?: 0) }
         CoachUi(
-            energy = com.somnia.domain.sleep.EnergyDay.of(woke ?: profile.targetWakeMin, ideal, debt?.debtMin ?: 0),
-            wokeToday = woke != null,
+            energy = real ?: com.somnia.domain.sleep.EnergyDay.of(profile.targetWakeMin, ideal, debt?.debtMin ?: 0),
+            wokeToday = real != null,
             need = need,
             recommended = CoachPrograms.recommended(debt?.debtMin ?: 0, recentLatency,
                 TimeMath.circularMean(history.take(7).filter { !it.exceptional }.map { Clock.minuteOfDay(it.startTime) }), ideal),

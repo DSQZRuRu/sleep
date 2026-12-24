@@ -39,6 +39,8 @@ data class MorningUi(
     val unlock: com.somnia.domain.game.Unlock? = null,
     /** Les moments de la nuit, racontés dans l'ordre. */
     val story: List<com.somnia.domain.sleep.NightStory.Moment> = emptyList(),
+    /** Souvenirs ramenés par Brumi cette nuit. */
+    val souvenirs: List<com.somnia.domain.game.Souvenir> = emptyList(),
     /** Trace suivie la veille au soir : créature, et est-elle venue ? */
     val track: Pair<com.somnia.domain.game.DreamCreature, Boolean>? = null,
 )
@@ -56,7 +58,8 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
             val recent = c.sleepRepository.history.first().take(3).map { it.score }.reversed()
             val epochs = c.sleepRepository.epochs(sessionId)
             val layout = c.gameRepository.room.first().layout
-            val care = c.gameRepository.state.first().companionCare
+            val game = c.gameRepository.state.first()
+            val care = game.companionCare
             val album = c.gameRepository.sketches.first()
             val sketches = rewards?.creatures.orEmpty().associate { cr ->
                 val pose = com.somnia.domain.game.Sketches.poseFor(sessionId, cr.id, rewards?.dreamScore ?: 0)
@@ -68,6 +71,8 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
             _ui.value = MorningUi(
                 // Seulement pour la nuit la plus récente : rouvrir une vieille nuit ne réannonce rien.
                 unlock = if (nights.firstOrNull()?.id == sessionId && session?.startCandidate == null) com.somnia.domain.game.Unlock.justOpened(nights.size) else null,
+                souvenirs = if (nights.firstOrNull()?.id != sessionId || rewards == null) emptyList() else com.somnia.domain.game.Souvenirs.justFound(
+                    com.somnia.domain.game.ExpeditionState(game.expeditionRegion, game.expeditionProgress), rewards.expeditionSteps, rewards.regionsCompleted.size),
                 track = followed?.let { f -> f to (rewards?.creatures.orEmpty().any { it.id == f.id }) },
                 story = if (session == null || session.isNap) emptyList() else com.somnia.domain.sleep.NightStory.of(
                     epochs.map { it.toInput() },

@@ -28,6 +28,7 @@ Les APK sont signés avec une clé de debug fixe (`app/debug.keystore`), donc ch
 | Apprentissage | Moyenne mobile exponentielle de la latence mesurée, durée de cycle estimée sur les nuits nettes, nombre de cycles ajusté selon le ressenti du matin. |
 | Réveil intelligent | Heure limite exacte (`setAlarmClock`) ; dans la fenêtre de 10/20/30 min avant, sonne dès qu'un mouvement indique un sommeil léger. Plein écran sur l'écran verrouillé, répétition 9 min. |
 | Historique | Barres hebdomadaires (zone 7–9 h), hypnogramme par nuit, score /100, régularité (écart-type circulaire des horaires). |
+| Souvenirs de voyage | 18 objets que Brumi ramène au fil de l'expédition, chacun avec sa petite histoire. |
 | Énergie du jour | Coach : courbe estimée d'après le lever, le coucher et la dette (pic, creux, second souffle, créneau de sieste). |
 | Conseils | 13 conseils, chacun avec sa référence scientifique. |
 | Rappels | Notification à l'heure du coucher (à l'heure, 15 ou 30 min avant), avec un bouton « Lancer le suivi ». Rappel intelligent : de 30 min avant le coucher à 2 h après, si l'écran reste éteint 2 min sans suivi en cours, une notification est envoyée (une fois par nuit). Option pour sonner sur le volume des alarmes, même en mode vibreur. |

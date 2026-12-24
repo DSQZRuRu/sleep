@@ -206,7 +206,7 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
             AnimatedVisibility(phase >= 4 && ui.story.isNotEmpty(), enter = fadeIn() + slideInVertically { it / 3 }) { NightStoryCard(ui.story) }
 
             AnimatedVisibility(phase >= 4, enter = fadeIn() + slideInVertically { it / 3 }) {
-                RewardCard(rewards, xpProgress = { xpAnim.value })
+                RewardCard(rewards, ui.souvenirs, xpProgress = { xpAnim.value })
             }
 
             AnimatedVisibility(phase >= 6, enter = fadeIn() + scaleIn()) {
@@ -409,7 +409,7 @@ private fun MorningScene(
 
 /** Tous les gains de la nuit en une carte : trois chiffres, le niveau, et le calcul complet sur demande. */
 @Composable
-private fun RewardCard(rewards: StoredRewards, xpProgress: () -> Float) {
+private fun RewardCard(rewards: StoredRewards, souvenirs: List<com.somnia.domain.game.Souvenir>, xpProgress: () -> Float) {
     var detail by remember { mutableStateOf(false) }
     var chapter by remember { mutableStateOf<com.somnia.domain.game.DreamRegion?>(null) }
     val levelUp = rewards.levelAfter > rewards.levelBefore
@@ -431,6 +431,15 @@ private fun RewardCard(rewards: StoredRewards, xpProgress: () -> Float) {
         rewards.event?.let { Note("${it.symbol} ${it.name}", SomniaColors.readable(androidx.compose.ui.graphics.Color(it.accent))) }
         if (rewards.fullMoon) Note("◯ Nuit de pleine lune", SomniaColors.Gold)
         if (rewards.expeditionSteps > 0) Note("🧭 Expédition : Brumi a avancé de ${rewards.expeditionSteps} étape${if (rewards.expeditionSteps > 1) "s" else ""}", SomniaColors.Moon)
+        souvenirs.forEach { s ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.somnia.ui.components.InkSymbol(s.symbol, SomniaColors.Moon, 30.dp)
+                Column(Modifier.weight(1f)) {
+                    Text("Brumi a ramené : ${s.name}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Moon)
+                    Text(s.note, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                }
+            }
+        }
         rewards.regionsCompleted.forEach { r ->
             Text("✦ ${r.name} explorée ! +${r.rewardStardust} ✦", color = SomniaColors.readable(androidx.compose.ui.graphics.Color(r.accent)))
             OutlinedButton(onClick = { chapter = r }, modifier = Modifier.fillMaxWidth()) { Text("Lire : ${r.chapterTitle}") }

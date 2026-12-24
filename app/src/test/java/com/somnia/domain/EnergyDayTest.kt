@@ -30,4 +30,12 @@ class EnergyDayTest {
         assertNotNull(late.elapsed(60))
         assertNull(EnergyDay.of(7 * 60, 12 * 60, 0))
     }
+
+    @Test fun curveIsSmoothAndNapDisappearsOnceLate() {
+        // Entre lever et premier pic, l'énergie ne fait que monter : ni palier, ni marche.
+        val up = (0..200 step 10).map { day.level(it) }
+        assertTrue(up.zipWithNext().all { (a, b) -> b - a > 0.002f })
+        for (t in 0..960) assertTrue(day.level(t) in 0f..1f)
+        assertTrue(day.napStillAhead(12 * 60)); assertTrue(!day.napStillAhead(16 * 60)); assertTrue(!day.napStillAhead(3 * 60))
+    }
 }

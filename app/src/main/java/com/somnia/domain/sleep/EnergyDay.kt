@@ -1,8 +1,5 @@
 package com.somnia.domain.sleep
 
-import kotlin.math.PI
-import kotlin.math.cos
-
 /**
  * Énergie attendue au fil de la journée, d'après le lever, le coucher et la dette de sommeil.
  * Forme simplifiée du modèle à deux processus (pression de sommeil et horloge interne) : inertie au réveil,
@@ -25,9 +22,26 @@ data class EnergyDay(val wakeMin: Int, val lengthMin: Int, private val anchors: 
         val i = anchors.indexOfLast { it.first <= t }.coerceIn(0, anchors.size - 2)
         val (t0, a) = anchors[i]
         val (t1, b) = anchors[i + 1]
-        val k = ((t - t0).toFloat() / (t1 - t0)).coerceIn(0f, 1f)
-        return a + (b - a) * (1 - cos(k * PI.toFloat())) / 2
+        val h = (t1 - t0).toFloat()
+        val k = ((t - t0) / h).coerceIn(0f, 1f)
+        // Cubique d'Hermite : passe par chaque repère sans marche ni dépassement.
+        val k2 = k * k
+        val k3 = k2 * k
+        return (2 * k3 - 3 * k2 + 1) * a + (k3 - 2 * k2 + k) * h * slope(i) + (-2 * k3 + 3 * k2) * b + (k3 - k2) * h * slope(i + 1)
     }
+
+    /** Pente au repère [i] : nulle sur un pic ou un creux, moyenne harmonique des segments voisins ailleurs. */
+    private fun slope(i: Int): Float {
+        fun seg(j: Int) = (anchors[j + 1].second - anchors[j].second) / (anchors[j + 1].first - anchors[j].first)
+        if (i == 0) return seg(0)
+        if (i == anchors.size - 1) return seg(i - 1)
+        val a = seg(i - 1)
+        val b = seg(i)
+        return if (a * b <= 0f) 0f else 2 * a * b / (a + b)
+    }
+
+    /** La sieste est encore utile à cette heure (elle n'est plus proposée une fois le creux passé). */
+    fun napStillAhead(minuteOfDay: Int): Boolean = elapsed(minuteOfDay)?.let { it <= anchors[3].first + 30 } ?: false
 
     /** Ce qu'il faut en retenir à cet instant. */
     fun words(minuteOfDay: Int): String {
@@ -44,7 +58,7 @@ data class EnergyDay(val wakeMin: Int, val lengthMin: Int, private val anchors: 
     companion object {
         fun of(wakeMin: Int, bedMin: Int, debtMin: Int): EnergyDay? {
             val len = TimeMath.normalize(bedMin - wakeMin)
-            if (len !in 600..1200) return null
+            if (len !in 480..1200) return null
             // Une dette de sommeil abaisse la courbe et creuse surtout l'après-midi.
             val tired = (debtMin / 600f).coerceIn(0f, 1f)
             fun at(share: Float) = (len * share).toInt()

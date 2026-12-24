@@ -168,6 +168,7 @@ fun JournalScreen(vm: JournalViewModel) {
         item(span = { full }) { AlbumCard(album, onClaim = vm::claimSketches, onOpen = { detailId = it }) }
 
         item(span = { full }) { ExpeditionCard(ui.game.expeditionRegion, ui.game.expeditionProgress, ui.stage) }
+        item(span = { full }) { SouvenirShelf(com.somnia.domain.game.ExpeditionState(ui.game.expeditionRegion, ui.game.expeditionProgress)) }
 
         item(span = { full }) {
             SomniaCard {
