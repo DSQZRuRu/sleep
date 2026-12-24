@@ -462,6 +462,27 @@ class NightProcessor(
     }
 
     /**
+     * Recalcule le sommeil profond des nuits déjà mesurées avec l'estimation actuelle, pour que les moyennes
+     * restent comparables. Durées, réveils, scores et récompenses ne bougent pas ; les nuits corrigées à la
+     * main ou regroupées (dont le total ne correspond plus aux relevés) sont laissées telles quelles.
+     */
+    suspend fun remeasureDeep() {
+        for (s in sleepDao.processedSince(0L)) {
+            if (s.source != SessionSource.SENSORS) continue
+            val epochs = sleepDao.epochs(s.id)
+            if (epochs.isEmpty()) continue
+            val a = SleepStageClassifier.classify(epochs.map { it.toInput() })
+            if (a.totalSleepMin != s.totalSleepMin || a.awakenings != s.awakenings || a.deepMin == s.deepMin) continue
+            db.withTransaction {
+                // Relue dans la transaction : la nuit a pu être modifiée entre-temps.
+                val fresh = sleepDao.session(s.id)?.takeIf { it == s } ?: return@withTransaction
+                sleepDao.updateEpochs(epochs.mapIndexed { i, e -> e.copy(stage = a.stages[i].code) })
+                sleepDao.updateSession(fresh.copy(lightMin = a.lightMin, deepMin = a.deepMin))
+            }
+        }
+    }
+
+    /**
      * Réapprend la durée de cycle sur les nuits mesurées : l'ancien calcul la surestimait
      * (jusqu'à 110 min), ce qui avançait le coucher idéal et gonflait la dette de sommeil.
      */

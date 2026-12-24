@@ -163,7 +163,7 @@ class BackupManager(private val context: Context, private val database: SomniaDa
                 if (f.exists()) f.copyTo(File(context.dataDir, "shared_prefs/$name.xml"), overwrite = true)
             }
             // La sauvegarde peut contenir une durée de cycle issue de l'ancien calcul.
-            context.getSharedPreferences("migrations", Context.MODE_PRIVATE).edit().remove("cycle_v2").commit()
+            context.getSharedPreferences("migrations", Context.MODE_PRIVATE).edit().remove("deep_v2").commit()
             restartApp()
             null
         } catch (e: Exception) {

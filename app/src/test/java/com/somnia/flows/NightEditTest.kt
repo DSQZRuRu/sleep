@@ -81,6 +81,21 @@ class NightEditTest {
         assertTrue(c.gameRepository.reward(id)!!.creatures.any { it.id == rare.id })
     }
 
+    /** L'ancienne estimation du profond est corrigée sans toucher au reste ; une nuit modifiée est laissée intacte. */
+    @Test fun pastDeepSleepIsRemeasuredOnce() = runBlocking {
+        c.profileRepository.save(ProfileEntity(onboardingDone = true))
+        val dao = c.database.sleepDao()
+        val id = c.nightProcessor.simulateNight()!!
+        val good = dao.session(id)!!
+        dao.updateSession(good.copy(deepMin = 300, lightMin = good.totalSleepMin - 300))
+        c.nightProcessor.remeasureDeep()
+        assertEquals(good, dao.session(id))
+        val edited = good.copy(totalSleepMin = good.totalSleepMin - 30, lightMin = good.lightMin - 30)
+        dao.updateSession(edited)
+        c.nightProcessor.remeasureDeep()
+        assertEquals(edited, dao.session(id))
+    }
+
     /** Téléphone sur la table de nuit : jamais de « sommeil profond » inventé. */
     @Test fun phoneOnTheNightstandGivesAnEstimatedNight() = runBlocking {
         c.profileRepository.save(ProfileEntity(onboardingDone = true, latencyMin = 15))

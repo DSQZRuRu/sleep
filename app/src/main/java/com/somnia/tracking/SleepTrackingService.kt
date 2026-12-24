@@ -314,8 +314,11 @@ class SleepTrackingService : LifecycleService() {
         if (!smartEnabled || now < target - smartWindowMs) return
         val recent = container.sleepRepository.lastEpochs(id, 3)
             .map { EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) }
-        val floor = SleepStageClassifier.percentile(motionHistory, 0.10f).coerceAtMost(SleepStageClassifier.MAX_NOISE_FLOOR)
-        if (SleepStageClassifier.isLightOrAwakeNow(recent, floor)) ring(id)
+        // Service relancé pendant la nuit : le bruit du capteur se relit dans les minutes déjà enregistrées.
+        val history = if (motionHistory.size >= 60) motionHistory.toList() else container.sleepRepository.lastEpochs(id, 180).map { it.motionCount }
+        val floor = SleepStageClassifier.percentile(history, 0.10f).coerceAtMost(SleepStageClassifier.MAX_NOISE_FLOOR)
+        val early = target - now > smartWindowMs / 2
+        if (SleepStageClassifier.isLightOrAwakeNow(recent, floor, SleepStageClassifier.stillThreshold(history), early)) ring(id)
     }
 
     /**
