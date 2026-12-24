@@ -152,7 +152,8 @@ private fun SpeechBubble(text: String, maxWidth: androidx.compose.ui.unit.Dp) {
                     moveTo(c - 10.dp.toPx(), size.height - 1f); lineTo(c + 10.dp.toPx(), size.height - 1f); lineTo(c, size.height + 9.dp.toPx()); close()
                 }, fill)
             }
-            .background(fill, RoundedCornerShape(20.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+            .background(fill, RoundedCornerShape(20.dp)).border(1.5.dp, SomniaColors.tint(if (SomniaColors.light) 0f else 0.16f), RoundedCornerShape(20.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         style = MaterialTheme.typography.titleSmall, color = SomniaColors.Moon, textAlign = TextAlign.Center,
     )
 }

@@ -79,7 +79,7 @@ internal fun SleepPanel(
     var editWake by remember { mutableStateOf(false) }
     SomniaCard(accent = SomniaColors.Lavender, padding = 12.dp) {
         val bedTile: @Composable (Modifier) -> Unit = { m ->
-            TimeTile("☾ Coucher", TimeMath.format(ui.idealBed), countdown(nowMin, ui.idealBed) + " · $cycles cycles", SomniaColors.Lavender, m)
+            TimeTile("☾ Coucher · $cycles cycles", TimeMath.format(ui.idealBed), countdown(nowMin, ui.idealBed), SomniaColors.Lavender, m)
         }
         val wakeTile: @Composable (Modifier) -> Unit = { m ->
             TimeTile(
@@ -189,7 +189,7 @@ internal fun LastNightCard(n: SleepSessionEntity) {
         if (n.lightMin + n.deepMin + n.awakeMin > 0) {
             StageBar(n.lightMin, n.deepMin, n.awakeMin)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Legend(SomniaColors.Deep, "Profond"); Legend(SomniaColors.Light, "Léger"); Legend(SomniaColors.Awake, "Éveillé")
+                Legend(SomniaColors.Deep, "Profond"); Legend(SomniaColors.Light, "Léger"); Legend(SomniaColors.AwakeFill, "Éveillé")
             }
         }
     }

@@ -114,7 +114,7 @@ fun isCompact(): Boolean =
 fun GlowRing(
     progress: Float,
     modifier: Modifier = Modifier,
-    colors: List<Color> = listOf(SomniaColors.Deep, SomniaColors.Lavender, SomniaColors.Teal),
+    colors: List<Color> = listOf(SomniaColors.Deep, SomniaColors.Lavender, SomniaColors.TealFill),
     strokeFraction: Float = 0.1f,
     durationMs: Int = 800,
     content: @Composable () -> Unit,
@@ -141,7 +141,7 @@ fun GlowRing(
 fun StageBar(light: Int, deep: Int, awake: Int, modifier: Modifier = Modifier, height: Dp = 10.dp) {
     val total = (light + deep + awake).coerceAtLeast(1)
     Row(modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(50))) {
-        listOf(deep to SomniaColors.Deep, light to SomniaColors.Light, awake to SomniaColors.Awake).forEach { (v, col) ->
+        listOf(deep to SomniaColors.Deep, light to SomniaColors.Light, awake to SomniaColors.AwakeFill).forEach { (v, col) ->
             if (v > 0) Box(Modifier.weight(v / total.toFloat()).height(height).background(col))
         }
     }

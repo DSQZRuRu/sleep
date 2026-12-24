@@ -49,7 +49,7 @@ private const val WEEKS = 18
 /** Couleur d'une case du calendrier selon le score de la nuit. */
 fun scoreColor(score: Int?): Color = when {
     score == null -> SomniaColors.tint(0.1f)
-    score >= 85 -> SomniaColors.Gold
+    score >= 85 -> SomniaColors.GoldFill
     else -> lerp(SomniaColors.Disabled, SomniaColors.Lavender, ((score - 30) / 55f).coerceIn(0f, 1f))
 }
 

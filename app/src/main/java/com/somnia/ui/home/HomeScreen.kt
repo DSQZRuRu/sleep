@@ -83,6 +83,7 @@ fun HomeScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { now = System.currentTimeMillis(); vm.refreshUsageEstimate() }
     val nowMin = Clock.minuteOfDay(now)
 
+    val compact = com.somnia.ui.components.isCompact()
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     var confirmExc by remember { mutableStateOf(false) }
     val excTonight = vm.tonight() in excDays
@@ -133,7 +134,7 @@ fun HomeScreen(
                         stage = ui.stage, mood = ui.mood, friends = bed, slotsUnlocked = CreatureProgression.bedSlots(ui.level.level),
                         outfit = room?.layout?.get(DecorSlot.BRUMI)?.id,
                         nowMin = nowMin, wakeMin = ui.profile.targetWakeMin, bedMin = ui.idealBed, debtMin = ui.debt?.debtMin ?: 0,
-                        greeting = "${greeting()} ! ${CompanionLogic.message(ui.mood)}",
+                        greeting = if (compact) "${greeting()} !" else "${greeting()} ! ${CompanionLogic.message(ui.mood)}",
                         left = left, right = right, onFriends = onOpenJournal, onBrumiTouched = vm::brumiTouched,
                     )
                 },
@@ -151,7 +152,12 @@ fun HomeScreen(
     }
     // Hors du défilement : toujours à portée de pouce, même avec un avertissement affiché.
     GameButton(
-        if (trackingLive.running) "Afficher l'écran de nuit" else "Dormir",
+        when {
+            trackingLive.running -> "Afficher l'écran de nuit"
+            // Petit écran : le panneau du réveil peut être sous le pli, l'heure reste visible ici.
+            compact && ui.alarmTonight -> "Dormir · ⏰ ${TimeMath.format(ui.profile.targetWakeMin)}"
+            else -> "Dormir"
+        },
         onClick = { SleepTrackingService.start(context, vm.nextAlarmAt()) },
         modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 6.dp), height = 62.dp, leading = "☾",
     )

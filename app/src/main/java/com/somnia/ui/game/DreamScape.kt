@@ -73,9 +73,9 @@ fun DreamScape(weights: Map<DayPhase, Float>, modifier: Modifier = Modifier) {
             onDrawBehind { drawRect(sky); drawStars(dark); drawSun(dawn, day, dusk) }
         })
         val moonSize = 92.dp
-        if (dark > 0.05f) MoonView(MoonPhase.fraction(System.currentTimeMillis()),
+        if (night > 0.02f) MoonView(MoonPhase.fraction(System.currentTimeMillis()),
             Modifier.offset(maxWidth * 0.50f, maxHeight * 0.185f).size(moonSize)
-                .graphicsLayer { alpha = dark; compositingStrategy = CompositingStrategy.ModulateAlpha })
+                .graphicsLayer { alpha = night; compositingStrategy = CompositingStrategy.ModulateAlpha })
         Box(Modifier.fillMaxSize().drawWithCache {
             val clouds = listOf(0.05f, 0.42f, 0.74f).mapIndexed { i, x -> Triple(x, 0.17f + 0.075f * i, cloudPath(size.width * (0.15f - 0.02f * i))) }
             val cloudColor = Color.White.copy(alpha = 0.85f * (day + dawn * 0.8f) + 0.35f * dusk + 0.10f * night)

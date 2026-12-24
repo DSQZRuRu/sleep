@@ -450,7 +450,7 @@ private fun MoonPassCard(p: JournalViewModel.PassUi, onClaim: (com.somnia.domain
         // Barre de progression avec les paliers
         Box(Modifier.fillMaxWidth().height(14.dp).background(SomniaColors.tint(0.13f), RoundedCornerShape(7.dp))) {
             Box(Modifier.fillMaxWidth((p.moons.toFloat() / max).coerceIn(0f, 1f)).height(14.dp)
-                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(SomniaColors.Deep, SomniaColors.Lavender, SomniaColors.Gold)),
+                .background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(SomniaColors.Light, SomniaColors.Lavender, SomniaColors.GoldFill)),
                     RoundedCornerShape(7.dp)))
         }
         Text("Nuit enregistrée +2 · couché à l'heure +1 · score ≥ 75 +1 · chaque quête +1 · coffre +2. Nouvelle saison chaque mois.",

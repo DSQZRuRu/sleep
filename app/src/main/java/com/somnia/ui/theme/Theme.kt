@@ -84,6 +84,11 @@ abstract class Palette {
         else -> accent
     }
 
+    // Aplats de graphiques : mêmes teintes, plus vives que les textes en mode clair.
+    val TealFill get() = fill(Teal)
+    val GoldFill get() = fill(Gold)
+    val AwakeFill get() = fill(Awake)
+
     /** Rend lisible, sur panneau clair, une couleur pastel venue du catalogue (événements, régions…). */
     fun readable(c: Color): Color = if (light && c.luminance() > 0.22f) lerp(c, Color(0xFF2B2450), 0.55f) else c
 

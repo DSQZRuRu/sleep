@@ -114,8 +114,8 @@ fun DurationChart(points: List<StatPoint>, avg: Int?, weekly: Boolean) {
                 val m = p.sleepMin
                 if (m != null && m > 0) {
                     val top = y(m.toFloat().coerceAtMost(maxMin))
-                    val c = when { m < 360 -> SomniaColors.Awake; m in 420..540 -> SomniaColors.Teal; else -> SomniaColors.Light }
-                    drawRoundRect(if (p.exceptional) SomniaColors.Gold else c, Offset(x, top), Size(bw, size.height - top),
+                    val c = when { m < 360 -> SomniaColors.AwakeFill; m in 420..540 -> SomniaColors.TealFill; else -> SomniaColors.Light }
+                    drawRoundRect(if (p.exceptional) SomniaColors.GoldFill else c, Offset(x, top), Size(bw, size.height - top),
                         CornerRadius(bw / 3, bw / 3))
                 } else {
                     drawRoundRect(SomniaColors.tint(0.13f), Offset(x, size.height - 4f), Size(bw, 4f), CornerRadius(2f, 2f))
@@ -127,7 +127,7 @@ fun DurationChart(points: List<StatPoint>, avg: Int?, weekly: Boolean) {
             }
         }
         XAxis(points, weekly)
-        Legend(listOf(SomniaColors.Teal to "7–9 h", SomniaColors.Light to "autre", SomniaColors.Awake to "< 6 h"), dashed = "moyenne")
+        Legend(listOf(SomniaColors.TealFill to "7–9 h", SomniaColors.Light to "autre", SomniaColors.AwakeFill to "< 6 h"), dashed = "moyenne")
     }
 }
 
@@ -167,7 +167,7 @@ fun ScheduleChart(points: List<StatPoint>, idealBed: Int?, wake: Int?, weekly: B
                     Brush.verticalGradient(listOf(SomniaColors.Deep, SomniaColors.Light), y0, y1),
                     Offset(x, y0), Size(bw, (y1 - y0).coerceAtLeast(4f)), CornerRadius(bw / 2, bw / 2),
                 )
-                if (p.exceptional) drawCircle(SomniaColors.Gold, bw / 4, Offset(x + bw / 2, y0 - bw / 2))
+                if (p.exceptional) drawCircle(SomniaColors.GoldFill, bw / 4, Offset(x + bw / 2, y0 - bw / 2))
             }
         }
         XAxis(points, weekly)
@@ -214,7 +214,7 @@ fun StageSplit(light: Int, deep: Int, awake: Int) {
         Canvas(Modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(11.dp))) {
             drawRect(SomniaColors.tint(0.13f))
             var x = 0f
-            listOf(deep to SomniaColors.Deep, light to SomniaColors.Light, awake to SomniaColors.Awake).forEach { (pct, c) ->
+            listOf(deep to SomniaColors.Deep, light to SomniaColors.Light, awake to SomniaColors.AwakeFill).forEach { (pct, c) ->
                 val ww = size.width * pct / 100f
                 drawRect(c, Offset(x, 0f), Size(ww, size.height))
                 x += ww
@@ -223,7 +223,7 @@ fun StageSplit(light: Int, deep: Int, awake: Int) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             StagePct("Profond", deep, SomniaColors.Deep)
             StagePct("Léger", light, SomniaColors.Light)
-            StagePct("Éveil", awake, SomniaColors.Awake)
+            StagePct("Éveil", awake, SomniaColors.AwakeFill)
         }
     }
 }
@@ -253,7 +253,7 @@ fun WeekdayChart(values: List<Int?>) {
                     Canvas(Modifier.fillMaxWidth().height(14.dp)) {
                         drawRoundRect(SomniaColors.tint(0.08f), cornerRadius = CornerRadius(7.dp.toPx()))
                         if (v != null) {
-                            val c = if (v in 420..540) SomniaColors.Teal else if (v < 360) SomniaColors.Awake else SomniaColors.Light
+                            val c = if (v in 420..540) SomniaColors.TealFill else if (v < 360) SomniaColors.AwakeFill else SomniaColors.Light
                             drawRoundRect(c, size = Size(size.width * v / max, size.height), cornerRadius = CornerRadius(7.dp.toPx()))
                         }
                     }
@@ -319,11 +319,11 @@ fun SleepCalendar(sessions: List<com.somnia.data.db.SleepSessionEntity>, onOpen:
                             val s = byDay[date.toEpochDay()]
                             val bg = when {
                                 s == null -> SomniaColors.tint(0.06f)
-                                s.exceptional -> SomniaColors.Gold.copy(alpha = 0.55f)
-                                s.score >= 80 -> SomniaColors.Teal.copy(alpha = 0.85f)
-                                s.score >= 65 -> SomniaColors.Teal.copy(alpha = 0.45f)
+                                s.exceptional -> SomniaColors.GoldFill.copy(alpha = 0.55f)
+                                s.score >= 80 -> SomniaColors.TealFill.copy(alpha = 0.85f)
+                                s.score >= 65 -> SomniaColors.TealFill.copy(alpha = 0.45f)
                                 s.score >= 50 -> SomniaColors.Light.copy(alpha = 0.40f)
-                                else -> SomniaColors.Awake.copy(alpha = 0.55f)
+                                else -> SomniaColors.AwakeFill.copy(alpha = 0.55f)
                             }
                             val isToday = date.toEpochDay() == today
                             Box(
@@ -343,9 +343,9 @@ fun SleepCalendar(sessions: List<com.somnia.data.db.SleepSessionEntity>, onOpen:
         }
         androidx.compose.foundation.layout.FlowRow(Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-            listOf(SomniaColors.Teal.copy(alpha = 0.85f) to "≥ 80", SomniaColors.Teal.copy(alpha = 0.45f) to "65–79",
-                SomniaColors.Light.copy(alpha = 0.4f) to "50–64", SomniaColors.Awake.copy(alpha = 0.55f) to "< 50",
-                SomniaColors.Gold.copy(alpha = 0.55f) to "except.").forEach { (c, l) ->
+            listOf(SomniaColors.TealFill.copy(alpha = 0.85f) to "≥ 80", SomniaColors.TealFill.copy(alpha = 0.45f) to "65–79",
+                SomniaColors.Light.copy(alpha = 0.4f) to "50–64", SomniaColors.AwakeFill.copy(alpha = 0.55f) to "< 50",
+                SomniaColors.GoldFill.copy(alpha = 0.55f) to "except.").forEach { (c, l) ->
                 LegendItem(l, Modifier.size(10.dp).background(c, RoundedCornerShape(3.dp)))
             }
         }
