@@ -69,11 +69,11 @@ object RewardEngine {
         var count = 1
         if (n.score >= 70) count++
         if (n.regular) count++
-        val pool = DreamCreatureCatalog.ofType(type)
         val eventPool = event?.let { DreamCreatureCatalog.ofEvent(it.id) }.orEmpty()
         // Pleine lune : une bonne nuit a une chance sur quatre d'attirer Opaline.
         val moonVisitor = if (fullMoon && n.score >= 60 && random.nextInt(100) < 25) DreamCreatureCatalog.moonCreatures.random(random) else null
-        return listOfNotNull(moonVisitor) + (0 until count).map {
+        return listOfNotNull(moonVisitor) + (0 until count).map { i ->
+            val pool = DreamCreatureCatalog.ofType(if (i == 0) type else visitorType(type, random))
             val rarity = rollRarity(random, bonus = n.regular)
             // Pendant un événement, une bonne nuit peut attirer une créature de saison (40 %).
             val fromEvent = eventPool.isNotEmpty() && n.score >= 50 && random.nextInt(100) < 40
@@ -84,6 +84,13 @@ object RewardEngine {
                 .random(random)
         }
     }
+
+    /**
+     * Le premier visiteur ressemble à la nuit ; les suivants sont une fois sur deux d'un autre type. Sinon un bon
+     * dormeur ne verrait presque jamais les créatures du sommeil léger, et devrait mal dormir pour compléter le carnet.
+     */
+    private fun visitorType(main: SleepType, random: Random): SleepType =
+        if (random.nextBoolean()) main else SleepType.entries.filter { it != main }.random(random)
 
     private fun rollRarity(random: Random, bonus: Boolean): Rarity {
         val weights = Rarity.entries.associateWith { if (bonus && it != Rarity.COMMON) it.weight * 3 / 2 else it.weight }

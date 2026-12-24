@@ -44,6 +44,16 @@ class GameTest {
         assertTrue(RewardEngine.rollCreatures(n, Random(1)).isEmpty())
     }
 
+    /** Dormir bien suffit à rencontrer tous les types de créatures. */
+    @Test
+    fun goodSleepersMeetEveryType() {
+        val met = (1L..60L).flatMap { RewardEngine.rollCreatures(night(it), Random(it)) }
+        val byType = met.groupingBy { it.type }.eachCount()
+        com.somnia.domain.sleep.SleepType.entries.forEach { assertTrue("$it : $byType", (byType[it] ?: 0) >= 10) }
+        // La nuit garde son caractère.
+        assertTrue("$byType", byType.maxBy { it.value }.key == RewardEngine.sleepType(night(1)))
+    }
+
     @Test
     fun oversleepingIsNotRewardedMore() {
         val good = XpCalculator.forNight(night(1, sleep = 480)).sumOf { it.xp }
