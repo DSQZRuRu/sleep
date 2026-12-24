@@ -67,3 +67,19 @@ fun InkRound(symbol: String, description: String, onClick: () -> Unit, modifier:
         contentAlignment = Alignment.Center,
     ) { InkText(symbol, style = MaterialTheme.typography.titleLarge, color = SomniaColors.Moon) }
 }
+
+/** Champ de texte à l'encre : une feuille creusée, le même trait que les boutons. */
+@Composable
+fun InkField(value: String, onValueChange: (String) -> Unit, modifier: Modifier = Modifier, placeholder: String = "", minLines: Int = 1) {
+    val style = MaterialTheme.typography.bodyLarge.copy(color = SomniaColors.Moon)
+    androidx.compose.foundation.text.BasicTextField(
+        value, onValueChange,
+        modifier.inked(SomniaColors.Well, 16.dp, border = 2.dp).padding(horizontal = 14.dp, vertical = 12.dp)
+            .semantics { contentDescription = placeholder },
+        textStyle = style, minLines = minLines,
+        cursorBrush = androidx.compose.ui.graphics.SolidColor(SomniaColors.Lavender),
+        decorationBox = { field ->
+            Box { if (value.isEmpty()) androidx.compose.material3.Text(placeholder, style = style, color = SomniaColors.Muted); field() }
+        },
+    )
+}

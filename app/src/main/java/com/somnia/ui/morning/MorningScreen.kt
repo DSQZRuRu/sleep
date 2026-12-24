@@ -178,6 +178,11 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                 if (session.snoreMinutes > 0) Note("Sons réguliers (ronflements probables) : ${session.snoreMinutes} min")
                 if (ui.phoneNotOnBed) Note("Le capteur n'a presque rien senti : la nuit est comptée en durée seulement. " +
                     "Posez le téléphone sur le matelas, près de l'oreiller, pour voir vos phases.", SomniaColors.Awake)
+                if (ui.phoneNotOnBed) {
+                    var testPose by remember { mutableStateOf(false) }
+                    com.somnia.ui.components.ChipButton("Tester la pose", onClick = { testPose = true })
+                    if (testPose) com.somnia.ui.components.PoseTestDialog { testPose = false }
+                }
             }
         }
 
@@ -281,11 +286,11 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                             color = SomniaColors.Lavender)
                         Text("Fragment de rêve offert par les créatures de la nuit.", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
                     }
-                    androidx.compose.material3.OutlinedTextField(
+                    com.somnia.ui.components.InkField(
                         value = ui.dreamNote,
                         onValueChange = vm::setDreamNote,
                         modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Votre rêve, en quelques mots (facultatif)") },
+                        placeholder = "Votre rêve, en quelques mots (facultatif)",
                         minLines = 2,
                     )
                 }
@@ -293,7 +298,7 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                     SectionLabel("Hier, il y a eu…")
                     androidx.compose.foundation.layout.FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy((-2).dp),
                     ) {
                         com.somnia.domain.sleep.SleepFactor.entries.forEach { f ->
                             com.somnia.ui.components.InkChip(
