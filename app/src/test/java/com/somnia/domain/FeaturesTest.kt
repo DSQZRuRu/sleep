@@ -517,4 +517,20 @@ class CycleLearningTest {
             org.junit.Assert.assertTrue("cycle $c → ${ideal.cycles}", ideal.cycles >= 5)
         }
     }
+
+    private fun insightNights(sleep: Int, bed: (Int) -> Int = { 23 * 60 }) = (1..7).map { i ->
+        com.somnia.domain.sleep.StatNight(i.toLong(), 100L - i, (i - 1) % 7 + 1, bed(i), 7 * 60, sleep, 80, true, latencyMin = 12)
+    }
+
+    @Test fun `à retenir - une piste quand le sommeil manque, une bonne nouvelle sinon`() {
+        fun pick(n: List<com.somnia.domain.sleep.StatNight>, jet: Int? = null) =
+            com.somnia.domain.sleep.StatsInsights.pick(com.somnia.domain.sleep.SleepStats.compute(n, 100, 7), jet, null)
+        val short = pick(insightNights(330), jet = 90)
+        assertEquals("Il vous manque du sommeil", short.first().title)
+        assertTrue(short.size <= 3 && short.any { it.good })
+        assertTrue(pick(insightNights(460)).all { it.good })
+        assertTrue(pick(insightNights(460) { if (it % 2 == 0) 21 * 60 else 3 * 60 }).any { !it.good })
+        assertEquals(1, pick(insightNights(460).take(1)).size)
+        assertTrue("2 nuits" in pick(insightNights(460).take(1)).first().title)
+    }
 }

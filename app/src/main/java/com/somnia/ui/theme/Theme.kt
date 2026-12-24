@@ -89,6 +89,11 @@ abstract class Palette {
     val GoldFill get() = fill(Gold)
     val AwakeFill get() = fill(Awake)
 
+    // Barres de durée : bonne zone / à côté / trop court. Contrastées et distinctes pour les daltoniens.
+    val BarGood get() = pick(0xFF1FA592, 0xFF2FAE9A)
+    val BarMid get() = pick(0xFF6F83F2, 0xFF7D8FF5)
+    val BarLow get() = pick(0xFFE5703F, 0xFFE07F52)
+
     /** Rend lisible, sur panneau clair, une couleur pastel venue du catalogue (événements, régions…). */
     fun readable(c: Color): Color = if (light && c.luminance() > 0.22f) lerp(c, Color(0xFF2B2450), 0.55f) else c
 

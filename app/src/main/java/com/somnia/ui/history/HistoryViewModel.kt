@@ -32,6 +32,10 @@ data class HistoryUi(
     /** Repères personnels tirés du ressenti au réveil (toutes les nuits notées). */
     val need: com.somnia.domain.sleep.PersonalNeed.Result? = null,
     val ratedNights: Int = 0,
+    val insights: List<com.somnia.domain.sleep.StatsInsight> = emptyList(),
+    val stage: com.somnia.domain.game.CompanionStage = com.somnia.domain.game.CompanionStage.EGG,
+    val mood: com.somnia.domain.game.CompanionMood = com.somnia.domain.game.CompanionMood.CALM,
+    val outfit: String? = null,
 )
 
 class HistoryViewModel(private val c: AppContainer) : ViewModel() {
@@ -40,10 +44,21 @@ class HistoryViewModel(private val c: AppContainer) : ViewModel() {
     fun setPeriod(days: Int) { period.value = days }
 
     val ui: StateFlow<HistoryUi> = kotlinx.coroutines.flow.combine(
-        c.sleepRepository.history, period, c.profileRepository.profile,
-    ) { sessions, days, profile ->
+        c.sleepRepository.history, period, c.profileRepository.profile, c.gameRepository.state, c.gameRepository.room,
+    ) { sessions, days, profile, game, room ->
         val today = Clock.today()
         val stats = com.somnia.domain.sleep.SleepStats.compute(sessions.map { it.toStatNight() }, today, days)
+        val need = com.somnia.domain.sleep.PersonalNeed.compute(sessions.mapNotNull { s ->
+            s.morningRating?.let { com.somnia.domain.sleep.RatedNight(s.totalSleepMin, Clock.minuteOfDay(s.startTime), it) }
+        })
+        val jetlag = com.somnia.domain.sleep.SocialJetlag.compute(
+            sessions.filter { Clock.nightDay(it.startTime) >= today - 14 && it.hasStages && !it.exceptional }.map {
+                com.somnia.domain.sleep.SocialJetlag.Night(
+                    LocalDate.ofEpochDay(Clock.nightDay(it.startTime)).dayOfWeek.value,
+                    Clock.minuteOfDay(it.startTime), Clock.minuteOfDay(it.wakeTime),
+                )
+            }
+        )
         HistoryUi(
             sessions = sessions,
             period = days,
@@ -52,18 +67,13 @@ class HistoryViewModel(private val c: AppContainer) : ViewModel() {
             worst = sessions.firstOrNull { it.id == stats.worstId },
             idealBed = com.somnia.data.repository.ProfileRepository.idealBedtime(profile),
             targetWake = profile.targetWakeMin,
-            need = com.somnia.domain.sleep.PersonalNeed.compute(sessions.mapNotNull { s ->
-                s.morningRating?.let { com.somnia.domain.sleep.RatedNight(s.totalSleepMin, Clock.minuteOfDay(s.startTime), it) }
-            }),
+            need = need,
             ratedNights = sessions.count { it.morningRating != null },
-            jetlag = com.somnia.domain.sleep.SocialJetlag.compute(
-                sessions.filter { Clock.nightDay(it.startTime) >= today - 14 && it.hasStages && !it.exceptional }.map {
-                    com.somnia.domain.sleep.SocialJetlag.Night(
-                        LocalDate.ofEpochDay(Clock.nightDay(it.startTime)).dayOfWeek.value,
-                        Clock.minuteOfDay(it.startTime), Clock.minuteOfDay(it.wakeTime),
-                    )
-                }
-            ),
+            jetlag = jetlag,
+            insights = com.somnia.domain.sleep.StatsInsights.pick(stats, jetlag?.minutes, need),
+            stage = com.somnia.domain.game.CompanionStage.forCare(game.companionCare),
+            mood = com.somnia.domain.game.CompanionLogic.mood(sessions.take(3).map { it.score }.reversed()),
+            outfit = room.layout[com.somnia.domain.game.DecorSlot.BRUMI]?.id,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryUi())
 

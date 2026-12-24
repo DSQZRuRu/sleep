@@ -106,6 +106,17 @@ class ScreenshotTest {
         settle(3000)
         shot("${prefix}_1_home")
         tab("Stats"); shot("${prefix}_2_history")
+        if (prefix != "new") {
+            // Petit écran : le graphique est sous la ligne de flottaison, donc pas encore composé.
+            if (prefix != "small") {
+            compose.onNodeWithContentDescription("Durée de sommeil", substring = true).performTouchInput { click(center) }
+            shot("${prefix}_2a_picked")
+            compose.onAllNodesWithText("Horaires")[0].performClick(); shot("${prefix}_2b_schedule")
+            compose.onAllNodesWithText("Score")[0].performClick(); shot("${prefix}_2c_score")
+            }
+            tab("Calendrier"); shot("${prefix}_2d_calendar")
+            tab("Analyses"); shot("${prefix}_2e_analysis")
+        }
         tab("Carnet"); shot("${prefix}_3_journal")
         tab("Coach"); shot("${prefix}_4_coach")
         if (prefix == "tall") {
