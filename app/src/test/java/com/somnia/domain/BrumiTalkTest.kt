@@ -14,6 +14,12 @@ class BrumiTalkTest {
         assertTrue(said.any { "Mousselin" in it }); assertTrue(said.any { "buisson" in it }); assertTrue(said.any { "lumières" in it })
     }
 
+    @Test fun brumiNeverSaysHelloWhileAsleep() {
+        for (h in 0..23) for (short in listOf(true, false))
+            assertTrue("jour" !in BrumiTalk.greeting(DayPhase.NIGHT, h, CompanionMood.RADIANT, 200, short))
+        assertTrue(BrumiTalk.greeting(DayPhase.DAWN, 7, CompanionMood.CALM, 0, false).startsWith("Bonjour"))
+    }
+
     @Test fun nothingInventedWhenAlone() {
         assertTrue(DayPhase.entries.all { BrumiTalk.aboutAround(it, BrumiTalk.Around()).isEmpty() })
     }

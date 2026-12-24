@@ -24,6 +24,13 @@ object BrumiTalk {
         return pool[random.nextInt(pool.size)]
     }
 
+    /** Bulle affichée à l'ouverture. La nuit, Brumi dort : il ne dit pas bonjour. [short] : petits écrans. */
+    fun greeting(phase: DayPhase, hour: Int, mood: CompanionMood, debtMin: Int, short: Boolean): String {
+        if (phase == DayPhase.NIGHT) return if (short) "Zzz… On dort ?" else "Zzz… *ouvre un œil* … Il est tard. On va dormir ?"
+        val hello = when (hour) { in 5..11 -> "Bonjour"; in 12..17 -> "Bon après-midi"; else -> "Bonsoir" }
+        return if (short) "$hello !" else "$hello ! ${CompanionLogic.message(mood, debtMin)}"
+    }
+
     /** Ce que Brumi voit autour de lui : ses amis installés, une créature qui guette, la saison en cours. */
     data class Around(val friends: List<String> = emptyList(), val lurking: Boolean = false, val eventId: String? = null)
 

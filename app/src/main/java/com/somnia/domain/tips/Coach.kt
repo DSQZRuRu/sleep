@@ -103,7 +103,7 @@ object CoachPrograms {
             "Faites le rituel du soir (respiration avec Brumi) avant de lancer la nuit, 5 soirs sur 7.",
             required = 5, rewardStardust = 150),
         CoachProgram("debt", ProgramKind.DEBT, "🔋", "Rattraper ma dette",
-            "Dormez au moins votre besoin moins 30 min, 5 nuits sur 7. On rattrape en régularité, pas en grasse matinée.",
+            "Dormez presque toute votre durée idéale (à 30 min près) 5 nuits sur 7. On rattrape un peu chaque nuit, pas avec une grosse grasse matinée.",
             required = 5, rewardStardust = 200),
     )
 

@@ -39,7 +39,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.somnia.data.repository.Clock
-import com.somnia.domain.game.CompanionLogic
 import com.somnia.domain.game.CreatureProgression
 import com.somnia.domain.game.DecorSlot
 import com.somnia.domain.game.EXCEPTIONAL_NIGHTS_PER_WEEK
@@ -52,7 +51,6 @@ import com.somnia.ui.game.GameButton
 import com.somnia.ui.game.GameHud
 import com.somnia.ui.theme.SomniaColors
 import kotlinx.coroutines.delay
-import java.time.LocalTime
 
 private enum class Sheet { QUESTS, WHEEL, TEA, TRACKS, JOURNAL, NAP }
 
@@ -146,7 +144,8 @@ fun HomeScreen(
                         stage = ui.stage, mood = ui.mood, friends = bed, slotsUnlocked = CreatureProgression.bedSlots(ui.level.level),
                         outfit = room?.layout?.get(DecorSlot.BRUMI)?.id,
                         nowMin = nowMin, wakeMin = ui.profile.targetWakeMin, bedMin = ui.idealBed, debtMin = ui.debt?.debtMin ?: 0,
-                        greeting = if (compact) "${greeting()} !" else "${greeting()} ! ${CompanionLogic.message(ui.mood, ui.debt?.debtMin ?: 0)}",
+                        greeting = com.somnia.domain.game.BrumiTalk.greeting(
+                            com.somnia.domain.sleep.DayCycle.phase(nowMin, ui.profile.targetWakeMin, ui.idealBed), nowMin / 60, ui.mood, ui.debt?.debtMin ?: 0, compact),
                         landscape = com.somnia.ui.game.Landscape.of(room?.layout?.get(DecorSlot.LANDSCAPE)?.id),
                         onShore = { if (scroll.value == 0) onShore(it) },
                         left = left, right = right, onFriends = onOpenJournal, onBrumiTouched = vm::brumiTouched,
@@ -213,12 +212,6 @@ fun HomeScreen(
 }
 
 private fun Int.badge(): String? = if (this > 0) "$this" else null
-
-private fun greeting(): String = when (LocalTime.now().hour) {
-    in 5..11 -> "Bonjour"
-    in 12..17 -> "Bon après-midi"
-    else -> "Bonsoir"
-}
 
 /** Haut et bas prennent leur taille ; la scène occupe le reste. Si l'écran est trop court, la page défile. */
 @Composable
