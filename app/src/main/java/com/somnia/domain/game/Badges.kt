@@ -39,7 +39,7 @@ object BadgeCatalog {
         Badge("streak30", "Métronome", "30 nuits régulières d'affilée", "🎵"),
         Badge("healthy_night", "Dans la zone", "Dormir entre 7 et 9 h", "🎯"),
         Badge("deep_diver", "Plongeur des rêves", "Plus de 20 % de sommeil profond estimé", "🌊"),
-        Badge("collector5", "Carnet entamé", "Découvrir 5 créatures différentes", "🪶"),
+        Badge("collector5", "Carnet entamé", "Découvrir 5 créatures différentes", "📝"),
         Badge("collector_all", "Grand naturaliste", "Découvrir toutes les créatures du rêve", "🌼"),
         Badge("level5", "Rêveur confirmé", "Atteindre le niveau 5", "💤"),
         Badge("level10", "Maître des songes", "Atteindre le niveau 10", "👑"),

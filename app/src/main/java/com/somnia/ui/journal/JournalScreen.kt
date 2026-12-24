@@ -6,6 +6,8 @@ import com.somnia.domain.game.SleepPose
 import com.somnia.domain.game.Sketches
 import com.somnia.ui.components.inked
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import com.somnia.ui.components.InkShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -384,19 +386,20 @@ private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, mo
 @Composable
 private fun CreatureTile(e: CreatureEntry, onClick: () -> Unit) {
     val found = e.count > 0
-    val frame = if (found) rarityColor(e.creature.rarity) else SomniaColors.Disabled
+    val rarity = rarityColor(e.creature.rarity)
     Column(
         Modifier
-            .inked(if (found) lerp(SomniaColors.PanelTop, frame, 0.22f) else SomniaColors.SurfaceHigh, 18.dp, border = 2.dp, shadow = if (found) 3.dp else 0.dp,
+            .inked(if (found) SomniaColors.PanelTop else SomniaColors.SurfaceHigh, 18.dp, border = 2.dp, shadow = if (found) 3.dp else 0.dp,
                 line = if (found) SomniaColors.Line else SomniaColors.Disabled)
-            .clickable(enabled = found, onClick = onClick).padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .clickable(enabled = found, onClick = onClick).padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Box {
-            CreatureView(e.creature, Modifier.fillMaxWidth().aspectRatio(1f), animated = false, silhouette = !found, level = e.owned?.level ?: 1)
-            if (found) Box(Modifier.align(Alignment.TopStart).size(10.dp).background(frame, CircleShape).border(1.5.dp, SomniaColors.Line, CircleShape))
-            e.owned?.let { o -> com.somnia.ui.game.LevelBadge(o.level, Modifier.align(Alignment.BottomEnd), size = 22.dp) }
-            if (e.owned?.slot != null) Text("☾", Modifier.align(Alignment.TopEnd), color = SomniaColors.Lavender)
+        Box(if (found) Modifier.cardBackdrop(e.creature.type, e.creature.rarity) else Modifier) {
+            CreatureView(e.creature, Modifier.padding(4.dp).fillMaxWidth().aspectRatio(1f), animated = false, silhouette = !found, level = e.owned?.level ?: 1)
+            e.owned?.let { o -> com.somnia.ui.game.LevelBadge(o.level, Modifier.align(Alignment.BottomEnd), size = 24.dp) }
+            if (e.owned?.slot != null) Box(Modifier.align(Alignment.TopEnd).padding(3.dp).size(22.dp).inked(SomniaColors.PanelTop, 11.dp, border = 1.5.dp), contentAlignment = Alignment.Center) {
+                com.somnia.ui.components.InkSymbol("🛏", SomniaColors.Moon, 14.dp)
+            }
         }
         com.somnia.ui.components.FitText(if (found) e.creature.name else "???", MaterialTheme.typography.titleSmall, SomniaColors.Moon)
         e.owned?.let { o ->
@@ -405,14 +408,36 @@ private fun CreatureTile(e: CreatureEntry, onClick: () -> Unit) {
         }
         Text(
             when {
-                e.owned != null -> "niv. ${e.owned.level}"
+                e.owned != null -> e.creature.rarity.label
                 e.creature.eventId == "pleinelune" -> "Pleine lune"
                 e.creature.eventId != null -> "Saison"
                 else -> e.creature.type.label
             },
             style = MaterialTheme.typography.labelSmall,
-            color = if (found) rarityColor(e.creature.rarity) else SomniaColors.Muted, textAlign = TextAlign.Center,
+            color = if (found) rarity else SomniaColors.Muted, textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** Fond de carte : ciel selon le type de sommeil, petite colline, et rayons pour les créatures les plus rares. */
+@Composable
+private fun Modifier.cardBackdrop(type: com.somnia.domain.sleep.SleepType, rarity: com.somnia.domain.game.Rarity): Modifier {
+    val day = SomniaColors.light
+    fun pick(light: Long, dark: Long) = androidx.compose.ui.graphics.Color(if (day) light else dark)
+    val sky = when (type) {
+        com.somnia.domain.sleep.SleepType.LIGHT -> pick(0xFFC5E0E8, 0xFF3A5D66)
+        com.somnia.domain.sleep.SleepType.DEEP -> pick(0xFF9FBDD3, 0xFF2B4A63)
+        com.somnia.domain.sleep.SleepType.RESTLESS -> pick(0xFFF3C9A6, 0xFF6B4A38)
+    }
+    val hill = lerp(sky, if (day) androidx.compose.ui.graphics.Color(0xFF7FA45C) else androidx.compose.ui.graphics.Color(0xFF16302C), 0.38f)
+    val ray = androidx.compose.ui.graphics.Color.White.copy(alpha = if (day) 0.34f else 0.10f)
+    val rays = rarity.ordinal >= com.somnia.domain.game.Rarity.EPIC.ordinal
+    return clip(com.somnia.ui.components.InkShape(13.dp)).drawBehind {
+        drawRect(sky)
+        val c = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * 0.55f)
+        if (rays) for (i in 0 until 10) drawArc(ray, i * 36f, 16f, true, c - androidx.compose.ui.geometry.Offset(size.width, size.width),
+            androidx.compose.ui.geometry.Size(size.width * 2, size.width * 2))
+        drawOval(hill, androidx.compose.ui.geometry.Offset(-size.width * 0.25f, size.height * 0.74f), androidx.compose.ui.geometry.Size(size.width * 1.5f, size.height * 0.7f))
     }
 }
 
