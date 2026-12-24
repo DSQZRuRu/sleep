@@ -80,7 +80,7 @@ fun GameHud(
         }
         onSettings?.let {
             Box(
-                Modifier.padding(start = 6.dp).size(36.dp).background(SomniaColors.tint(0.2f), CircleShape).clickable(onClick = it),
+                Modifier.padding(start = 6.dp).size(36.dp).inked(SomniaColors.SurfaceHigh, 16.dp, border = 2.dp).clickable(onClick = it),
                 contentAlignment = Alignment.Center,
             ) { Icon(androidx.compose.ui.res.painterResource(com.somnia.R.drawable.ic_ink_sliders), "Réglages", tint = SomniaColors.Moon, modifier = Modifier.size(20.dp)) }
         }

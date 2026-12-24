@@ -31,6 +31,8 @@ data class MorningUi(
     val stage: com.somnia.domain.game.CompanionStage = com.somnia.domain.game.CompanionStage.EGG,
     val landscape: String? = null,
     val outfit: String? = null,
+    /** Croquis de cette nuit, par créature ; `true` si la pose est nouvelle dans l'album. */
+    val sketches: Map<String, Pair<com.somnia.domain.game.SleepPose, Boolean>> = emptyMap(),
 )
 
 class MorningViewModel(private val c: AppContainer, private val sessionId: Long) : ViewModel() {
@@ -47,8 +49,14 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
             val motion = c.sleepRepository.epochs(sessionId).map { it.motionCount }
             val layout = c.gameRepository.room.first().layout
             val care = c.gameRepository.state.first().companionCare
+            val album = c.gameRepository.sketches.first()
+            val sketches = rewards?.creatures.orEmpty().associate { cr ->
+                val pose = com.somnia.domain.game.Sketches.poseFor(sessionId, cr.id, rewards?.dreamScore ?: 0)
+                cr.id to (pose to (album.firstOrNull { it.creatureId == cr.id && it.pose == pose }?.count == 1))
+            }
             _ui.value = MorningUi(
-                session, rewards, CompanionLogic.mood(recent), session?.morningRating,
+                sketches = sketches,
+                session = session, rewards = rewards, mood = CompanionLogic.mood(recent), rating = session?.morningRating,
                 factors = SleepFactor.parse(session?.factors.orEmpty()),
                 phoneNotOnBed = FactorInsights.phoneProbablyNotOnBed(motion),
                 fragment = session?.takeIf { it.totalSleepMin >= 180 }?.let {

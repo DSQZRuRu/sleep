@@ -65,7 +65,36 @@ object CreatureArt {
         "opaline" to R.drawable.art_opaline,
     )
 
+    /** Variantes aux yeux clos, sans ombre au sol. */
+    private val asleep = mapOf(
+        "plumeline" to R.drawable.art_plumeline_sleep,
+        "frissonnette" to R.drawable.art_frissonnette_sleep,
+        "veilleuse" to R.drawable.art_veilleuse_sleep,
+        "brumelot" to R.drawable.art_brumelot_sleep,
+        "songelune" to R.drawable.art_songelune_sleep,
+        "dormouflon" to R.drawable.art_dormouflon_sleep,
+        "abyssin" to R.drawable.art_abyssin_sleep,
+        "mousselin" to R.drawable.art_mousselin_sleep,
+        "lentorne" to R.drawable.art_lentorne_sleep,
+        "onirion" to R.drawable.art_onirion_sleep,
+        "tourbillot" to R.drawable.art_tourbillot_sleep,
+        "grignoton" to R.drawable.art_grignoton_sleep,
+        "cliquetis" to R.drawable.art_cliquetis_sleep,
+        "orageon" to R.drawable.art_orageon_sleep,
+        "givrelin" to R.drawable.art_givrelin_sleep,
+        "flocondor" to R.drawable.art_flocondor_sleep,
+        "lanternelle" to R.drawable.art_lanternelle_sleep,
+        "citrouillon" to R.drawable.art_citrouillon_sleep,
+        "brumoire" to R.drawable.art_brumoire_sleep,
+        "bourgeonnet" to R.drawable.art_bourgeonnet_sleep,
+        "petalune" to R.drawable.art_petalune_sleep,
+        "solsticelle" to R.drawable.art_solsticelle_sleep,
+        "meduzephyr" to R.drawable.art_meduzephyr_sleep,
+        "opaline" to R.drawable.art_opaline_sleep,
+    )
+
     @DrawableRes fun forCreature(id: String): Int? = creatures[id]
+    @DrawableRes fun asleep(id: String): Int? = asleep[id]
 
     @DrawableRes fun forCompanion(stage: CompanionStage, eyesClosed: Boolean): Int = when (stage) {
         CompanionStage.EGG -> R.drawable.art_brumi_egg
@@ -86,8 +115,12 @@ fun CreatureView(
     animated: Boolean = true,
     silhouette: Boolean = false,
     level: Int = 1,
+    asleep: Boolean = false,
 ) {
-    val art = CreatureArt.forCreature(creature.id)
+    val awakeArt = CreatureArt.forCreature(creature.id)
+    val asleepArt = CreatureArt.asleep(creature.id)
+    val closed = asleep || animated && !silhouette && asleepArt != null && rememberBlink()
+    val art = if (closed) asleepArt ?: awakeArt else awakeArt
     if (art == null) {
         CreatureView(creature.look, modifier, animated, silhouette)
         return
@@ -121,6 +154,21 @@ private fun CreatureImage(@DrawableRes art: Int, creature: DreamCreature, modifi
         },
         colorFilter = if (silhouette) SilhouetteFilter else null,
     )
+}
+
+/** Vrai le temps d'un clignement, toutes les quelques secondes. */
+@Composable
+private fun rememberBlink(): Boolean {
+    var shut by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(Random.nextLong(2_600, 7_000))
+            shut = true
+            delay(150)
+            shut = false
+        }
+    }
+    return shut
 }
 
 /** Halo d'évolution : couleur de la rareté, étoiles en orbite au niveau maximum. */

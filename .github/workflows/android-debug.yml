@@ -96,7 +96,7 @@ jobs:
       matrix:
         tests:
           - phone onboarding night
-          - tall sheets
+          - tall sheets tea
           - evening day dawn lateNight daySmall
           - beach beachDusk forest
           - forestNight snow autoSnowNight

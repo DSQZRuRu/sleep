@@ -123,7 +123,7 @@ internal fun MeadowScene(
         }
         // Les amis se promènent autour de lui ; les boutons du bas limitent la balade si la scène est basse.
         val friend = brumi * 0.50f
-        val edge = if (h > 375.dp) friend * 0.55f else 74.dp + friend * 0.2f
+        val edge = if (h > 420.dp) friend * 0.55f else 74.dp + friend * 0.2f
         val field = WalkField(center = w.value / 2, edge = edge.value, brumi = brumi.value, back = -brumi.value * 0.20f, front = 22f)
         val walkers = remember { mutableMapOf<String, Walker>() }
         friends.filter { it.slot != null }.take(3).forEach { owned ->
@@ -154,8 +154,8 @@ internal fun MeadowScene(
             contentAlignment = Alignment.BottomCenter,
             modifier = Modifier.zIndex(3f).align(Alignment.BottomCenter).padding(bottom = 34.dp + brumi * 0.92f)) { SpeechBubble(it, w - 176.dp) }
 
-        ActionColumn(left, Modifier.zIndex(4f).align(Alignment.TopStart).padding(start = 10.dp, top = 12.dp))
-        ActionColumn(right, Modifier.zIndex(4f).align(Alignment.TopEnd).padding(end = 10.dp, top = 12.dp))
+        ActionColumn(left, tight = h < 385.dp, Modifier.zIndex(4f).align(Alignment.TopStart).padding(start = 10.dp, top = 12.dp))
+        ActionColumn(right, tight = h < 385.dp, Modifier.zIndex(4f).align(Alignment.TopEnd).padding(end = 10.dp, top = 12.dp))
     }
 }
 
@@ -183,22 +183,22 @@ private fun SpeechBubble(text: String, maxWidth: androidx.compose.ui.unit.Dp) {
 }
 
 @Composable
-private fun ActionColumn(actions: List<RoundAction>, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+private fun ActionColumn(actions: List<RoundAction>, tight: Boolean, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(if (tight) 1.dp else 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         actions.forEach { a ->
             Column(Modifier.widthIn(min = 64.dp).pressable(onClick = a.onClick), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box {
                     Box(
-                        Modifier.size(52.dp).inked(SomniaColors.PanelTop, 22.dp, shadow = 3.dp),
+                        Modifier.size(if (tight) 44.dp else 52.dp).inked(SomniaColors.PanelTop, 22.dp, shadow = 3.dp),
                         contentAlignment = Alignment.Center,
-                    ) { com.somnia.ui.components.InkSymbol(a.icon, SomniaColors.Moon, 28.dp) }
+                    ) { com.somnia.ui.components.InkSymbol(a.icon, SomniaColors.Moon, if (tight) 24.dp else 28.dp) }
                     a.badge?.let {
                         Text(it, Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-4).dp)
                             .inked(Color(0xFFB8402B), 11.dp, border = 2.dp)
                             .padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.labelMedium, color = Color.White)
                     }
                 }
-                Text(a.label, Modifier.padding(top = 5.dp).background(SomniaColors.Panel.copy(alpha = 0.92f), InkShape(9.dp))
+                Text(a.label, Modifier.padding(top = if (tight) 1.dp else 5.dp).background(SomniaColors.Panel.copy(alpha = 0.92f), InkShape(9.dp))
                     .padding(horizontal = 7.dp, vertical = 1.dp), style = MaterialTheme.typography.labelMedium, color = SomniaColors.Moon, maxLines = 1)
             }
         }

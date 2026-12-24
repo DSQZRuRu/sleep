@@ -53,7 +53,7 @@ import com.somnia.ui.theme.SomniaColors
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 
-private enum class Sheet { QUESTS, WHEEL, JOURNAL, NAP }
+private enum class Sheet { QUESTS, WHEEL, TEA, JOURNAL, NAP }
 
 /**
  * L'accueil est un lieu, pas une liste : Brumi et ses amis dans le pré des songes, des boutons
@@ -75,6 +75,7 @@ fun HomeScreen(
     val room by vm.room.collectAsStateWithLifecycle()
     val lightDone by vm.morningLightDone.collectAsStateWithLifecycle()
     val quests by vm.quests.collectAsStateWithLifecycle()
+    val tea by vm.tea.collectAsStateWithLifecycle()
     val wheel by vm.wheelAvailable.collectAsStateWithLifecycle()
     val trackingLive by TrackingState.status.collectAsStateWithLifecycle()
     val excDays by vm.exceptionalDays.collectAsStateWithLifecycle()
@@ -99,6 +100,7 @@ fun HomeScreen(
     val left = listOf(
         RoundAction("📜", "Quêtes", questsReady.badge()) { sheet = Sheet.QUESTS },
         RoundAction("💌", "Pour vous", notes.badge()) { sheet = Sheet.JOURNAL },
+        RoundAction("🫖", "Tisane", tea.basket(now).values.sum().takeIf { it >= 6 }?.badge()) { vm.openTea(); sheet = Sheet.TEA },
         RoundAction("🏞️", "Décor", onClick = onOpenRoom),
     )
     val right = listOf(
@@ -170,6 +172,10 @@ fun HomeScreen(
 
     when (sheet) {
         Sheet.QUESTS -> HomeSheet({ sheet = null }) { QuestsCard(quests, onClaim = vm::claimQuest, onChest = vm::openChest) }
+        // Entre 5 h et midi, la nuit est finie et la suivante est encore loin.
+        Sheet.TEA -> HomeSheet({ sheet = null }) {
+            TeaRoom(tea, now, vm.tonight(), afterNoon = nowMin >= 12 * 60 || nowMin < 5 * 60, onCollect = vm::collectTea, onBrew = vm::brewTea)
+        }
         Sheet.WHEEL -> HomeSheet({ sheet = null }) { com.somnia.ui.game.DreamWheelCard(wheel, onSpin = vm::spinWheel) }
         Sheet.JOURNAL -> HomeSheet({ sheet = null }) { DayJournal(vm, ui, onOpenTip = { sheet = null; onOpenTip() }) }
         Sheet.NAP -> NapSheet(onDismiss = { sheet = null }, onStart = { m -> sheet = null; SleepTrackingService.startNap(context, m) })

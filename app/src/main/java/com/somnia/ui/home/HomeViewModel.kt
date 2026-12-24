@@ -215,6 +215,25 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         return i
     }
 
+    // ---------- Tisanière ----------
+    val tea: StateFlow<TeaUi> = combine(c.teaPrefs.state, bed, c.sleepRepository.history) { s, bed, history ->
+        val last = history.firstOrNull { Clock.nightDay(it.startTime) == Clock.today() - 1 }
+        TeaUi(s, listOf(null) + bed.map { it.creature.type }, (last?.score ?: 0) >= 75)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TeaUi())
+
+    fun openTea() = c.teaPrefs.set(com.somnia.domain.game.Tea.start(c.teaPrefs.state.value, System.currentTimeMillis()))
+
+    fun collectTea() {
+        val t = tea.value
+        c.teaPrefs.set(com.somnia.domain.game.Tea.collect(c.teaPrefs.state.value, System.currentTimeMillis(), t.team, t.rested))
+    }
+
+    fun brewTea(pot: Map<com.somnia.domain.game.Ingredient, Int>): com.somnia.domain.game.TeaRecipe? {
+        val (next, recipe) = com.somnia.domain.game.Tea.brew(c.teaPrefs.state.value, pot, tonight()) ?: return null
+        c.teaPrefs.set(next)
+        return recipe
+    }
+
     /** Note rapide de la nuit dernière depuis l'accueil (si l'écran du matin a été passé). */
     fun rateLastNight(id: Long, value: Int) {
         viewModelScope.launch { c.nightProcessor.setMorningRating(id, value) }

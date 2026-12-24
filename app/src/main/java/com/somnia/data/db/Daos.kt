@@ -115,6 +115,10 @@ interface GameDao {
     @Query("SELECT * FROM creature_catches ORDER BY caughtAt DESC")
     fun observeCatches(): Flow<List<CreatureCatchEntity>>
 
+    @Query("SELECT c.creatureId AS creatureId, c.sessionId AS sessionId, c.caughtAt AS caughtAt, COALESCE(r.dreamScore, 0) AS dream " +
+        "FROM creature_catches c LEFT JOIN night_rewards r ON r.sessionId = c.sessionId")
+    fun observeVisits(): Flow<List<com.somnia.domain.game.Visit>>
+
     @Query("SELECT * FROM creature_catches")
     suspend fun catches(): List<CreatureCatchEntity>
 

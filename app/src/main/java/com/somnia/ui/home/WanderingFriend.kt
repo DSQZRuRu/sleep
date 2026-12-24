@@ -149,7 +149,7 @@ internal fun WanderingFriend(
             scaleX = k; scaleY = k * (1f + 0.05f * walker.hop)
             rotationZ = walker.lean
             translationY = -this.size.height * (0.07f * walker.hop + 0.35f * jump.value)
-        }, level = owned.level)
+        }, level = owned.level, asleep = night && !hello) // somnambule, réveillé par un bonjour
         AnimatedVisibility(hello, Modifier.align(Alignment.TopCenter).wrapContentSize(unbounded = true).offset(y = (-26).dp), enter = fadeIn(), exit = fadeOut()) {
             Text("${owned.creature.name} ♥", Modifier.background(SomniaColors.PanelTop, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
                 style = MaterialTheme.typography.labelMedium, color = SomniaColors.Moon, maxLines = 1)

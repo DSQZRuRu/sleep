@@ -5,6 +5,7 @@ Génère art/svg/*.svg (source), les VectorDrawable Android dans app/src/main/re
 et un aperçu art/preview.html. Usage : python3 tools/art/build_art.py
 """
 import math
+import re
 import os
 import sys
 
@@ -67,7 +68,12 @@ def pen(c):
     return c if int(c[1:3], 16) + int(c[3:5], 16) + int(c[5:7], 16) > 450 else INK
 
 
+ASLEEP = False  # vrai pendant le dessin des variantes endormies : yeux clos, sans ombre au sol
+
+
 def eyes_open(cx, cy, dx, rx=10, ry=12, ink=INK, shine=WHITE):
+    if ASLEEP:
+        return eyes_closed(cx, cy, dx, ink=ink)
     return "".join(ellipse(x, cy, rx * 0.56, ry * 0.62, pen(ink)) for x in (cx - dx * 1.08, cx + dx * 1.08))
 
 
@@ -327,7 +333,7 @@ def brumelot():
     b += ellipse(150, 104, 18, 8, WHITE, 0.6, rot=-15)
     b += path("M84 182 Q112 192 140 184", stroke=WHITE, width=5, op=0.5)
     b += path("M106 136 Q116 130 126 136", stroke=INK, width=5) + path("M146 136 Q156 130 166 136", stroke=INK, width=5)
-    b += ellipse(116, 140, 7, 5, INK) + ellipse(156, 140, 7, 5, INK)
+    b += eyes_closed(136, 140, 19) if ASLEEP else ellipse(116, 140, 7, 5, INK) + ellipse(156, 140, 7, 5, INK)
     b += blush(136, 158, 34, 9, 6, op=0.4) + smile(136, 158, 6)
     return svg(b, defs)
 
@@ -905,9 +911,44 @@ ART = {
     "art_room_window": room_window(),
     "art_room_bed": room_bed(),
 }
+TEA_COLORS = {c: c for c in ("#FFF6DE", "#EDB23F", "#8E86C9", "#6C9A62", "#7FB79A", "#5E9B80", "#E9A93C", "#F6D27A", "#C9793F", "#F2C64F", "#D98A5B", "#F1C9A0", "#C0714A", "#A9C99A")}
+
+
+def tea():
+    """Ingrédients de la tisanière et théière, sur 256 × 256."""
+    out = {}
+    stem = lambda d, w=9: path(d, stroke="#6C9A62", width=w)
+    petals = "".join('<g transform="rotate(%s 128 100)">%s</g>' % (a, path("M128 92 C104 78 106 34 128 30 C150 34 152 78 128 92 Z", "#FFF6DE")) for a in range(0, 360, 45))
+    out["camomille"] = stem("M128 130 C132 170 118 200 126 238") + path("M124 196 C96 200 82 182 78 164 C104 160 122 172 124 196 Z", "#A9C99A") + petals + circle(128, 100, 27, "#EDB23F")
+    buds = "".join(path("M%s %s C%s %s %s %s %s %s C%s %s %s %s %s %s Z" % (x, y, x - 24, y - 6, x - 20, y - 34, x, y - 36, x + 20, y - 34, x + 24, y - 6, x, y), "#8E86C9")
+                   for x, y in ((106, 150), (150, 150), (104, 118), (152, 118), (108, 88), (148, 88), (128, 62)))
+    out["lavande"] = stem("M128 60 V238") + path("M128 214 C96 214 82 196 76 178 C104 174 126 188 128 214 Z", "#A9C99A") + path("M128 200 C156 200 172 184 178 166 C152 162 130 176 128 200 Z", "#A9C99A") + buds
+    leaf = lambda t: '<g transform="%s">%s%s</g>' % (t, path("M128 140 C80 128 66 78 92 34 C104 44 112 40 128 26 C144 40 152 44 164 34 C190 78 176 128 128 140 Z", "#7FB79A"), path("M128 134 V60 M128 104 L106 84 M128 104 L150 84", stroke="#2C2A24", width=5))
+    out["menthe"] = stem("M128 150 V240") + leaf("rotate(-62 128 160) translate(6 34) scale(.86)") + leaf("rotate(62 128 160) translate(30 34) scale(.86)") + leaf("translate(8 0) scale(.94)")
+    out["miel"] = (path("M62 92 H194 C214 120 214 200 190 226 H66 C42 200 42 120 62 92 Z", "#E9A93C") + path("M54 70 H202 V96 H54 Z", "#F1C9A0")
+                   + path("M150 132 C122 134 114 178 146 194 C120 204 92 188 94 160 C96 136 124 122 150 132 Z", "#FFF6DE") + path("M128 70 C118 50 134 40 128 22", stroke="#C9793F", width=9))
+    out["zeste"] = (path("M128 24 L152 92 L224 96 L168 140 L188 210 L128 170 L68 210 L88 140 L32 96 L104 92 Z", "#F2C64F")
+                    + path("M104 128 q8 9 17 1 M137 129 q8 8 17 -1", stroke="#2C2A24", width=6))
+    pot = (path("M196 120 C246 100 250 180 190 184", stroke="#2C2A24", width=22) + path("M196 120 C246 100 250 180 190 184", stroke="#C0714A", width=11)
+           + path("M66 150 C44 146 40 112 18 102 L30 88 C62 96 66 118 80 126 Z", "#D98A5B")
+           + path("M72 110 H190 C216 140 214 196 180 220 H82 C48 196 46 140 72 110 Z", "#D98A5B")
+           + path("M78 110 C82 84 180 84 184 110 Z", "#F1C9A0") + circle(131, 78, 13, "#F2C64F")
+           + path("M150 148 C126 148 118 182 144 194 C120 202 98 186 100 164 C102 146 130 136 150 148 Z", "#FFF6DE"))
+    out["theiere"] = pot
+    return {"art_tea_" + k: svg(ellipse(128, 238, 60, 8, "#000000", 0.15) + v) for k, v in out.items()}
+
+
+# Chaque créature existe aussi endormie (croquis, nuits dans le paysage, clignements).
+CREATURES = [n for n in ART if "brumi_" not in n and "room" not in n]
+ASLEEP = True
+for n in CREATURES:
+    drawing = re.sub(r'<ellipse[^>]*fill="#000000"[^>]*/>', "", globals()[n[4:]]())
+    ART[n + "_sleep"] = drawing
+ASLEEP = False
 ART.update({"art_decor_" + k: v for k, v in decor_layers().items()})
 ART.update(ambience_layers())
 ART.update(accessories())
+ART.update(tea())
 
 # Réglages par famille : Brumi a un trait fin, les créatures (affichées plus petites) un trait plus épais.
 BRUMI = {c: c for c in (PAPER, PAPER_DARK, "#E6B455", "#B4772A", GOLD_DEEP)}
@@ -920,6 +961,8 @@ def inked(name, s, i):
         return s  # simple voile de lumière
     if "brumi_" in name:
         return ink(s, i, line_w=5, colors=BRUMI, min_size=20)
+    if name.startswith("art_tea"):
+        return ink(s, i, amp=1.8, line_w=9, hatch=False, colors=TEA_COLORS, min_size=14)
     if name.startswith("art_acc"):
         return ink(s, i, amp=1.4, line_w=3.6, hatch=False, min_size=8)
     if name.startswith("art_room") or name.startswith("art_decor"):
@@ -927,7 +970,8 @@ def inked(name, s, i):
     return ink(s, i, amp=2.3, line_w=6.2)
 
 
-ART = {n: inked(n, s, i) for i, (n, s) in enumerate(ART.items())}
+SEEDS = {n: i for i, n in enumerate(k for k in ART if k[:-6] not in CREATURES)}  # même tremblé éveillé et endormi
+ART = {n: inked(n, s, SEEDS[n[:-6] if n[:-6] in CREATURES else n]) for n, s in ART.items()}
 
 ICONS = {
     "scroll": ("M6 4 H17 V17 A3 3 0 0 0 20 20 H8 A3 3 0 0 1 5 17 V5.5 M9 8 H13.5 M9 12 H13.5", ""),
@@ -988,6 +1032,7 @@ ICONS = {
     "candle": ("M9 11 H15 V20.5 H9 Z M12 11 V8.5 M12 3 C13.5 5 14 6 12 8 C10 6 10.5 5 12 3 Z", ""),
     "star": ("M12 3.5 L14.5 9 L20.5 9.7 L16 13.7 L17.3 19.7 L12 16.5 L6.7 19.7 L8 13.7 L3.5 9.7 L9.5 9 Z", ""),
     "flag": ("M6 21 V4 C10 2 13 6 18 4 V13 C13 15 10 11 6 13", ""),
+    "teapot": ("M6 9 H16 C18 12 18 17 15 19.5 H7 C4 17 4 12 6 9 Z M7 9 C7.5 6.5 14.5 6.5 15 9 M11 6.5 V5 M4.8 14 C3 13 3.5 10.5 1.8 9.5 M17 11.5 C21.5 10 21.5 16.5 17 16.5", ""),
     "zzz": ("M4 11 H11 L4 19 H11 M14 4 H20 L14 11 H20", ""),
 }
 

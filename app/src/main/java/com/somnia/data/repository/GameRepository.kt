@@ -97,6 +97,15 @@ class GamePrefs(context: Context) {
         _eventOverride.value = id
     }
 
+    /** Dernier rang de l'album des croquis dont la récompense a été prise. */
+    private val _sketchRank = MutableStateFlow(sp.getInt("sketch_rank", 0))
+    val sketchRank: StateFlow<Int> = _sketchRank.asStateFlow()
+
+    fun setSketchRank(index: Int) {
+        sp.edit().putInt("sketch_rank", index).apply()
+        _sketchRank.value = index
+    }
+
     fun activeEvent(): SeasonalEvent? = EventCalendar.active(LocalDate.now(Clock.zone()), _eventOverride.value)
 }
 
@@ -114,6 +123,7 @@ class GameRepository(private val db: SomniaDatabase) {
     val state: Flow<GameStateEntity> = dao.observeState().map { it ?: GameStateEntity() }
     val catches = dao.observeCatches()
     val badges = dao.observeBadges()
+    val sketches: Flow<List<com.somnia.domain.game.Sketch>> = dao.observeVisits().map { com.somnia.domain.game.Sketches.album(it) }
     fun completions(week: Int) = dao.observeCompletions(week)
 
     val owned: Flow<List<OwnedCreature>> = combine(dao.observeProgress(), dao.observeCatches()) { progress, catches ->

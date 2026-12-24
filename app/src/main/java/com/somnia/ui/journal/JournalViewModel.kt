@@ -71,6 +71,23 @@ class JournalViewModel(private val c: AppContainer) : ViewModel() {
     val outfit: StateFlow<String?> = c.gameRepository.room.map { it.layout[com.somnia.domain.game.DecorSlot.BRUMI]?.id }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    data class AlbumUi(val sketches: List<com.somnia.domain.game.Sketch> = emptyList(), val claimed: Int = 0) {
+        val count get() = sketches.size
+        fun of(creatureId: String) = sketches.filter { it.creatureId == creatureId }
+        /** Rangs atteints dont la récompense attend. */
+        val claimable get() = com.somnia.domain.game.Sketches.ranks.filter { it.index > claimed && count >= it.needed }
+    }
+
+    val album: StateFlow<AlbumUi> = combine(c.gameRepository.sketches, c.gamePrefs.sketchRank) { s, r -> AlbumUi(s, r) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlbumUi())
+
+    fun claimSketches() {
+        val due = album.value.claimable
+        if (due.isEmpty()) return
+        c.gamePrefs.setSketchRank(due.last().index)
+        viewModelScope.launch { c.gameRepository.addStardust(due.sumOf { it.stardust }) }
+    }
+
     data class PassUi(
         val month: Int = 0,
         val name: String = "",

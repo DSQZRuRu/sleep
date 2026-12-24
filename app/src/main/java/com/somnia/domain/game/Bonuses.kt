@@ -115,6 +115,7 @@ object DreamScoreCalculator {
         companion: CompanionStage,
         event: SeasonalEvent?,
         decor: List<DecorItem> = emptyList(),
+        infusion: Brew? = null,
     ): DreamScore {
         val base = night.score
         // Pas de vrai sommeil, pas de bonus.
@@ -148,6 +149,12 @@ object DreamScoreCalculator {
                 val pct = if (b == BonusKind.STREAK) d.bonusPct * streak.coerceAtMost(7) / 7 else d.bonusPct
                 lines += DreamLine("Décor : ${d.name}", pct, slept && pct > 0 && conditionMet(b, night, previousScore))
             }
+        }
+
+        infusion?.let { b ->
+            val r = Tea.byId(b.recipeId) ?: return@let
+            if (r.bonus == BonusKind.STARDUST) dustLines += DreamLine("Infusion : ${r.name}", b.pct, slept)
+            else lines += DreamLine("Infusion : ${r.name} · ${r.bonus.label}", b.pct, slept && conditionMet(r.bonus, night, previousScore))
         }
 
         val total = (base * (1 + lines.filter { it.active }.sumOf { it.pct } / 100.0)).toInt()

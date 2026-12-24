@@ -107,6 +107,7 @@ object RewardEngine {
         ritualDone: Boolean = false,
         decor: List<DecorItem> = emptyList(),
         expedition: ExpeditionState = ExpeditionState(),
+        infusion: Brew? = null,
         random: Random = Random(night.sessionId * 31 + night.nightDay),
     ): NightRewards {
         val lines = XpCalculator.forNight(night).toMutableList()
@@ -151,7 +152,7 @@ object RewardEngine {
         val levelAfter = XpCalculator.levelFor(snapshot.totalXp + xpGain).level
 
         val dream = DreamScoreCalculator.compute(
-            night, previousScore, streak.state.current, snapshot.equipped, stageAfter, event, decor,
+            night, previousScore, streak.state.current, snapshot.equipped, stageAfter, event, decor, infusion,
         )
         val exp = Expedition.advance(expedition, Expedition.stepsForNight(night))
 

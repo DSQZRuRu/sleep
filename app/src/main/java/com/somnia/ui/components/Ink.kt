@@ -123,7 +123,7 @@ private val icons: Map<String, Int> = mapOf(
     "🙂" to R.drawable.ic_ink_face, "😊" to R.drawable.ic_ink_face, "😄" to R.drawable.ic_ink_face,
     "😣" to R.drawable.ic_ink_sad, "😫" to R.drawable.ic_ink_sad, "😕" to R.drawable.ic_ink_sad,
     "☕" to R.drawable.ic_ink_cup, "📱" to R.drawable.ic_ink_phone, "🛏" to R.drawable.ic_ink_bed, "🎁" to R.drawable.ic_ink_gift,
-    "🧭" to R.drawable.ic_ink_compass, "⏳" to R.drawable.ic_ink_hourglass, "❄" to R.drawable.ic_ink_snow, "🛡" to R.drawable.ic_ink_shield,
+    "🫖" to R.drawable.ic_ink_teapot, "🧭" to R.drawable.ic_ink_compass, "⏳" to R.drawable.ic_ink_hourglass, "❄" to R.drawable.ic_ink_snow, "🛡" to R.drawable.ic_ink_shield,
     "🦉" to R.drawable.ic_ink_owl, "🎯" to R.drawable.ic_ink_target, "🏷" to R.drawable.ic_ink_tag, "⚠" to R.drawable.ic_ink_warn,
     "🔒" to R.drawable.ic_ink_lock, "🌧" to R.drawable.ic_ink_rain, "🔁" to R.drawable.ic_ink_repeat, "🏃" to R.drawable.ic_ink_run,
     "📝" to R.drawable.ic_ink_note, "📖" to R.drawable.ic_ink_read, "📈" to R.drawable.ic_ink_up, "📉" to R.drawable.ic_ink_down,

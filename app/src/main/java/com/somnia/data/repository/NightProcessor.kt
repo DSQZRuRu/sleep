@@ -49,6 +49,8 @@ class NightProcessor(
     private val sleepGapBefore: (Long) -> SleepGapFinder.Gap? = { null },
     /** Le soir donné (epochDay) a-t-il été déclaré « soirée exceptionnelle » ? */
     private val isExceptional: (Long) -> Boolean = { false },
+    /** Infusion préparée pour le soir donné (epochDay). */
+    private val infusionFor: (Long) -> com.somnia.domain.game.Brew? = { null },
 ) {
 
     private val sleepDao = db.sleepDao()
@@ -471,6 +473,7 @@ class NightProcessor(
             previousScore = previousScore, event = event,
             fullMoon = fullMoon, ritualDone = session.ritualDone, decor = decor,
             expedition = ExpeditionState(state.expeditionRegion, state.expeditionProgress),
+            infusion = infusionFor(Clock.nightDay(session.startTime)),
         )
         val now = System.currentTimeMillis()
 

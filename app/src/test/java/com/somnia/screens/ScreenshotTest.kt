@@ -119,6 +119,10 @@ class ScreenshotTest {
             tab("Analyses"); shot("${prefix}_2e_analysis")
         }
         tab("Carnet"); shot("${prefix}_3_journal")
+        if (prefix == "tall") {
+            compose.onAllNodesWithText("Dormouflon")[0].performClick(); settle(); shot("tall_3b_sheet")
+            compose.onAllNodesWithText("Fermer")[0].performClick(); settle()
+        }
         tab("Coach"); shot("${prefix}_4_coach")
         tab("Programmes"); shot("${prefix}_4b_programs")
         if (prefix != "small") {
@@ -265,6 +269,32 @@ class ScreenshotTest {
         com.somnia.tracking.TrackingState.set(com.somnia.tracking.TrackingStatus(running = true, auto = true, startedAt = now, alarmAt = now + 7 * 3_600_000L))
         try { homeAt("scape_snow_auto", minutesToBed = -60, scape = "scape_snow") }
         finally { com.somnia.tracking.TrackingState.set(com.somnia.tracking.TrackingStatus()) }
+    }
+
+    /** Tisanière : panier à moitié plein, puis infusion préparée. */
+    @Test @Config(qualifiers = "w400dp-h1500dp-mdpi")
+    fun tea() {
+        val now = System.currentTimeMillis()
+        val start = com.somnia.domain.game.Tea.start(com.somnia.domain.game.TeaState(), now - 7 * 3_600_000L).copy(
+            pantry = com.somnia.domain.game.Ingredient.entries.associateWith { 4 - it.ordinal }, known = mapOf("pre" to 4, "goutte" to 1),
+        )
+        val state = androidx.compose.runtime.mutableStateOf(start)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SomniaTheme {
+                Column(Modifier.padding(16.dp)) {
+                    com.somnia.ui.home.TeaRoom(com.somnia.ui.home.TeaUi(state.value, listOf(null, com.somnia.domain.sleep.SleepType.LIGHT)), now, 100L, true, onCollect = {},
+                        onBrew = { com.somnia.domain.game.Tea.brew(state.value, it, 100L)?.let { (s, r) -> state.value = s; r } })
+                }
+            }
+        }
+        settle(); shot("tea_1")
+        compose.onNodeWithContentDescription("Ajouter Lavande", substring = true).performClick(); settle(300)
+        compose.onNodeWithContentDescription("Ajouter Lavande", substring = true).performClick(); settle(300)
+        compose.onNodeWithContentDescription("Ajouter Miel", substring = true).performClick(); settle(300)
+        shot("tea_2_pot")
+        compose.onAllNodesWithText("Infuser")[0].performClick(); settle(); shot("tea_3_served")
+        org.junit.Assert.assertEquals("velours", state.value.brews[100L]?.recipeId)
     }
 
     /** Contenu des feuilles de l'accueil (la feuille elle-même est une autre fenêtre, hors capture). */

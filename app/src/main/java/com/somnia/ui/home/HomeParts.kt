@@ -80,7 +80,7 @@ internal fun SleepPanel(
     var editWake by remember { mutableStateOf(false) }
     SomniaCard(accent = SomniaColors.Lavender, padding = 12.dp) {
         val bedTile: @Composable (Modifier) -> Unit = { m ->
-            TimeTile("☾", "Coucher", TimeMath.format(ui.idealBed), "${countdown(nowMin, ui.idealBed)} · $cycles cycles", SomniaColors.Lavender, m)
+            TimeTile("☾", "Coucher · $cycles cycles", TimeMath.format(ui.idealBed), "${countdown(nowMin, ui.idealBed)} ", SomniaColors.Lavender, m)
         }
         val wakeTile: @Composable (Modifier) -> Unit = { m ->
             TimeTile(
@@ -131,8 +131,8 @@ private fun TimeTile(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    com.somnia.ui.components.InkSymbol(icon, SomniaColors.Muted, 15.dp)
-                    Text(label, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted)
+                    com.somnia.ui.components.InkSymbol(icon, SomniaColors.Muted, 14.dp)
+                    Text(label, Modifier.padding(start = 3.dp), style = MaterialTheme.typography.labelMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(0f, androidx.compose.ui.unit.TextUnitType.Sp)), color = SomniaColors.Muted, maxLines = 1)
                 }
                 Text(value, style = MaterialTheme.typography.headlineMedium, color = color, maxLines = 1)
             }

@@ -1,5 +1,9 @@
 package com.somnia.ui.journal
 
+import com.somnia.ui.components.SketchCard
+import com.somnia.domain.game.DreamCreatureCatalog
+import com.somnia.domain.game.SleepPose
+import com.somnia.domain.game.Sketches
 import com.somnia.ui.components.inked
 import androidx.compose.ui.graphics.lerp
 import com.somnia.ui.components.InkShape
@@ -83,6 +87,7 @@ fun StardustChip(amount: Int, modifier: Modifier = Modifier) {
 fun JournalScreen(vm: JournalViewModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
+    val album by vm.album.collectAsStateWithLifecycle()
     var detailId by remember { mutableStateOf<String?>(null) }
     var pickSlot by remember { mutableStateOf<Int?>(null) }
     var replaceCandidate by remember { mutableStateOf<String?>(null) }
@@ -143,6 +148,8 @@ fun JournalScreen(vm: JournalViewModel) {
                 if (ui.game.bestDream > 0) Text("Meilleur Éclat : ${ui.game.bestDream}", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
             }
         }
+
+        item(span = { full }) { AlbumCard(album, onClaim = vm::claimSketches, onOpen = { detailId = it }) }
 
         item(span = { full }) { ExpeditionCard(ui.game.expeditionRegion, ui.game.expeditionProgress) }
 
@@ -251,6 +258,7 @@ fun JournalScreen(vm: JournalViewModel) {
             },
             onUnequip = { vm.unequip(id); detailId = null },
             message = message,
+            sketches = album.of(id),
         )
     }
 
@@ -378,7 +386,7 @@ private fun CreatureTile(e: CreatureEntry, onClick: () -> Unit) {
 
 @Composable
 private fun CreatureDialog(
-    entry: CreatureEntry, stardust: Int, canEquip: Boolean, message: String?,
+    entry: CreatureEntry, stardust: Int, canEquip: Boolean, message: String?, sketches: List<com.somnia.domain.game.Sketch>,
     onDismiss: () -> Unit, onLevelUp: () -> Unit, onEquip: () -> Unit, onUnequip: () -> Unit,
 ) {
     val c = entry.creature
@@ -395,10 +403,16 @@ private fun CreatureDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("${c.type.label} · ${c.rarity.label}", color = rarityColor(c.rarity))
                 Text(c.lore)
                 if (o != null) {
+                    Text("Croquis · ${sketches.size}/${SleepPose.entries.size}", Modifier.padding(top = 6.dp), style = MaterialTheme.typography.titleSmall)
+                    SleepPose.entries.chunked(2).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            row.forEach { p -> SketchCard(c, p, sketches.firstOrNull { it.pose == p }?.count ?: 0, Modifier.weight(1f)) }
+                        }
+                    }
                     Spacer(Modifier.height(4.dp))
                     Text(bonusText(c, o.bonusPct), color = SomniaColors.Gold)
                     if (o.level < 5) Text("Au niveau 5, ${c.name} prend sa forme éveillée ; au niveau 10, sa forme astrale.",
@@ -432,6 +446,40 @@ private fun CreatureDialog(
     )
 }
 
+/** L'album des croquis : rang d'observation et dernières poses dessinées. */
+@Composable
+private fun AlbumCard(album: JournalViewModel.AlbumUi, onClaim: () -> Unit, onOpen: (String) -> Unit) {
+    val rank = Sketches.rank(album.count)
+    val next = Sketches.next(album.count)
+    SomniaCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                SectionLabel("Album des croquis")
+                Text(rank?.title ?: "Première page", style = MaterialTheme.typography.titleLarge)
+            }
+            Text("${album.count}/${Sketches.total}", style = MaterialTheme.typography.titleMedium, color = SomniaColors.Muted)
+        }
+        if (album.sketches.isEmpty()) Text("Chaque visiteur est dessiné dans sa façon de dormir. Votre premier croquis arrive après une nuit de 3 h ou plus.",
+            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+        else Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val last = album.sketches.take(3)
+            last.forEach { s ->
+                val c = DreamCreatureCatalog.byId(s.creatureId)
+                if (c != null) SketchCard(c, s.pose, s.count, Modifier.weight(1f).clickable { onOpen(c.id) }, title = c.name)
+            }
+            repeat(3 - last.size) { Spacer(Modifier.weight(1f)) }
+        }
+        if (next != null) {
+            val from = rank?.needed ?: 0
+            ProgressBar((album.count - from) / (next.needed - from).toFloat(), color = SomniaColors.Teal)
+            Text("Encore ${next.needed - album.count} pour le rang « ${next.title} » · +${next.stardust} ✦. Plus l'Éclat est haut, plus les poses rares se montrent.",
+                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+        }
+        if (album.claimable.isNotEmpty()) com.somnia.ui.game.GameButton(
+            "Prendre · +${album.claimable.sumOf { it.stardust }} ✦", onClick = onClaim, color = SomniaColors.Gold, height = 46.dp, modifier = Modifier.fillMaxWidth())
+    }
+}
+
 private val dayFormat = DateTimeFormatter.ofPattern("d MMMM", Locale.FRENCH)
 
 @Composable
@@ -449,11 +497,7 @@ private fun MoonPassCard(p: JournalViewModel.PassUi, onClaim: (com.somnia.domain
             Text("${p.daysLeft} j restants", style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted)
         }
         // Barre de progression avec les paliers
-        Box(Modifier.fillMaxWidth().height(14.dp).background(SomniaColors.tint(0.13f), RoundedCornerShape(7.dp))) {
-            Box(Modifier.fillMaxWidth((p.moons.toFloat() / max).coerceIn(0f, 1f)).height(14.dp)
-                .background(SomniaColors.GoldFill,
-                    RoundedCornerShape(7.dp)))
-        }
+        com.somnia.ui.game.GameGauge((p.moons.toFloat() / max).coerceIn(0f, 1f), color = SomniaColors.Gold)
         Text("Nuit enregistrée +2 · couché à l'heure +1 · score ≥ 75 +1 · chaque quête +1 · coffre +2. Nouvelle saison chaque mois.",
             style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
         if (claimable > 0) Text("🎁 $claimable récompense${if (claimable > 1) "s" else ""} à récupérer !",

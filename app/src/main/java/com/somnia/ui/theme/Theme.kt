@@ -53,7 +53,7 @@ abstract class Palette {
     val PanelTop get() = pick(0xFFFFFAF0, 0xFF213B38)
     val Dawn get() = pick(0xFFF6D9B0, 0xFF5A4030)
     /** Creux (rails, jauges) et éléments inactifs. */
-    val Well get() = pick(0x242C2A24, 0x59000000)
+    val Well get() = pick(0xFFF1E5C8, 0x59000000)
     val Disabled get() = pick(0xFFC9C2AC, 0xFF46605A)
 
     /** Trait d'encre des cadres et des ombres nettes. */

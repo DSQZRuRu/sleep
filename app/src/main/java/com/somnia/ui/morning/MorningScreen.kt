@@ -187,7 +187,7 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                     SectionLabel(if (rewards.creatures.size > 1) "Ils sont venus cette nuit" else "Une visite cette nuit")
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         rewards.creatures.forEachIndexed { i, cr ->
-                            CreatureReveal(cr, isNew = cr.id in rewards.newCreatureIds, delayMs = i * 350L, Modifier.weight(1f))
+                            CreatureReveal(cr, isNew = cr.id in rewards.newCreatureIds, ui.sketches[cr.id], delayMs = i * 350L, Modifier.weight(1f))
                         }
                     }
                 } else Text("Aucune créature n'est venue : elles n'apparaissent qu'après au moins 3 h de vrai sommeil.",
@@ -308,15 +308,17 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
 }
 
 @Composable
-private fun CreatureReveal(creature: DreamCreature, isNew: Boolean, delayMs: Long, modifier: Modifier = Modifier) {
+private fun CreatureReveal(creature: DreamCreature, isNew: Boolean, sketch: Pair<com.somnia.domain.game.SleepPose, Boolean>?, delayMs: Long, modifier: Modifier = Modifier) {
     var visible by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { delay(delayMs); visible = 1 }
     AnimatedVisibility(visible == 1, modifier, enter = fadeIn() + scaleIn(spring(Spring.DampingRatioLowBouncy))) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            CreatureView(creature, Modifier.size(86.dp))
-            Text(creature.name, style = MaterialTheme.typography.titleSmall)
+            if (sketch != null) com.somnia.ui.components.SketchCard(creature, sketch.first, 1, Modifier.fillMaxWidth())
+            else CreatureView(creature, Modifier.size(86.dp))
+            Text(creature.name, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.titleSmall)
             Text(creature.rarity.label, style = MaterialTheme.typography.labelSmall, color = rarityColor(creature.rarity))
             if (isNew) Text("NOUVEAU", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Gold)
+            else if (sketch?.second == true) Text("NOUVEAU CROQUIS", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Teal, textAlign = TextAlign.Center)
             else Text("DOUBLON ☆", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
         }
     }
