@@ -36,7 +36,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.somnia.ui.components.InkDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import com.somnia.ui.components.InkOutlinedButton as OutlinedButton
@@ -304,7 +304,7 @@ fun JournalScreen(vm: JournalViewModel) {
     pickSlot?.let { slot ->
         if (slot == REPLACE) {
             val candidate = replaceCandidate
-            AlertDialog(
+            InkDialog(
                 onDismissRequest = { pickSlot = null },
                 title = { Text("Le lit est plein") },
                 text = {
@@ -322,7 +322,7 @@ fun JournalScreen(vm: JournalViewModel) {
             )
         } else {
             val candidates = ui.owned.filter { it.slot == null }.sortedByDescending { it.bonusPct }
-            AlertDialog(
+            InkDialog(
                 onDismissRequest = { pickSlot = null },
                 title = { Text("Installer dans le lit") },
                 text = {
@@ -452,7 +452,7 @@ private fun CreatureDialog(
 ) {
     val c = entry.creature
     val o = entry.owned
-    AlertDialog(
+    InkDialog(
         onDismissRequest = onDismiss,
         icon = { CreatureView(c, Modifier.size(120.dp), level = o?.level ?: 1) },
         title = {
@@ -652,7 +652,7 @@ private fun ExpeditionCard(regionIndex: Int, progress: Int, stage: com.somnia.do
     picked?.let { i ->
         val r = regions[i]
         val done = i < regionIndex
-        AlertDialog(
+        InkDialog(
             onDismissRequest = { picked = null },
             title = { Text(if (done) r.chapterTitle else if (i == regionIndex) r.name else "Terre inconnue") },
             text = {
@@ -663,7 +663,7 @@ private fun ExpeditionCard(regionIndex: Int, progress: Int, stage: com.somnia.do
         )
     }
     if (reading) {
-        AlertDialog(
+        InkDialog(
             onDismissRequest = { reading = false },
             title = { Text("L'histoire de Brumi") },
             text = {
@@ -680,7 +680,7 @@ private fun ExpeditionCard(regionIndex: Int, progress: Int, stage: com.somnia.do
 }
 
 /** Couleur du tampon selon la famille du badge. */
-private fun stampColor(f: com.somnia.domain.game.BadgeFamily): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (f) {
+internal fun stampColor(f: com.somnia.domain.game.BadgeFamily): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (f) {
     com.somnia.domain.game.BadgeFamily.NIGHTS -> 0xFFF0C25E
     com.somnia.domain.game.BadgeFamily.SLEEP -> 0xFF8FBAD0
     com.somnia.domain.game.BadgeFamily.CREATURES -> 0xFF9CCB9A

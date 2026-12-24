@@ -30,7 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material3.AlertDialog
+import com.somnia.ui.components.InkDialog
 import com.somnia.ui.components.InkChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -522,7 +522,7 @@ fun NightDetailScreen(vm: NightDetailViewModel, onBack: () -> Unit) {
     if (editing && s != null) {
         var bed by remember { mutableStateOf(Clock.minuteOfDay(s.startTime)) }
         var wake by remember { mutableStateOf(Clock.minuteOfDay(s.endTime ?: s.wakeTime)) }
-        AlertDialog(
+        InkDialog(
             onDismissRequest = { editing = false },
             title = { Text("Corriger les heures") },
             text = {
@@ -543,7 +543,7 @@ fun NightDetailScreen(vm: NightDetailViewModel, onBack: () -> Unit) {
     }
 
     if (confirm) {
-        AlertDialog(
+        InkDialog(
             onDismissRequest = { confirm = false },
             title = { Text("Supprimer cette nuit ?") },
             text = { Text("Les données de la nuit seront effacées. Les récompenses déjà gagnées sont conservées.") },
@@ -562,7 +562,7 @@ private fun AddNightDialog(onDismiss: () -> Unit, onAdd: (eveningDay: Long, bedM
     var bed by remember { mutableStateOf(23 * 60) }
     var wake by remember { mutableStateOf(7 * 60) }
     val fmt = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRENCH)
-    AlertDialog(
+    InkDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ajouter une nuit") },
         text = {

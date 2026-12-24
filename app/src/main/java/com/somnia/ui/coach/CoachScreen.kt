@@ -276,7 +276,7 @@ private fun ActiveProgram(ui: CoachUi, program: CoachProgram, progress: ProgramP
             else -> TextButton(onClick = { confirm = true }) { Text("Abandonner le programme", color = SomniaColors.Muted) }
         }
     }
-    if (confirm) androidx.compose.material3.AlertDialog(
+    if (confirm) com.somnia.ui.components.InkDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Abandonner ce programme ?") },
         text = { Text("Les soirs déjà réussis ne seront pas gardés.") },

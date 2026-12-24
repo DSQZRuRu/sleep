@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.AlertDialog
+import com.somnia.ui.components.InkDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.somnia.ui.components.InkOutlinedButton as OutlinedButton
@@ -118,7 +118,7 @@ fun TrackingScreen(status: TrackingStatus, stage: CompanionStage, friends: List<
     }
 
     if (confirm) {
-        AlertDialog(
+        InkDialog(
             onDismissRequest = { confirm = false },
             title = { Text("Terminer la nuit ?") },
             text = { Text("Votre nuit sera analysée et les récompenses révélées. Moins de 20 minutes de suivi ne sont pas conservées.") },

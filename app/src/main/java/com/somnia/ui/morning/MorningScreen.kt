@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import com.somnia.ui.components.inked
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -266,8 +267,8 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                             SectionLabel("Nouveaux badges")
                             rewards.badges.forEach { b ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(40.dp).background(SomniaColors.SurfaceHigh, CircleShape), contentAlignment = Alignment.Center) {
-                                        Text(b.symbol, color = SomniaColors.Gold)
+                                    Box(Modifier.size(46.dp).inked(com.somnia.ui.journal.stampColor(b.family), 23.dp, border = 2.dp, shadow = 2.dp), contentAlignment = Alignment.Center) {
+                                        com.somnia.ui.components.InkSymbol(b.symbol, SomniaColors.Ink, 24.dp)
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     Column { Text(b.name); Text(b.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted) }
@@ -465,7 +466,7 @@ private fun RewardCard(rewards: StoredRewards, souvenirs: List<com.somnia.domain
         }
     }
     chapter?.let { r ->
-        androidx.compose.material3.AlertDialog(
+        com.somnia.ui.components.InkDialog(
             onDismissRequest = { chapter = null },
             title = { Text(r.chapterTitle) },
             text = { Text(r.chapter) },

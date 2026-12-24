@@ -9,7 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.AlertDialog
+import com.somnia.ui.components.InkDialog
 import com.somnia.ui.components.InkChip as FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -207,7 +207,7 @@ fun SettingsScreen(vm: SettingsViewModel, updates: UpdateViewModel, onBack: () -
             ) { Text("Annuler mes tests passés") }
             devToolsMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Teal) }
             confirmReset?.let { dust ->
-                AlertDialog(
+                InkDialog(
                     onDismissRequest = { confirmReset = null },
                     title = { Text("Annuler les tests passés ?") },
                     text = {
@@ -271,7 +271,7 @@ fun SettingsScreen(vm: SettingsViewModel, updates: UpdateViewModel, onBack: () -
             }
             backupMsg?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Teal) }
             pendingRestore?.let { uri ->
-                AlertDialog(
+                InkDialog(
                     onDismissRequest = { pendingRestore = null },
                     title = { Text("Restaurer cette sauvegarde ?") },
                     text = { Text("Vos données actuelles seront remplacées par celles de la sauvegarde, puis l'app redémarrera.") },
@@ -290,7 +290,7 @@ fun SettingsScreen(vm: SettingsViewModel, updates: UpdateViewModel, onBack: () -
     }
 
     if (confirmErase) {
-        AlertDialog(
+        InkDialog(
             onDismissRequest = { confirmErase = false },
             title = { Text("Tout effacer ?") },
             text = { Text("Nuits, profil, créatures, badges et progression seront définitivement supprimés.") },

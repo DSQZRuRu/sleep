@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.somnia.ui.components.InkDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -193,7 +193,7 @@ fun HomeScreen(
 
     if (confirmExc) {
         val possible = excUsed < EXCEPTIONAL_NIGHTS_PER_WEEK
-        AlertDialog(
+        InkDialog(
             onDismissRequest = { confirmExc = false },
             title = { Text("Soirée exceptionnelle ?") },
             text = {

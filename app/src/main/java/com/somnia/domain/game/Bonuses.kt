@@ -8,12 +8,12 @@ import kotlin.math.roundToInt
  */
 enum class BonusKind(val label: String, val condition: String, val symbol: String) {
     ON_TIME_BED("Coucher à l'heure", "si vous vous couchez à ±30 min de l'heure idéale", "☾"),
-    HEALTHY_DURATION("Juste assez", "si vous dormez entre 7 et 9 h", "◐"),
-    DEEP_SLEEP("Abysses", "si au moins 15 % de la nuit est en sommeil profond", "≋"),
+    HEALTHY_DURATION("Juste assez", "si vous dormez entre 7 et 9 h", "🎯"),
+    DEEP_SLEEP("Abysses", "si au moins 15 % de la nuit est en sommeil profond", "🌊"),
     EFFICIENCY("Au lit pour dormir", "si votre efficacité de sommeil dépasse 85 %", "✓"),
     WAKE_ON_TIME("Lever constant", "si vous vous levez à ±30 min de l'heure prévue", "☀"),
     STREAK("Élan", "augmente avec votre série (jusqu'à 7 nuits)", "🔥"),
-    COMEBACK("Rebond", "si votre score dépasse celui de la nuit précédente", "↗"),
+    COMEBACK("Rebond", "si votre score dépasse celui de la nuit précédente", "📈"),
     STARDUST("Poussière d'étoiles", "augmente la poussière gagnée chaque nuit", "✦"),
 }
 
