@@ -91,18 +91,22 @@ internal fun WanderingFriend(
     size: Dp,
     ground: Dp,
     night: Boolean,
+    /** Arrivée depuis le bord de l'image vers cette place, avant de commencer à flâner. */
+    enterTo: Offset? = null,
+    enterDelayMs: Long = 0,
 ) {
     LaunchedEffect(field, night) {
         // Le terrain a pu rétrécir (avertissement affiché) : on revient dedans au premier pas.
         var first = true
         while (true) {
             // La nuit, on somnole entre deux pas de somnambule.
-            delay(if (first) Random.nextLong(600, 2500) else if (night) Random.nextLong(5_000, 12_000) else Random.nextLong(1_500, 5_500))
+            val entering = first && enterTo != null
+            delay(if (entering) enterDelayMs else if (first) Random.nextLong(600, 2500) else if (night) Random.nextLong(5_000, 12_000) else Random.nextLong(1_500, 5_500))
             first = false
             val from = walker.pos.value
-            val to = field.next(from, others())
+            val to = if (entering) enterTo!! else field.next(from, others())
             val dist = (to - from).getDistance()
-            val speed = if (night) 16f else 34f // dp par seconde
+            val speed = if (entering) 95f else if (night) 16f else 34f // dp par seconde
             val stride = 15f
             val dir = if (to.x > from.x) 1f else -1f
             try {

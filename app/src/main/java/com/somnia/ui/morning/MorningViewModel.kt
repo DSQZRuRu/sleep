@@ -28,6 +28,9 @@ data class MorningUi(
     /** Sommeil probable avant le lancement, en attente de confirmation (les récompenses attendent). */
     val earlierSleepFrom: Long? = null,
     val resolving: Boolean = false,
+    val stage: com.somnia.domain.game.CompanionStage = com.somnia.domain.game.CompanionStage.EGG,
+    val landscape: String? = null,
+    val outfit: String? = null,
 )
 
 class MorningViewModel(private val c: AppContainer, private val sessionId: Long) : ViewModel() {
@@ -42,6 +45,8 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
             val rewards = c.gameRepository.reward(sessionId)
             val recent = c.sleepRepository.history.first().take(3).map { it.score }.reversed()
             val motion = c.sleepRepository.epochs(sessionId).map { it.motionCount }
+            val layout = c.gameRepository.room.first().layout
+            val care = c.gameRepository.state.first().companionCare
             _ui.value = MorningUi(
                 session, rewards, CompanionLogic.mood(recent), session?.morningRating,
                 factors = SleepFactor.parse(session?.factors.orEmpty()),
@@ -51,6 +56,9 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
                 },
                 dreamNote = session?.dreamNote.orEmpty(),
                 earlierSleepFrom = session?.startCandidate,
+                stage = com.somnia.domain.game.CompanionStage.forCare(care),
+                landscape = layout[com.somnia.domain.game.DecorSlot.LANDSCAPE]?.id,
+                outfit = layout[com.somnia.domain.game.DecorSlot.BRUMI]?.id,
             )
         }
     }

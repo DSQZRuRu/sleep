@@ -101,6 +101,7 @@ jobs:
           - beach beachDusk forest
           - forestNight snow autoSnowNight
           - morning morningSkip settings
+          - morningPhone morningSmall
           - small newUser
           - alarm alarmSmall wheel wheelSmall
     steps:

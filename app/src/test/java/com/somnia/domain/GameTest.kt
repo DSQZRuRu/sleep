@@ -1,5 +1,7 @@
 package com.somnia.domain
 
+import com.somnia.domain.game.CompanionLogic
+import com.somnia.domain.game.CompanionMood
 import com.somnia.domain.game.GameSnapshot
 import com.somnia.domain.game.NightSummary
 import com.somnia.domain.game.RewardEngine
@@ -107,5 +109,12 @@ class DreamAndEventsTest {
         assertTrue(p.bonusPct(c("onirion"), 10) > p.bonusPct(c("onirion"), 1))
         assertTrue(p.upgradeCost(c("onirion"), 2) > p.upgradeCost(c("plumeline"), 2))
         assertEquals(1, p.bedSlots(1)); assertEquals(3, p.bedSlots(6))
+    }
+
+    @Test fun `Brumi ne félicite pas quand il manque des heures de sommeil`() {
+        for (mood in CompanionMood.entries) {
+            assertTrue("plus tôt" in CompanionLogic.message(mood, debtMin = 646))
+            assertEquals(CompanionLogic.message(mood), CompanionLogic.message(mood, debtMin = 30))
+        }
     }
 }

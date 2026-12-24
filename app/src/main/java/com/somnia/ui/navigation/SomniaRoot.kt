@@ -107,7 +107,7 @@ fun SomniaRoot(container: AppContainer) {
         pending != null -> {
             val id = pending!!.id
             val vm = containerViewModel(key = "morning-$id") { MorningViewModel(container, id) }
-            MorningScreen(vm, onDone = {})
+            MorningScreen(vm, clock.weights, onDone = {})
         }
         else -> MainNavigation(container, clock)
     }

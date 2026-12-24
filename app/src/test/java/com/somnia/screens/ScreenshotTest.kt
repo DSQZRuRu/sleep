@@ -148,6 +148,31 @@ class ScreenshotTest {
         compose.onAllNodesWithText("Tout afficher")[0].performClick()
         settle(3000)
         shot("tall_7b_morning_all")
+        compose.onAllNodesWithText("Voir le calcul")[0].performClick()
+        settle()
+        shot("tall_7c_morning_detail")
+    }
+
+    /** Le premier coup d'œil au réveil, sur un écran normal, à l'aube et sur la plage. */
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun morningPhone() {
+        seed(revealLast = true)
+        clockAt(1440 - 470)
+        runBlocking { app.container.gameRepository.buyAndPlace("scape_beach") }
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        settle(9000)
+        shot("phone_7_morning")
+    }
+
+    @Test @Config(qualifiers = "w340dp-h640dp-xhdpi")
+    fun morningSmall() {
+        seed(revealLast = true)
+        clockAt(-60)
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { SomniaRoot(app.container) } }
+        settle(9000)
+        shot("small_7_morning")
     }
 
     /** L'accueil à chaque moment de la journée : l'heure du lever est décalée pour simuler l'horloge. */

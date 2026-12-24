@@ -136,7 +136,7 @@ fun HomeScreen(
                         stage = ui.stage, mood = ui.mood, friends = bed, slotsUnlocked = CreatureProgression.bedSlots(ui.level.level),
                         outfit = room?.layout?.get(DecorSlot.BRUMI)?.id,
                         nowMin = nowMin, wakeMin = ui.profile.targetWakeMin, bedMin = ui.idealBed, debtMin = ui.debt?.debtMin ?: 0,
-                        greeting = if (compact) "${greeting()} !" else "${greeting()} ! ${CompanionLogic.message(ui.mood)}",
+                        greeting = if (compact) "${greeting()} !" else "${greeting()} ! ${CompanionLogic.message(ui.mood, ui.debt?.debtMin ?: 0)}",
                         landscape = com.somnia.ui.game.Landscape.of(room?.layout?.get(DecorSlot.LANDSCAPE)?.id),
                         onShore = { if (scroll.value == 0) onShore(it) },
                         left = left, right = right, onFriends = onOpenJournal, onBrumiTouched = vm::brumiTouched,

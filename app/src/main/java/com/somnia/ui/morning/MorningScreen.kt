@@ -12,6 +12,21 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.zIndex
+import com.somnia.data.repository.OwnedCreature
+import com.somnia.data.repository.StoredRewards
+import com.somnia.ui.home.WalkField
+import com.somnia.ui.home.Walker
+import com.somnia.ui.home.WanderingFriend
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,7 +81,7 @@ import kotlinx.coroutines.delay
 /** Révélation animée des récompenses de la nuit, étape par étape. */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
+fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhase, Float>, onDone: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val session = ui.session
     val rewards = ui.rewards
@@ -90,19 +105,19 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
         burst++
         scoreAnim.animateTo(session.score.toFloat(), tween(1400, easing = FastOutSlowInEasing))
         phase = 2; delay(500)
-        phase = 3
+        // Les visiteurs d'abord : ils entrent dans le paysage pendant que leurs noms s'affichent.
+        phase = 3; delay(600 + (rewards?.creatures?.size ?: 0) * 350L)
+        phase = 4
         if (rewards != null) {
             val before = XpCalculator.levelFor(rewards.totalXpAfter - rewards.xpTotal)
             xpAnim.snapTo(before.xpIntoLevel / before.xpForLevel.toFloat())
-            delay(rewards.xpLines.size * 180L + 200)
+            delay(500)
             val after = XpCalculator.levelFor(rewards.totalXpAfter)
             if (rewards.levelAfter > rewards.levelBefore) {
                 xpAnim.animateTo(1f, tween(700)); xpAnim.snapTo(0f)
             }
             xpAnim.animateTo(after.xpIntoLevel / after.xpForLevel.toFloat(), tween(900))
         }
-        phase = 4; delay(400)
-        phase = 5; delay(rewards?.creatures?.size?.times(350L) ?: 0L)
         phase = 6
         if (rewards != null && (rewards.levelAfter > rewards.levelBefore || rewards.stageAfter != rewards.stageBefore ||
                 rewards.badges.isNotEmpty() || rewards.starUps.isNotEmpty())) burst++
@@ -111,30 +126,26 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize()) {
-    Column(
-        Modifier.fillMaxSize()
-            .background(Brush.verticalGradient(listOf(SomniaColors.Dawn.copy(alpha = 0.85f), androidx.compose.ui.graphics.Color.Transparent)))
-            .statusBarsPadding().navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Text("Bonjour ☀", style = MaterialTheme.typography.headlineMedium)
+    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
         if (session == null) return@Column
+        MorningScene(ui, sky, ring = phase >= 1, score = { scoreAnim.value.toInt() }, visitors = phase >= 3)
+        Column(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 16.dp).then(if (phase < 7) Modifier.navigationBarsPadding() else Modifier),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
 
         // Avant la révélation : la nuit a-t-elle commencé avant le lancement du suivi ?
         ui.earlierSleepFrom?.let { from ->
-            val fromText = com.somnia.domain.sleep.TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(from))
-            val launchText = com.somnia.domain.sleep.TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(session.startTime))
+            val fromText = TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(from))
+            val launchText = TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(session.startTime))
             val extra = ((session.startTime - from) / 60_000L).toInt()
-            CompanionView(com.somnia.domain.game.CompanionStage.YOUNG, com.somnia.domain.game.CompanionMood.SLEEPY, Modifier.size(120.dp))
             SomniaCard(accent = SomniaColors.Lavender) {
                 SectionLabel("Petite question avant vos récompenses")
                 Text("Vous dormiez déjà avant de lancer la nuit ?", style = MaterialTheme.typography.titleLarge)
                 Text(
                     "Votre téléphone n'a pas été utilisé de $fromText jusqu'à un court réveil juste avant le lancement du suivi, à $launchText. " +
-                        "Si vous dormiez pendant ce temps, Somnia ajoute ces ${com.somnia.domain.sleep.TimeMath.formatDuration(extra)} à votre nuit " +
+                        "Si vous dormiez pendant ce temps, Somnia ajoute ces ${TimeMath.formatDuration(extra)} à votre nuit " +
                         "(comptées en sommeil estimé, sans phases détaillées) avant de calculer score et récompenses.",
                     style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
                 )
@@ -142,30 +153,13 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
                     "Oui, je dormais depuis $fromText", onClick = { vm.answerEarlierSleep(true) },
                     enabled = !ui.resolving, leading = "☾", modifier = Modifier.fillMaxWidth(),
                 )
-                androidx.compose.material3.OutlinedButton(
+                OutlinedButton(
                     onClick = { vm.answerEarlierSleep(false) }, enabled = !ui.resolving, modifier = Modifier.fillMaxWidth(),
                 ) { Text("Non, j'étais éveillé") }
             }
             return@Column
         }
 
-        AnimatedVisibility(phase >= 1, enter = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBouncy))) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                com.somnia.ui.components.GlowRing(session.score / 100f, Modifier.size(180.dp), strokeFraction = 0.08f, durationMs = 1400) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("${scoreAnim.value.toInt()}", style = MaterialTheme.typography.displayMedium)
-                        Text("SCORE", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                Text(SleepScoreCalculator.label(session.score), style = MaterialTheme.typography.titleLarge)
-            }
-        }
-
-        if (session.exceptional) Text("✦ Soirée exceptionnelle : série en pause, aucune pénalité de régularité.",
-            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold)
-        if (session.autoStarted) Text("☾ Nuit suivie automatiquement, à partir du moment où vous avez lâché le téléphone.",
-            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
         AnimatedVisibility(phase >= 2, enter = fadeIn() + slideInVertically { it / 3 }) {
             SomniaCard {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -178,87 +172,29 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
                     }
                 }
                 if (session.hasStages) com.somnia.ui.components.StageBar(session.lightMin, session.deepMin, session.awakeMin)
-                if (session.snoreMinutes > 0) Text("Sons réguliers (ronflements probables) : ${session.snoreMinutes} min",
-                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-            }
-        }
-
-        if (ui.phoneNotOnBed) {
-            AnimatedVisibility(phase >= 2, enter = fadeIn()) {
-                SomniaCard(accent = SomniaColors.Awake) {
-                    SectionLabel("Téléphone sur le matelas ?")
-                    Text("Le capteur n'a presque rien senti de la nuit : le téléphone était sans doute posé à côté du lit. " +
-                        "Posez-le sur le matelas, près de l'oreiller, pour que les phases soient fiables.",
-                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                }
+                if (session.exceptional) Note("✦ Soirée exceptionnelle : série en pause, aucune pénalité de régularité.", SomniaColors.Gold)
+                if (session.autoStarted) Note("☾ Suivie automatiquement, dès que vous avez lâché le téléphone.")
+                if (session.snoreMinutes > 0) Note("Sons réguliers (ronflements probables) : ${session.snoreMinutes} min")
+                if (ui.phoneNotOnBed) Note("Le capteur n'a presque rien senti : posez le téléphone sur le matelas, près de l'oreiller, " +
+                    "pour des phases fiables.", SomniaColors.Awake)
             }
         }
 
         if (rewards != null) {
-            AnimatedVisibility(phase >= 2, enter = fadeIn() + slideInVertically { it / 3 }) {
-                DreamReveal(rewards)
-            }
-
-            if (rewards.expeditionSteps > 0 || rewards.fullMoon) {
-                AnimatedVisibility(phase >= 4, enter = fadeIn() + slideInVertically { it / 3 }) {
-                    ExpeditionReveal(rewards)
-                }
-            }
-
-            AnimatedVisibility(phase >= 3, enter = fadeIn()) {
-                SomniaCard {
-                    SectionLabel("Points d'expérience")
-                    rewards.xpLines.forEachIndexed { i, line ->
-                        var shown by remember { mutableIntStateOf(0) }
-                        LaunchedEffect(Unit) { delay(i * 180L); shown = 1 }
-                        AnimatedVisibility(shown == 1, enter = fadeIn() + slideInVertically { -it }) {
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(line.label)
-                                Text("+${line.xp} XP", color = SomniaColors.Gold)
-                            }
+            AnimatedVisibility(phase >= 3, enter = fadeIn() + slideInVertically { it / 3 }) {
+                if (rewards.creatures.isNotEmpty()) SomniaCard(accent = SomniaColors.Teal) {
+                    SectionLabel(if (rewards.creatures.size > 1) "Ils sont venus cette nuit" else "Une visite cette nuit")
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rewards.creatures.forEachIndexed { i, cr ->
+                            CreatureReveal(cr, isNew = cr.id in rewards.newCreatureIds, delayMs = i * 350L, Modifier.weight(1f))
                         }
                     }
-                    if (rewards.xpLines.isEmpty()) Text("Pas d'XP cette nuit — chaque nuit est un nouveau départ.", color = SomniaColors.Muted)
-                    Spacer(Modifier.height(4.dp))
-                    ProgressBar(xpAnim.value, color = SomniaColors.Gold)
-                    Text(
-                        if (rewards.levelAfter > rewards.levelBefore) "✦ Niveau ${rewards.levelAfter} atteint !" else "Niveau ${rewards.levelAfter}",
-                        color = if (rewards.levelAfter > rewards.levelBefore) SomniaColors.Gold else SomniaColors.Muted,
-                    )
-                }
+                } else Text("Aucune créature n'est venue : elles n'apparaissent qu'après au moins 3 h de vrai sommeil.",
+                    color = SomniaColors.Muted, textAlign = TextAlign.Center)
             }
 
             AnimatedVisibility(phase >= 4, enter = fadeIn() + slideInVertically { it / 3 }) {
-                SomniaCard {
-                    SectionLabel("Série")
-                    Text(
-                        when {
-                            rewards.freezeUsed -> "🛡 Protection utilisée : votre série de ${rewards.streakAfter} nuits est sauvée."
-                            rewards.streakBroken -> "La série repart à ${rewards.streakAfter}. Ce soir, on recommence ensemble."
-                            rewards.streakAfter > 0 -> "🔥 ${rewards.streakAfter} nuit${if (rewards.streakAfter > 1) "s" else ""} régulière${if (rewards.streakAfter > 1) "s" else ""} d'affilée"
-                            else -> "Une nuit régulière (6 h+ de sommeil, coucher à ±45 min de l'heure idéale ou de votre heure habituelle) lance une série."
-                        }
-                    )
-                }
-            }
-
-            if (rewards.creatures.isNotEmpty()) {
-                AnimatedVisibility(phase >= 5, enter = fadeIn()) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        SectionLabel("Créatures du rêve venues cette nuit")
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            rewards.creatures.forEachIndexed { i, cr ->
-                                CreatureReveal(cr, isNew = cr.id in rewards.newCreatureIds, delayMs = i * 350L, Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            } else {
-                AnimatedVisibility(phase >= 5) {
-                    Text("Aucune créature n'est venue : elles n'apparaissent qu'après au moins 3 h de vrai sommeil.",
-                        color = SomniaColors.Muted, textAlign = TextAlign.Center)
-                }
+                RewardCard(rewards, xpProgress = { xpAnim.value })
             }
 
             AnimatedVisibility(phase >= 6, enter = fadeIn() + scaleIn()) {
@@ -351,12 +287,18 @@ fun MorningScreen(vm: MorningViewModel, onDone: () -> Unit) {
                     Text("Après quelques semaines, l'onglet Coach vous montrera ce qui aide VOTRE sommeil.",
                         style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
                 }
-                GameButton("Commencer la journée", onClick = { vm.done(); onDone() }, modifier = Modifier.fillMaxWidth(), leading = "☀")
             }
         }
+        }
+    }
+    // Toujours à portée de pouce : le ressenti et le journal restent facultatifs.
+    AnimatedVisibility(session != null && ui.earlierSleepFrom == null && (phase >= 7 || rewards == null), enter = fadeIn() + slideInVertically { it }) {
+        GameButton("Commencer la journée", onClick = { vm.done(); onDone() }, leading = "☀",
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp))
+    }
     }
     if (phase in 1..6 && rewards != null) com.somnia.ui.components.ChipButton(
-        "Tout afficher", onClick = { skipped++ },
+        "Tout afficher", onClick = { skipped++ }, color = SomniaColors.Moon,
         modifier = Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp),
     )
     SparkleBurst(burst.takeIf { it > 0 }, Modifier.fillMaxSize())
@@ -386,70 +328,96 @@ fun rarityColor(r: Rarity) = when (r) {
 }
 
 
-/** Éclat de rêve : score de sommeil + bonus des créatures du lit, puis poussière d'étoiles. */
 @Composable
-private fun DreamReveal(rewards: com.somnia.data.repository.StoredRewards) {
-    val total = remember { Animatable(rewards.dreamBase.toFloat()) }
-    var shown by remember { mutableIntStateOf(0) }
-    LaunchedEffect(rewards) {
-        for (i in 1..rewards.dreamLines.size) { delay(350); shown = i }
-        delay(300)
-        total.animateTo(rewards.dreamScore.toFloat(), tween(900, easing = FastOutSlowInEasing))
-        shown = rewards.dreamLines.size + 1
-    }
-    SomniaCard {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                SectionLabel("Éclat de rêve")
-                Text("Score de sommeil ${rewards.dreamBase} + bonus du lit", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-            }
-            Text("${total.value.toInt()}", style = MaterialTheme.typography.displayMedium, color = SomniaColors.Gold)
-        }
-        rewards.event?.let {
-            Text("${it.symbol} ${it.name}", style = MaterialTheme.typography.labelSmall, color = SomniaColors.readable(androidx.compose.ui.graphics.Color(it.accent)))
-        }
-        rewards.dreamLines.forEachIndexed { i, line ->
-            AnimatedVisibility(shown > i, enter = fadeIn() + slideInVertically { -it }) {
-                Row(Modifier.fillMaxWidth()) {
-                    Text(line.label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
-                        color = if (line.active) SomniaColors.Moon else SomniaColors.Muted)
-                    Text(if (line.active) "+${line.pct} %" else "condition non remplie", style = MaterialTheme.typography.bodySmall,
-                        color = if (line.active) SomniaColors.Gold else SomniaColors.Muted)
-                }
+private fun Note(text: String, color: androidx.compose.ui.graphics.Color = SomniaColors.Muted) =
+    Text(text, style = MaterialTheme.typography.bodySmall, color = color)
+
+/** Le paysage de l'utilisateur au réveil : le score dans le ciel, Brumi dessous, et les visiteurs de la nuit qui arrivent. */
+@Composable
+private fun MorningScene(
+    ui: MorningUi, sky: Map<com.somnia.domain.sleep.DayPhase, Float>, ring: Boolean, score: () -> Int, visitors: Boolean,
+) {
+    val session = ui.session ?: return
+    val inset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(450.dp + inset).clip(shape)) {
+        val w = maxWidth
+        com.somnia.ui.game.DreamScape(sky, com.somnia.ui.game.Landscape.of(ui.landscape), Modifier.matchParentSize())
+        val brumi = 150.dp
+        val ground = maxHeight - 40.dp
+        val friend = 78.dp
+        val field = WalkField(center = w.value / 2, edge = 42f, brumi = brumi.value, back = -30f, front = 20f)
+        val walkers = remember { mutableMapOf<String, Walker>() }
+        if (visitors) ui.rewards?.creatures.orEmpty().distinctBy { it.id }.take(3).forEachIndexed { i, cr ->
+            key(cr.id) {
+                val home = field.home(i)
+                val walker = remember { walkers.getOrPut(cr.id) { Walker(Offset(if (home.x < w.value / 2) -60f else w.value + 60f, home.y)) } }
+                WanderingFriend(OwnedCreature(cr, 1, null, 1), walker, { walkers.values.filter { it !== walker }.map { it.pos.value } },
+                    field, friend, ground, night = false, enterTo = home, enterDelayMs = i * 450L)
             }
         }
-        if (rewards.dreamLines.isEmpty()) {
-            Text("Installez des créatures dans votre lit (onglet Carnet) pour faire briller vos nuits.",
-                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-        }
-        AnimatedVisibility(shown > rewards.dreamLines.size, enter = fadeIn() + scaleIn()) {
-            Column {
-                Row(Modifier.fillMaxWidth()) {
-                    Text("Poussière d'étoiles", Modifier.weight(1f))
-                    Text("+${rewards.stardustGained} ✦", color = SomniaColors.Gold, style = MaterialTheme.typography.titleMedium)
+        CompanionView(ui.rewards?.stageAfter ?: ui.stage, ui.mood,
+            Modifier.zIndex(1f).size(brumi).offset(x = (w - brumi) / 2, y = ground - brumi * 0.87f), outfit = ui.outfit)
+        Column(Modifier.fillMaxWidth().padding(top = inset + 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("Bonjour ☀", style = MaterialTheme.typography.headlineMedium, color = SomniaColors.Moon)
+            Spacer(Modifier.height(6.dp))
+            AnimatedVisibility(ring, enter = fadeIn() + scaleIn(spring(Spring.DampingRatioMediumBouncy))) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    com.somnia.ui.components.GlowRing(session.score / 100f,
+                        Modifier.size(136.dp).background(SomniaColors.PanelTop.copy(alpha = 0.88f), CircleShape), strokeFraction = 0.09f, durationMs = 1400) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${score()}", style = MaterialTheme.typography.displayMedium)
+                            Text("SCORE", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(SleepScoreCalculator.label(session.score), Modifier.background(SomniaColors.PanelTop.copy(alpha = 0.88f), RoundedCornerShape(50))
+                        .padding(horizontal = 16.dp, vertical = 5.dp), style = MaterialTheme.typography.titleMedium, color = SomniaColors.Moon)
                 }
-                rewards.stardustLines.filter { it.active }.forEach {
-                    Text("${it.label} : +${it.pct} %", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                }
-                if (rewards.duplicateStardust > 0) Text("Doublons au-delà de 5 étoiles dissous en poussière : +${rewards.duplicateStardust} ✦",
-                    style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
             }
         }
     }
 }
 
-
+/** Tous les gains de la nuit en une carte : trois chiffres, le niveau, et le calcul complet sur demande. */
 @Composable
-private fun ExpeditionReveal(rewards: com.somnia.data.repository.StoredRewards) {
+private fun RewardCard(rewards: StoredRewards, xpProgress: () -> Float) {
+    var detail by remember { mutableStateOf(false) }
     var chapter by remember { mutableStateOf<com.somnia.domain.game.DreamRegion?>(null) }
+    val levelUp = rewards.levelAfter > rewards.levelBefore
     SomniaCard(accent = SomniaColors.Gold) {
-        SectionLabel("Monde des rêves")
-        if (rewards.fullMoon) Text("◯ Nuit de pleine lune", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Gold)
-        if (rewards.expeditionSteps > 0) Text("Expédition : Brumi a avancé de ${rewards.expeditionSteps} étape${if (rewards.expeditionSteps > 1) "s" else ""}",
-            style = MaterialTheme.typography.titleSmall)
+        SectionLabel("Vos gains")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Gain("✦", "+${rewards.stardustGained}", "Poussière", Modifier.weight(1f))
+            Gain("⭐", "+${rewards.xpTotal}", "XP", Modifier.weight(1f))
+            Gain("🔥", "${rewards.streakAfter}", if (rewards.streakAfter > 1) "Nuits de suite" else "Série", Modifier.weight(1f))
+        }
+        ProgressBar(xpProgress(), color = SomniaColors.Gold)
+        Text(if (levelUp) "✦ Niveau ${rewards.levelAfter} atteint !" else "Niveau ${rewards.levelAfter}",
+            style = MaterialTheme.typography.titleSmall, color = if (levelUp) SomniaColors.Gold else SomniaColors.Muted)
+        when {
+            rewards.freezeUsed -> Note("🛡 Protection utilisée : votre série de ${rewards.streakAfter} nuits est sauvée.", SomniaColors.Teal)
+            rewards.streakBroken -> Note("La série repart à ${rewards.streakAfter}. Ce soir, on recommence ensemble.")
+            rewards.streakAfter == 0 -> Note("Une nuit régulière (6 h+ de sommeil, coucher à ±45 min de l'heure idéale ou de votre heure habituelle) lance une série.")
+        }
+        rewards.event?.let { Note("${it.symbol} ${it.name}", SomniaColors.readable(androidx.compose.ui.graphics.Color(it.accent))) }
+        if (rewards.fullMoon) Note("◯ Nuit de pleine lune", SomniaColors.Gold)
+        if (rewards.expeditionSteps > 0) Note("🧭 Expédition : Brumi a avancé de ${rewards.expeditionSteps} étape${if (rewards.expeditionSteps > 1) "s" else ""}", SomniaColors.Moon)
         rewards.regionsCompleted.forEach { r ->
             Text("✦ ${r.name} explorée ! +${r.rewardStardust} ✦", color = SomniaColors.readable(androidx.compose.ui.graphics.Color(r.accent)))
-            androidx.compose.material3.OutlinedButton(onClick = { chapter = r }, modifier = Modifier.fillMaxWidth()) { Text("Lire : ${r.chapterTitle}") }
+            OutlinedButton(onClick = { chapter = r }, modifier = Modifier.fillMaxWidth()) { Text("Lire : ${r.chapterTitle}") }
+        }
+        com.somnia.ui.components.ChipButton(if (detail) "Masquer le calcul" else "Voir le calcul", onClick = { detail = !detail })
+        AnimatedVisibility(detail) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                rewards.xpLines.forEach { Line(it.label, "+${it.xp} XP") }
+                Line("Éclat de rêve", "${rewards.dreamScore}")
+                Note("Score de sommeil ${rewards.dreamBase} + bonus du lit. Il fait venir la poussière d'étoiles.")
+                rewards.dreamLines.forEach { Line(it.label, if (it.active) "+${it.pct} %" else "condition non remplie", it.active) }
+                if (rewards.dreamLines.isEmpty()) Note("Installez des créatures dans votre lit (onglet Carnet) pour faire briller vos nuits.")
+                rewards.stardustLines.filter { it.active }.forEach { Line("✦ ${it.label}", "+${it.pct} %") }
+                if (rewards.duplicateStardust > 0) Line("Doublons au-delà de 5 étoiles", "+${rewards.duplicateStardust} ✦")
+            }
         }
     }
     chapter?.let { r ->
@@ -459,5 +427,22 @@ private fun ExpeditionReveal(rewards: com.somnia.data.repository.StoredRewards) 
             text = { Text(r.chapter) },
             confirmButton = { androidx.compose.material3.TextButton(onClick = { chapter = null }) { Text("Fermer") } },
         )
+    }
+}
+
+@Composable
+private fun Gain(icon: String, value: String, label: String, modifier: Modifier) {
+    Column(modifier.background(SomniaColors.Well, RoundedCornerShape(20.dp)).padding(vertical = 10.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Text("$icon $value", style = MaterialTheme.typography.titleLarge, color = SomniaColors.Gold, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+private fun Line(label: String, value: String, active: Boolean = true) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (active) SomniaColors.Moon else SomniaColors.Muted)
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = if (active) SomniaColors.Gold else SomniaColors.Muted)
     }
 }
