@@ -138,6 +138,8 @@ private val icons: Map<String, Int> = mapOf(
     "🍄" to R.drawable.ic_ink_mushroom, "🐚" to R.drawable.ic_ink_shell, "🍾" to R.drawable.ic_ink_bottle, "🎵" to R.drawable.ic_ink_music,
     "⚡" to R.drawable.ic_ink_bolt, "☂" to R.drawable.ic_ink_umbrella, "☁" to R.drawable.ic_ink_cloud, "🗝" to R.drawable.ic_ink_key,
     "🎈" to R.drawable.ic_ink_balloon, "🔘" to R.drawable.ic_ink_button, "🏮" to R.drawable.ic_ink_lantern, "🔔" to R.drawable.ic_ink_bell,
+    // Badges
+    "🥚" to R.drawable.ic_ink_egg, "✯" to R.drawable.ic_ink_constellation, "⛯" to R.drawable.ic_ink_lighthouse,
 )
 
 /** Icône dessinée correspondant à un symbole, s'il y en a une. */

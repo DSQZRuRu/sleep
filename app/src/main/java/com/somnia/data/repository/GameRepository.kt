@@ -169,6 +169,14 @@ class GameRepository(private val db: SomniaDatabase) {
         dao.setSlot(creatureId, slot)
     }
 
+    /** Installe ces créatures dans l'ordre des places ; les autres retournent au carnet. */
+    suspend fun fillBed(ids: List<String>) = db.withTransaction {
+        val state = dao.state() ?: GameStateEntity()
+        val slots = CreatureProgression.bedSlots(XpCalculator.levelFor(state.totalXp).level)
+        for (slot in 0 until 3) dao.clearSlot(slot)
+        ids.take(slots).forEachIndexed { slot, id -> dao.setSlot(id, slot) }
+    }
+
     /** Poussière gagnée par les vraies nuits (base de la remise à zéro). */
     suspend fun stardustFromNights(): Int = dao.stardustEarnedFromNights()
 

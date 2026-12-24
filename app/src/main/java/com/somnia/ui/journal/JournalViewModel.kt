@@ -8,6 +8,7 @@ import com.somnia.data.repository.Clock
 import com.somnia.data.repository.OwnedCreature
 import com.somnia.data.repository.toSummary
 import com.somnia.domain.game.BadgeCatalog
+import com.somnia.domain.game.BedAdvisor
 import com.somnia.domain.game.ChallengeCatalog
 import com.somnia.domain.game.ChallengeProgress
 import com.somnia.domain.game.CompanionLogic
@@ -16,6 +17,7 @@ import com.somnia.domain.game.CompanionStage
 import com.somnia.domain.game.CreatureProgression
 import com.somnia.domain.game.DreamCreature
 import com.somnia.domain.game.DreamCreatureCatalog
+import com.somnia.domain.game.EquippedCreature
 import com.somnia.domain.game.EventCalendar
 import com.somnia.domain.game.SeasonalEvent
 import com.somnia.domain.game.WeekKey
@@ -33,7 +35,8 @@ import java.time.LocalDate
 data class CreatureEntry(val creature: DreamCreature, val owned: OwnedCreature?) {
     val count get() = owned?.count ?: 0
 }
-data class BadgeEntry(val id: String, val name: String, val description: String, val symbol: String, val unlocked: Boolean)
+data class BadgeEntry(val id: String, val name: String, val description: String, val symbol: String, val unlocked: Boolean,
+    val family: com.somnia.domain.game.BadgeFamily)
 
 data class JournalUi(
     val game: GameStateEntity = GameStateEntity(),
@@ -47,6 +50,8 @@ data class JournalUi(
     val badges: List<BadgeEntry> = emptyList(),
     val bed: List<OwnedCreature?> = listOf(null, null, null),
     val slotsUnlocked: Int = 1,
+    /** Lit le plus utile d'après les dernières nuits, s'il y a mieux que l'actuel. */
+    val bedIdea: BedAdvisor.Idea? = null,
     val activeEvent: SeasonalEvent? = null,
     val nextEvent: SeasonalEvent? = null,
     val daysToNextEvent: Long = 0,
@@ -161,15 +166,27 @@ class JournalViewModel(private val c: AppContainer) : ViewModel() {
             },
             creatures = DreamCreatureCatalog.all.map { CreatureEntry(it, byId[it.id]) },
             eventCreatures = (DreamCreatureCatalog.eventCreatures + DreamCreatureCatalog.moonCreatures).map { CreatureEntry(it, byId[it.id]) },
-            badges = BadgeCatalog.all.map { BadgeEntry(it.id, it.name, it.description, it.symbol, it.id in b.badges) },
+            badges = BadgeCatalog.all.map { BadgeEntry(it.id, it.name, it.description, it.symbol, it.id in b.badges, it.family) },
             bed = (0 until 3).map { slot -> owned.firstOrNull { it.slot == slot } },
             slotsUnlocked = CreatureProgression.bedSlots(level.level),
+            bedIdea = BedAdvisor.suggest(
+                owned.map { BedAdvisor.Candidate(EquippedCreature(it.creature, it.level, it.stars), it.slot != null) },
+                CreatureProgression.bedSlots(level.level),
+                // Du plus ancien au plus récent, pour que « mieux que la veille » ait un sens.
+                b.history.filter { !it.exceptional }.take(14).map { it.toSummary() }.reversed(), b.game.streak, active?.id,
+            ),
             activeEvent = active,
             nextEvent = next,
             tracking = com.somnia.domain.game.TrackingStreak.compute(b.history.map { Clock.nightDay(it.startTime) }.toSet(), Clock.today()),
             daysToNextEvent = next?.let { java.time.temporal.ChronoUnit.DAYS.between(today, it.nextStart(today)) } ?: 0,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JournalUi())
+
+    /** Remplace les occupants du lit par la composition proposée. */
+    fun useBedIdea() {
+        val ids = ui.value.bedIdea?.ids ?: return
+        viewModelScope.launch { c.gameRepository.fillBed(ids) }
+    }
 
     fun equip(id: String, slot: Int) { viewModelScope.launch { c.gameRepository.equip(id, slot) } }
     fun unequip(id: String) { viewModelScope.launch { c.gameRepository.unequip(id) } }

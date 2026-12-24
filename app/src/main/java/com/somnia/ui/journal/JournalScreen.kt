@@ -149,6 +149,13 @@ fun JournalScreen(vm: JournalViewModel) {
                         )
                     }
                 }
+                ui.bedIdea?.let { idea ->
+                    com.somnia.ui.components.InkOutlinedButton(onClick = vm::useBedIdea, modifier = Modifier.fillMaxWidth()) {
+                        Text("Composer le lit d'après mes nuits", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Moon, textAlign = TextAlign.Center)
+                    }
+                    Text("${idea.names} : environ +${idea.expectedPct} % par nuit, d'après vos ${idea.nights} dernières nuits.",
+                        style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                }
                 if (brumi > 0) Text("☾ ${CompanionLogic.NAME} dort avec vous : +$brumi % d'Éclat", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Lavender)
                 synergy?.let { (label, pct) -> Text("✧ $label : +$pct % d'Éclat", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Teal) }
                 if (ui.game.bestDream > 0) Text("Meilleur Éclat : ${ui.game.bestDream}", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
@@ -252,9 +259,9 @@ fun JournalScreen(vm: JournalViewModel) {
         items(ui.badges.sortedBy { !it.unlocked }, key = { it.id }) { b ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 // Un tampon : plein et cerné une fois gagné, à peine esquissé avant.
-                Box(Modifier.size(62.dp).inked(if (b.unlocked) SomniaColors.fill(SomniaColors.Gold) else SomniaColors.Well, 31.dp, border = 2.dp,
+                Box(Modifier.size(62.dp).inked(if (b.unlocked) stampColor(b.family) else SomniaColors.Well, 31.dp, border = 2.dp,
                     shadow = if (b.unlocked) 2.dp else 0.dp, line = if (b.unlocked) SomniaColors.Line else SomniaColors.tint(0.2f)), contentAlignment = Alignment.Center) {
-                    Text(b.symbol, style = MaterialTheme.typography.headlineSmall, color = if (b.unlocked) SomniaColors.Ink else SomniaColors.tint(0.35f))
+                    com.somnia.ui.components.InkSymbol(b.symbol, if (b.unlocked) SomniaColors.Ink else SomniaColors.tint(0.35f), 32.dp)
                 }
                 Text(b.name, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, color = if (b.unlocked) SomniaColors.Moon else SomniaColors.Muted)
                 Text(b.description, style = MaterialTheme.typography.bodySmall.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto, localeList = androidx.compose.ui.text.intl.LocaleList("fr")),
@@ -340,6 +347,15 @@ fun JournalScreen(vm: JournalViewModel) {
 private const val REPLACE = -100
 
 @Composable
+/** Couleur du tampon selon la famille du badge. */
+private fun stampColor(f: com.somnia.domain.game.BadgeFamily): androidx.compose.ui.graphics.Color = androidx.compose.ui.graphics.Color(when (f) {
+    com.somnia.domain.game.BadgeFamily.NIGHTS -> 0xFFF0C25E
+    com.somnia.domain.game.BadgeFamily.SLEEP -> 0xFF8FBAD0
+    com.somnia.domain.game.BadgeFamily.CREATURES -> 0xFF9CCB9A
+    com.somnia.domain.game.BadgeFamily.JOURNEY -> 0xFFE8955A
+    com.somnia.domain.game.BadgeFamily.SEASONS -> 0xFFE3A79A
+})
+
 private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
