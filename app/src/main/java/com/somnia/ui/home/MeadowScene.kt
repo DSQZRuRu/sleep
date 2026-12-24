@@ -5,6 +5,7 @@ import com.somnia.ui.components.InkShape
 import com.somnia.ui.components.inked
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -88,6 +90,9 @@ internal fun MeadowScene(
     right: List<RoundAction>,
     onFriends: () -> Unit,
     onBrumiTouched: () -> Unit,
+    /** Créature dont on suit la trace ce soir : sa silhouette guette au bord du pré. */
+    lurking: com.somnia.domain.game.DreamCreature? = null,
+    onLurking: () -> Unit = {},
 ) {
     val phase = DayCycle.phase(nowMin, wakeMin, bedMin)
     var line by remember { mutableStateOf<String?>(null) }
@@ -131,6 +136,27 @@ internal fun MeadowScene(
                 val walker = remember { walkers.getOrPut(owned.creature.id) { Walker(field.home(owned.slot ?: 0)) } }
                 DisposableEffect(Unit) { onDispose { walkers.remove(owned.creature.id) } }
                 WanderingFriend(owned, walker, { walkers.values.filter { it !== walker }.map { it.pos.value } }, field, friend, ground, phase == DayPhase.NIGHT)
+            }
+        }
+        if (lurking != null) {
+            val peek by androidx.compose.animation.core.rememberInfiniteTransition(label = "guet").animateFloat(
+                0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.keyframes {
+                    durationMillis = 9_000
+                    0f at 0; 0f at 1_500; 1f at 2_300; 1f at 7_200; 0f at 7_900
+                }), label = "guet")
+            val s = brumi * 0.30f
+            // Elle se montre par instants derrière une touffe d'herbe.
+            Box(Modifier.offset(x = w * 0.27f - s / 2, y = ground - brumi * 0.42f - s).size(s).clip(androidx.compose.ui.graphics.RectangleShape)
+                .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onLurking)
+                .semantics { contentDescription = "Une silhouette guette : voir les traces du soir" }) {
+                com.somnia.ui.components.CreatureView(lurking, Modifier.fillMaxSize().graphicsLayer { translationY = size.height * (1f - peek) }, animated = false, silhouette = true)
+            }
+            Canvas(Modifier.offset(x = w * 0.27f - s * 0.7f, y = ground - brumi * 0.42f - 10.dp).size(s * 1.4f, 14.dp)) {
+                val grass = if (SomniaColors.light) Color(0xFF6F9A4F) else Color(0xFF3F6B4A)
+                for (k in 0..10) {
+                    val x = size.width * k / 10f
+                    drawLine(grass, Offset(x, size.height), Offset(x + (if (k % 2 == 0) -2 else 2).dp.toPx(), if (k % 3 == 0) 0f else size.height * 0.3f), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                }
             }
         }
         val empty = (0 until minOf(3, slotsUnlocked)).firstOrNull { i -> friends.none { it.slot == i } }

@@ -307,6 +307,20 @@ class ScreenshotTest {
         org.junit.Assert.assertEquals("velours", state.value.brews[100L]?.recipeId)
     }
 
+    /** La créature suivie guette au bord du pré. */
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi")
+    fun lurk() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SomniaTheme {
+                com.somnia.ui.home.MeadowScene(com.somnia.domain.game.CompanionStage.YOUNG, com.somnia.domain.game.CompanionMood.CALM, emptyList(), 1, null,
+                    20 * 60, 7 * 60, 23 * 60, 0, "Bonsoir !", com.somnia.ui.game.Landscape.MEADOW, {}, emptyList(), emptyList(), {}, {},
+                    lurking = com.somnia.domain.game.DreamCreatureCatalog.byId("mousselin"))
+            }
+        }
+        settle(3000); settle(1000); shot("lurk")
+    }
+
     /** Traces du soir : suivre la première. */
     @Test @Config(qualifiers = "w400dp-h820dp-xhdpi")
     fun tracks() {

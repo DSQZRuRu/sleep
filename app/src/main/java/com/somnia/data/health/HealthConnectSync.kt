@@ -32,7 +32,8 @@ object HealthConnectSync {
         val zone = ZoneId.systemDefault().rules
         val stages = mutableListOf<SleepSessionRecord.Stage>()
         var i = 0
-        while (i < epochs.size) {
+        // Nuit estimée (téléphone hors du lit) : on n'envoie que la durée, jamais de phases supposées.
+        while (session.source == com.somnia.data.db.SessionSource.SENSORS && i < epochs.size) {
             val st = epochs[i].stage
             var j = i
             while (j + 1 < epochs.size && epochs[j + 1].stage == st) j++

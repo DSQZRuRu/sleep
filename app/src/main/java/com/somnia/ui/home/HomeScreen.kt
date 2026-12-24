@@ -150,6 +150,8 @@ fun HomeScreen(
                         landscape = com.somnia.ui.game.Landscape.of(room?.layout?.get(DecorSlot.LANDSCAPE)?.id),
                         onShore = { if (scroll.value == 0) onShore(it) },
                         left = left, right = right, onFriends = onOpenJournal, onBrumiTouched = vm::brumiTouched,
+                        lurking = if (eveningOpen && open(Unlock.TRACKS)) tracks.tracks.firstOrNull { it.creature.id == tracks.followed }?.creature else null,
+                        onLurking = { vm.openTracks(); sheet = Sheet.TRACKS },
                     )
                 },
                 bottom = {
