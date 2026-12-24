@@ -63,7 +63,6 @@ import com.somnia.ui.game.NavItem
 import com.somnia.ui.tracking.TrackingScreen
 import androidx.compose.runtime.LaunchedEffect
 import com.somnia.data.db.ProfileEntity
-import com.somnia.data.repository.NightPlanner
 import com.somnia.ui.dreams.DreamJournalScreen
 import com.somnia.ui.recap.RecapScreen
 import com.somnia.ui.recap.RecapViewModel
@@ -94,7 +93,9 @@ fun SomniaRoot(container: AppContainer) {
     val p = profile
     val onNight = tracking.running && !tracking.auto
     val clock = rememberDayClock(p)
-    ApplyAmbiance(light = !onNight && clock.light)
+    // Le rituel du soir se fait dans la pénombre, même s'il est lancé tôt.
+    var dim by remember { mutableStateOf(false) }
+    ApplyAmbiance(light = !onNight && !dim && clock.light)
     when {
         p == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         !p.onboardingDone -> {
@@ -108,15 +109,16 @@ fun SomniaRoot(container: AppContainer) {
             val vm = containerViewModel(key = "morning-$id") { MorningViewModel(container, id) }
             MorningScreen(vm, clock.weights, onDone = {})
         }
-        else -> MainNavigation(container, clock)
+        else -> MainNavigation(container, clock, onDim = { dim = it })
     }
 }
 
 @Composable
-private fun MainNavigation(container: AppContainer, clock: DayClock) {
+private fun MainNavigation(container: AppContainer, clock: DayClock, onDim: (Boolean) -> Unit) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
+    androidx.compose.runtime.DisposableEffect(route == "ritual") { onDim(route == "ritual"); onDispose { onDim(false) } }
     val showBar = Tab.entries.any { it.route == route }
     // Toute navigation vers un onglet (barre ou raccourci) passe par ici, pour garder une pile cohérente.
     val goToTab: (Tab) -> Unit = { tab ->
@@ -213,10 +215,10 @@ private fun MainNavigation(container: AppContainer, clock: DayClock) {
             }
             composable("ritual") {
                 val game by container.gameRepository.state.collectAsStateWithLifecycle(GameStateEntity())
-                val profile by container.profileRepository.profile.collectAsStateWithLifecycle(ProfileEntity())
+                val profile by container.profileRepository.profile.collectAsStateWithLifecycle(null)
                 RitualScreen(
-                    CompanionStage.forCare(game.companionCare), container.reminderPrefs,
-                    profileWakeAlarm = { NightPlanner.nextWakeAt(profile) },
+                    CompanionStage.forCare(game.companionCare), room?.layout?.get(com.somnia.domain.game.DecorSlot.BRUMI)?.id,
+                    container.reminderPrefs, profile,
                     onBack = { nav.popBackStack() },
                 )
             }

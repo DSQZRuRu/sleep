@@ -14,6 +14,11 @@ object NightPlanner {
     /** Heure limite du réveil pour une nuit qui commence maintenant. */
     fun nextWakeAt(profile: ProfileEntity): Long = nextOccurrence(profile.targetWakeMin, leadMin = 10)
 
+    /** Réveil d'une nuit lancée maintenant ; null si l'alarme est coupée pour ce soir ou la soirée exceptionnelle. */
+    fun wantedWakeAt(profile: ProfileEntity, prefs: com.somnia.reminders.ReminderPrefs): Long? = nextWakeAt(profile).takeIf {
+        !prefs.isExceptional(Clock.nightDay(System.currentTimeMillis())) && prefs.alarmWanted(eveningOf(it), dayOfWeek(it))
+    }
+
     /** Soir (epochDay) auquel appartient un réveil donné. */
     fun eveningOf(wakeAt: Long): Long = Clock.nightDay(wakeAt)
 

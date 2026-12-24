@@ -573,3 +573,37 @@ class CycleLearningTest {
         assertTrue("2 nuits" in pick(insightNights(460).take(1)).first().title)
     }
 }
+
+class BreathingTest {
+    private val b = com.somnia.domain.sleep.Breathing
+    private val calm = com.somnia.domain.sleep.BreathPattern.COHERENCE
+    private val deep = com.somnia.domain.sleep.BreathPattern.RELAX
+
+    @Test
+    fun followsThePhases() {
+        assertEquals("Inspirez", b.at(calm, 0).step.label)
+        assertEquals(5, b.at(calm, 0).secondsLeft)
+        assertEquals(1, b.at(calm, 4_500).secondsLeft)
+        assertEquals("Expirez", b.at(calm, 5_000).step.label)
+        assertEquals("Retenez", b.at(deep, 6_000).step.label)
+        assertEquals(1f, b.at(deep, 6_000).level, 0.001f)
+        assertEquals(3, b.at(deep, 19_000).index) // nouveau cycle
+    }
+
+    @Test
+    fun endsOnAnExhale() {
+        for (p in com.somnia.domain.sleep.BreathPattern.entries) {
+            assertEquals(0L, p.totalMs % p.cycleMs)
+            assertTrue(p.totalMs in 180_000L..200_000L)
+            val end = b.at(p, p.totalMs)
+            assertTrue(end.finished && end.step.label == "Expirez" && end.level < 0.01f)
+            assertTrue(!b.at(p, p.totalMs - 1).finished)
+        }
+    }
+
+    @Test
+    fun neverJumps() {
+        for (p in com.somnia.domain.sleep.BreathPattern.entries) for (t in 0L until p.totalMs - 50 step 50)
+            assertTrue(kotlin.math.abs(b.at(p, t + 50).level - b.at(p, t).level) < 0.03f)
+    }
+}

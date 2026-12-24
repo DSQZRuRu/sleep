@@ -9,6 +9,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -290,6 +291,40 @@ class ScreenshotTest {
     /** Petit téléphone et texte agrandi (réglage d'accessibilité). */
     @Test @Config(qualifiers = "w340dp-h4200dp-mdpi")
     fun small() = tour("small", fontScale = 1.3f)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun ritual() = ritualTour("phone", 1f)
+
+    @Test @Config(qualifiers = "w340dp-h640dp-xhdpi")
+    fun ritualSmall() = ritualTour("small", 1.3f)
+
+    /** Rituel du soir, ouvert en plein jour : il doit être sombre, et la respiration compter une fois finie. */
+    private fun ritualTour(prefix: String, scale: Float) {
+        seed(nights = 8)
+        clockAt(600)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, scale),
+            ) { SomniaTheme { SomniaRoot(app.container) } }
+        }
+        settle(3000)
+        com.somnia.ui.navigation.PendingNav.target.value = com.somnia.ui.navigation.PendingNav.RITUAL
+        waitFor("On prépare la chambre")
+        compose.onNodeWithText("Lumières tamisées").performClick()
+        shot("${prefix}_12_ritual_room")
+        tab("Continuer"); shot("${prefix}_12b_ritual_breathe")
+        compose.onNodeWithText("Commencer · 3 min").performClick()
+        settle(); compose.mainClock.advanceTimeBy(2_000)
+        shot("${prefix}_12c_ritual_running")
+        org.junit.Assert.assertEquals(0L, app.container.reminderPrefs.lastRitualAt)
+        compose.mainClock.advanceTimeBy(182_000)
+        waitFor("Bravo")
+        org.junit.Assert.assertTrue(app.container.reminderPrefs.ritualRecent())
+        settle(3000)
+        shot("${prefix}_12d_ritual_sleep")
+    }
 
     @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
     fun wheel() = wheelShot("phone_11_wheel", 1f)

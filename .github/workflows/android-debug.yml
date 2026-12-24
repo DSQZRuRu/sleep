@@ -104,6 +104,7 @@ jobs:
           - morningPhone morningSmall
           - small newUser
           - alarm alarmSmall wheel wheelSmall
+          - ritual ritualSmall
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
