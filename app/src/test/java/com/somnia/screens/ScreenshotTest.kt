@@ -297,6 +297,18 @@ class ScreenshotTest {
         org.junit.Assert.assertEquals("velours", state.value.brews[100L]?.recipeId)
     }
 
+    /** Traces du soir : suivre la première. */
+    @Test @Config(qualifiers = "w400dp-h820dp-xhdpi")
+    fun tracks() {
+        val owned = setOf("dormouflon", "abyssin")
+        val ui = androidx.compose.runtime.mutableStateOf(com.somnia.ui.home.TracksUi(com.somnia.domain.game.Tracks.forEvening(20_003L, owned), owned +
+            com.somnia.domain.game.Tracks.forEvening(20_003L, owned)[1].creature.id))
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { Column(Modifier.padding(16.dp)) { com.somnia.ui.home.TracksSheet(ui.value, true) { ui.value = ui.value.copy(followed = it) } } } }
+        settle(); compose.onAllNodesWithText("Trace inconnue")[0].performClick(); settle(); shot("tracks")
+        org.junit.Assert.assertEquals(ui.value.tracks[0].creature.id, ui.value.followed)
+    }
+
     /** Carte de l'expédition au départ, en route et terminée. */
     @Test @Config(qualifiers = "w400dp-h820dp-xhdpi")
     fun map() {

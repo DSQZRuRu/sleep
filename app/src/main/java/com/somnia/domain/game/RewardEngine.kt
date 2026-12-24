@@ -108,6 +108,7 @@ object RewardEngine {
         decor: List<DecorItem> = emptyList(),
         expedition: ExpeditionState = ExpeditionState(),
         infusion: Brew? = null,
+        followed: DreamCreature? = null,
         random: Random = Random(night.sessionId * 31 + night.nightDay),
     ): NightRewards {
         val lines = XpCalculator.forNight(night).toMutableList()
@@ -126,7 +127,7 @@ object RewardEngine {
         // Le rituel du soir compte s'il a vraiment été suivi d'une nuit de sommeil.
         if (ritualDone && night.totalSleepMin >= 180) lines += XpCalculator.Line("Rituel du soir", 10)
 
-        val creatures = rollCreatures(night, random, event, fullMoon)
+        val creatures = Tracks.apply(rollCreatures(night, random, event, fullMoon), followed, night)
         val newIds = creatures.map { it.id }.filter { it !in snapshot.ownedCreatureIds }.toSet()
         // Doublons (déjà connues, ou plusieurs fois la même cette nuit) : ils font gagner des étoiles ;
         // au-delà de 5 étoiles, ils se dissolvent en poussière d'étoiles.

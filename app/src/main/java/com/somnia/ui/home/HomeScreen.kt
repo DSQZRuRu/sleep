@@ -53,7 +53,7 @@ import com.somnia.ui.theme.SomniaColors
 import kotlinx.coroutines.delay
 import java.time.LocalTime
 
-private enum class Sheet { QUESTS, WHEEL, TEA, JOURNAL, NAP }
+private enum class Sheet { QUESTS, WHEEL, TEA, TRACKS, JOURNAL, NAP }
 
 /**
  * L'accueil est un lieu, pas une liste : Brumi et ses amis dans le pré des songes, des boutons
@@ -76,6 +76,7 @@ fun HomeScreen(
     val lightDone by vm.morningLightDone.collectAsStateWithLifecycle()
     val quests by vm.quests.collectAsStateWithLifecycle()
     val tea by vm.tea.collectAsStateWithLifecycle()
+    val tracks by vm.tracks.collectAsStateWithLifecycle()
     val wheel by vm.wheelAvailable.collectAsStateWithLifecycle()
     val trackingLive by TrackingState.status.collectAsStateWithLifecycle()
     val excDays by vm.exceptionalDays.collectAsStateWithLifecycle()
@@ -97,6 +98,8 @@ fun HomeScreen(
     val notes = listOf(toRate, toLight, ui.usageEstimate != null).count { it }
     val questsReady = quests.rows.count { it.done && !it.claimed } + if (quests.allClaimed && !quests.chestClaimed) 1 else 0
 
+    // Entre 5 h et midi, la nuit est finie et la suivante est encore loin.
+    val eveningOpen = nowMin >= 12 * 60 || nowMin < 5 * 60
     val left = listOf(
         RoundAction("📜", "Quêtes", questsReady.badge()) { sheet = Sheet.QUESTS },
         RoundAction("💌", "Pour vous", notes.badge()) { sheet = Sheet.JOURNAL },
@@ -104,6 +107,7 @@ fun HomeScreen(
         RoundAction("🏞️", "Décor", onClick = onOpenRoom),
     )
     val right = listOf(
+        RoundAction("🐾", "Traces", if (tracks.followed != null && eveningOpen) "ON" else null) { vm.openTracks(); sheet = Sheet.TRACKS },
         RoundAction("🌙", "Rituel", onClick = onOpenRitual),
         RoundAction("☀️", "Sieste") { sheet = Sheet.NAP },
         RoundAction("👁", "Je veille", if (excTonight) "ON" else null) { if (excTonight) vm.setExceptionalTonight(false) else confirmExc = true },
@@ -172,10 +176,10 @@ fun HomeScreen(
 
     when (sheet) {
         Sheet.QUESTS -> HomeSheet({ sheet = null }) { QuestsCard(quests, onClaim = vm::claimQuest, onChest = vm::openChest) }
-        // Entre 5 h et midi, la nuit est finie et la suivante est encore loin.
         Sheet.TEA -> HomeSheet({ sheet = null }) {
-            TeaRoom(tea, now, vm.tonight(), afterNoon = nowMin >= 12 * 60 || nowMin < 5 * 60, onCollect = vm::collectTea, onBrew = vm::brewTea)
+            TeaRoom(tea, now, vm.tonight(), afterNoon = eveningOpen, onCollect = vm::collectTea, onBrew = vm::brewTea)
         }
+        Sheet.TRACKS -> HomeSheet({ sheet = null }) { TracksSheet(tracks, open = eveningOpen, onFollow = vm::followTrack) }
         Sheet.WHEEL -> HomeSheet({ sheet = null }) { com.somnia.ui.game.DreamWheelCard(wheel, onSpin = vm::spinWheel) }
         Sheet.JOURNAL -> HomeSheet({ sheet = null }) { DayJournal(vm, ui, onOpenTip = { sheet = null; onOpenTip() }) }
         Sheet.NAP -> NapSheet(onDismiss = { sheet = null }, onStart = { m -> sheet = null; SleepTrackingService.startNap(context, m) })

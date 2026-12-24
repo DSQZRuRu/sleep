@@ -29,7 +29,7 @@ import java.util.zip.ZipOutputStream
 class BackupManager(private val context: Context, private val database: SomniaDatabase) {
 
     private val prefs = context.getSharedPreferences("backup", Context.MODE_PRIVATE)
-    private val prefFiles = listOf("reminders", "game", "tea")
+    private val prefFiles = listOf("reminders", "game", "tea", "tracks")
 
     val lastBackupAt: Long get() = prefs.getLong("last_backup", 0L)
 

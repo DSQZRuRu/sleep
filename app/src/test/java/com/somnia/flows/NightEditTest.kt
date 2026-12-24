@@ -69,4 +69,15 @@ class NightEditTest {
         // Une autre soirée n'a pas d'infusion.
         assertNull(c.teaPrefs.state.value.brews[evening + 1])
     }
+
+    @Test fun followedTrackBringsTheCreature() = runBlocking {
+        c.profileRepository.save(ProfileEntity(onboardingDone = true))
+        val evening = Clock.nightDay(System.currentTimeMillis() - 8 * 3_600_000L)
+        val rare = com.somnia.domain.game.DreamCreatureCatalog.ofType(com.somnia.domain.sleep.SleepType.LIGHT).last()
+        c.tracksPrefs.follow(evening, rare.id)
+        val id = c.nightProcessor.simulateNight()!!
+        val s = c.sleepRepository.session(id)!!
+        assertTrue("${s.totalSleepMin} min", s.totalSleepMin in 420..540)
+        assertTrue(c.gameRepository.reward(id)!!.creatures.any { it.id == rare.id })
+    }
 }

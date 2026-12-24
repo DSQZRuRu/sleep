@@ -215,6 +215,19 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         return i
     }
 
+    // ---------- Traces du soir ----------
+    private val evening = MutableStateFlow(tonight())
+    val tracks: StateFlow<TracksUi> = combine(c.tracksPrefs.followed, c.gameRepository.owned, evening) { f, list, day ->
+        val owned = list.map { it.creature.id }.toSet()
+        // La trace suivie reste affichée même si l'espèce a été rencontrée entre-temps.
+        val kept = f[day]?.let { com.somnia.domain.game.DreamCreatureCatalog.byId(it) }
+        val tracks = com.somnia.domain.game.Tracks.forEvening(day, owned).map { if (kept != null && it.creature.type == kept.type) it.copy(creature = kept) else it }
+        TracksUi(tracks, owned, kept?.id)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TracksUi())
+
+    fun openTracks() { evening.value = tonight() }
+    fun followTrack(id: String?) = c.tracksPrefs.follow(evening.value, id)
+
     // ---------- Tisanière ----------
     val tea: StateFlow<TeaUi> = combine(c.teaPrefs.state, bed, c.sleepRepository.history) { s, bed, history ->
         val last = history.firstOrNull { Clock.nightDay(it.startTime) == Clock.today() - 1 }

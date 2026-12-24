@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par tools/art/svg2vd.py depuis art/svg : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M7.71 16.67 C7.73 14.95 8.35 13.71 9.15 12.86 C9.9 11.95 11 11.43 12.04 11.48 C13.03 11.6 14.15 12.27 15.08 13.32 C15.99 14.29 16.6 15.65 16.55 17.32 C16.62 18.7 15.83 19.17 14.85 19.24 C13.9 19.24 12.83 18.81 12.13 18.71 C11.45 18.66 10.4 18.94 9.51 18.86 C8.58 18.77 7.78 18.24 7.71 16.67 Z"
+          android:strokeColor="#FF000000"
+          android:strokeWidth="2"
+          android:strokeLineCap="round"
+          android:strokeLineJoin="round" />
+    <path android:pathData="M3.82 10.47 C3.9 11.49 4.68 12.26 5.52 12.26 C6.39 12.31 6.96 11.53 6.83 10.46 C6.84 9.33 6.22 8.38 5.4 8.38 C4.6 8.43 3.86 9.41 3.82 10.47 Z M7.68 6.24 C7.69 7.49 8.39 8.48 9.32 8.42 C10.27 8.36 11.02 7.35 10.94 6.15 C10.87 5 10.16 4.08 9.29 4.08 C8.44 4.09 7.68 5.03 7.68 6.24 Z M12.67 6.32 C12.75 7.48 13.48 8.56 14.35 8.67 C15.19 8.73 15.91 7.8 15.91 6.7 C15.91 5.63 15.26 4.73 14.34 4.63 C13.4 4.48 12.6 5.21 12.67 6.32 Z M16.48 10.63 C16.57 11.81 17.43 12.71 18.34 12.64 C19.28 12.6 19.86 11.65 19.7 10.52 C19.66 9.43 18.95 8.55 18.09 8.53 C17.25 8.55 16.52 9.48 16.48 10.63 Z"
+          android:fillColor="#FF000000" />
+</vector>

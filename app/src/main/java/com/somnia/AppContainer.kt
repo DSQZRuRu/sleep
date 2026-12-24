@@ -22,6 +22,7 @@ class AppContainer(context: Context) {
     val gamePrefs = GamePrefs(appContext)
     val gameRepository = GameRepository(database)
     val teaPrefs = com.somnia.data.repository.TeaPrefs(appContext)
+    val tracksPrefs = com.somnia.data.repository.TracksPrefs(appContext)
     val alarmScheduler = SmartAlarmScheduler(appContext)
     val usageDetector = PhoneUsageDetector(appContext)
     val reminderPrefs = ReminderPrefs(appContext)
@@ -29,6 +30,7 @@ class AppContainer(context: Context) {
     val nightProcessor = NightProcessor(
         database, { gamePrefs.activeEvent() }, { reminderPrefs.morningLightDay }, { usageDetector.sleepGapBefore(it) },
         { reminderPrefs.isExceptional(it) }, { teaPrefs.state.value.brews[it] },
+        { tracksPrefs.followed.value[it] },
     )
     val reminderScheduler = ReminderScheduler(appContext, reminderPrefs, profileRepository)
 }

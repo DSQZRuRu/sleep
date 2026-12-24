@@ -51,6 +51,8 @@ class NightProcessor(
     private val isExceptional: (Long) -> Boolean = { false },
     /** Infusion préparée pour le soir donné (epochDay). */
     private val infusionFor: (Long) -> com.somnia.domain.game.Brew? = { null },
+    /** Créature dont la trace était suivie le soir donné. */
+    private val followedOn: (Long) -> String? = { null },
 ) {
 
     private val sleepDao = db.sleepDao()
@@ -537,6 +539,7 @@ class NightProcessor(
             fullMoon = fullMoon, ritualDone = session.ritualDone, decor = decor,
             expedition = ExpeditionState(state.expeditionRegion, state.expeditionProgress),
             infusion = infusionFor(Clock.nightDay(session.startTime)),
+            followed = followedOn(Clock.nightDay(session.startTime))?.let { DreamCreatureCatalog.byId(it) },
         )
         val now = System.currentTimeMillis()
 

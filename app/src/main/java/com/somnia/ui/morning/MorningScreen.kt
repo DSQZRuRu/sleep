@@ -190,6 +190,10 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                             CreatureReveal(cr, isNew = cr.id in rewards.newCreatureIds, ui.sketches[cr.id], delayMs = i * 350L, Modifier.weight(1f))
                         }
                     }
+                    ui.track?.let { (cr, came) ->
+                        if (came) Note("🐾 Votre trace menait bien à ${cr.name}.", SomniaColors.Gold)
+                        else Note("🐾 La trace s'est perdue. Il fallait : ${com.somnia.domain.game.Tracks.condition(cr.type).replaceFirstChar { it.lowercase() }}.")
+                    }
                 } else Text("Aucune créature n'est venue : elles n'apparaissent qu'après au moins 3 h de vrai sommeil.",
                     color = SomniaColors.Muted, textAlign = TextAlign.Center)
             }
