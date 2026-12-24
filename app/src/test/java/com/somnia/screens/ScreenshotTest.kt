@@ -178,6 +178,24 @@ class ScreenshotTest {
         shot("tall_7_morning")
     }
 
+    /** Bilan de la semaine passée. */
+    @Test @Config(qualifiers = "w400dp-h1100dp-xhdpi")
+    fun recap() {
+        seed()
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { com.somnia.ui.recap.RecapScreen(androidx.compose.runtime.remember { com.somnia.ui.recap.RecapViewModel(app.container, 1) }) {} } }
+        waitFor("Cap de la semaine prochaine"); settle(3000); shot("recap")
+    }
+
+    /** Journal des rêves. */
+    @Test @Config(qualifiers = "w400dp-h1100dp-xhdpi")
+    fun dreams() {
+        seed()
+        compose.mainClock.autoAdvance = false
+        compose.setContent { SomniaTheme { com.somnia.ui.dreams.DreamJournalScreen(app.container.sleepRepository.history, {}) {} } }
+        waitFor("Calendrier des nuits"); settle(); shot("dreams")
+    }
+
     /** « Tout afficher » : toutes les récompenses et le journal d'un coup. */
     @Test @Config(qualifiers = "w400dp-h2400dp-mdpi")
     fun morningSkip() {

@@ -5,6 +5,17 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import com.somnia.ui.components.CreatureView
+import com.somnia.ui.components.FitText
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +51,8 @@ import com.somnia.data.repository.toSummary
 import com.somnia.domain.game.CompanionLogic
 import com.somnia.domain.game.CompanionMood
 import com.somnia.domain.game.CompanionStage
+import com.somnia.domain.game.DreamCreature
+import com.somnia.domain.game.DreamCreatureCatalog
 import com.somnia.domain.game.WeekKey
 import com.somnia.domain.game.WeeklyRecap
 import com.somnia.domain.game.WeeklyRecapCalculator
@@ -67,6 +80,12 @@ data class RecapUi(
     val range: String = "",
     val stage: CompanionStage = CompanionStage.EGG,
     val mood: CompanionMood = CompanionMood.CALM,
+    /** Sommeil de chaque nuit, du lundi au dimanche (null : pas de nuit suivie). */
+    val week: List<Int?> = List(7) { null },
+    /** Écart avec la semaine précédente, si elle compte au moins 3 nuits. */
+    val sleepDelta: Int? = null,
+    /** Créatures passées dans la semaine et nombre de visites. */
+    val visitors: List<Pair<DreamCreature, Int>> = emptyList(),
 )
 
 /** Bilan d'une semaine (lundi → dimanche). [weeksAgo] = 0 pour la semaine en cours. */
@@ -79,7 +98,8 @@ class RecapViewModel(private val c: AppContainer, private val weeksAgo: Int) : V
             val monday = WeekKey.mondayOf(Clock.today()) - 7L * weeksAgo
             val from = Clock.startOfDayMillis(monday) + 12 * 3_600_000L
             val to = from + 7 * 86_400_000L
-            val sessions = c.sleepRepository.processedBetween(from, to)
+            val sessions = c.sleepRepository.processedBetween(from, to).filter { !it.isNap }
+            val before = c.sleepRepository.processedBetween(from - 7 * 86_400_000L, from).filter { !it.isNap }
             val catches = c.database.gameDao().catchesBetween(from, to + 12 * 3_600_000L)
             val recap = WeeklyRecapCalculator.compute(WeekKey.of(monday), sessions.map { it.toSummary() }, catches.size)
             val best = recap.best?.let { b -> sessions.firstOrNull { it.id == b.sessionId } }
@@ -91,6 +111,10 @@ class RecapViewModel(private val c: AppContainer, private val weeksAgo: Int) : V
                 range = "Du ${LocalDate.ofEpochDay(monday).format(fmt)} au ${LocalDate.ofEpochDay(monday + 6).format(fmt)}",
                 stage = CompanionStage.forCare(game.companionCare),
                 mood = CompanionLogic.mood(sessions.takeLast(3).map { it.score }),
+                week = List(7) { d -> sessions.filter { Clock.nightDay(it.startTime) == monday + d }.maxOfOrNull { it.totalSleepMin } },
+                sleepDelta = if (before.size >= 3 && sessions.size >= 3) recap.avgSleepMin - before.sumOf { it.totalSleepMin } / before.size else null,
+                visitors = catches.groupingBy { it.creatureId }.eachCount().toList().sortedByDescending { it.second }
+                    .mapNotNull { (id, n) -> DreamCreatureCatalog.byId(id)?.let { it to n } },
             )
         }
     }
@@ -126,37 +150,81 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit) {
             AnimatedVisibility(phase >= 1, enter = fadeIn() + slideInVertically { it / 3 }) {
                 SomniaCard {
                     SectionLabel("Vos nuits")
+                    WeekBars(ui.week)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        StatItem("Nuits suivies", "${r.nights}")
                         StatItem("Sommeil moyen", if (r.nights > 0) TimeMath.formatDuration(r.avgSleepMin) else "—")
+                        StatItem("Régularité", r.regularity?.toString() ?: "—")
                         StatItem("Score moyen", "${score.value.toInt()}", color = SomniaColors.Lavender)
                     }
-                }
-            }
-            AnimatedVisibility(phase >= 2, enter = fadeIn() + slideInVertically { it / 3 }) {
-                SomniaCard {
-                    SectionLabel("Habitudes")
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        StatItem("Nuits de 7 à 9 h", "${r.healthyNights}", color = SomniaColors.Teal)
-                        StatItem("Régularité", r.regularity?.toString() ?: "—", color = SomniaColors.Teal)
+                    ui.sleepDelta?.let { d ->
+                        val size = TimeMath.formatDuration(kotlin.math.abs(d))
+                        Text(if (d >= 5) "▲ $size de plus par nuit que la semaine d'avant" else if (d <= -5) "▼ $size de moins par nuit que la semaine d'avant" else "Autant de sommeil que la semaine d'avant",
+                            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
                     }
                 }
             }
-            AnimatedVisibility(phase >= 3, enter = fadeIn() + slideInVertically { it / 3 }) {
+            AnimatedVisibility(phase >= 2 && r.best != null, enter = fadeIn() + slideInVertically { it / 3 }) {
                 SomniaCard {
                     SectionLabel("Meilleure nuit")
-                    Text(ui.bestTitle?.replaceFirstChar { it.uppercase() } ?: "—", style = MaterialTheme.typography.titleMedium)
+                    Text("🏆 " + (ui.bestTitle?.replaceFirstChar { it.uppercase() } ?: "—"), style = MaterialTheme.typography.titleMedium)
                     r.best?.let { Text("Score ${it.score} · ${TimeMath.formatDuration(it.totalSleepMin)}", color = SomniaColors.Muted) }
                 }
             }
-            AnimatedVisibility(phase >= 4, enter = fadeIn() + slideInVertically { it / 3 }) {
+            AnimatedVisibility(phase >= 3 && ui.visitors.isNotEmpty(), enter = fadeIn() + slideInVertically { it / 3 }) {
                 SomniaCard {
-                    SectionLabel("Monde des rêves")
-                    Text("${r.creaturesMet} créature${if (r.creaturesMet > 1) "s" else ""} du rêve rencontrée${if (r.creaturesMet > 1) "s" else ""}",
-                        style = MaterialTheme.typography.titleMedium, color = SomniaColors.Gold)
+                    SectionLabel("Ils sont passés vous voir")
+                    ui.visitors.take(8).chunked(4).forEach { row ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            row.forEach { (creature, n) ->
+                                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                                    CreatureView(creature, Modifier.size(58.dp), animated = false)
+                                    FitText(creature.name, MaterialTheme.typography.labelMedium, SomniaColors.Moon)
+                                    Text(if (n > 1) "$n visites" else "1 visite", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                                }
+                            }
+                            repeat(4 - row.size) { Box(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+            AnimatedVisibility(phase >= 4, enter = fadeIn() + slideInVertically { it / 3 }) {
+                SomniaCard(accent = SomniaColors.Gold) {
+                    SectionLabel("Cap de la semaine prochaine")
+                    Text("🧭 ${r.goal}", style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
         SparkleBurst(if (phase >= 4 && (r?.healthyNights ?: 0) >= 3) "recap" else null, Modifier.fillMaxSize())
+    }
+}
+
+/** Sept barres à l'encre, une par nuit ; la bande claire marque la zone de 7 à 9 h. */
+@Composable
+private fun WeekBars(week: List<Int?>) {
+    val days = listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+    val spoken = week.mapIndexed { i, m -> "${days[i]} ${m?.let(TimeMath::formatDuration) ?: "non suivie"}" }.joinToString()
+    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "Nuits de la semaine : $spoken" }) {
+        Canvas(Modifier.fillMaxWidth().height(116.dp)) {
+            val top = 600f // 10 h en haut du graphique
+            fun y(min: Float) = size.height * (1f - min / top)
+            drawRect(SomniaColors.TealFill.copy(alpha = 0.18f), Offset(0f, y(540f)), Size(size.width, y(420f) - y(540f)))
+            val slot = size.width / 7
+            val w = slot * 0.52f
+            val r = CornerRadius(5.dp.toPx())
+            week.forEachIndexed { i, min ->
+                val x = slot * i + (slot - w) / 2
+                if (min == null) {
+                    drawLine(SomniaColors.tint(0.35f), Offset(x, size.height - 2.dp.toPx()), Offset(x + w, size.height - 2.dp.toPx()), 2.dp.toPx(), StrokeCap.Round)
+                } else {
+                    val t = y(min.coerceAtMost(600).toFloat()).coerceAtLeast(1.dp.toPx())
+                    val s = Size(w, size.height - t - 1.dp.toPx())
+                    drawRoundRect(if (min in 420..540) SomniaColors.BarGood else SomniaColors.Light, Offset(x, t), s, r)
+                    drawRoundRect(SomniaColors.Line, Offset(x, t), s, r, style = Stroke(1.8.dp.toPx()))
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            days.forEach { Text(it.take(1).uppercase(), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted) }
+        }
     }
 }

@@ -105,7 +105,7 @@ jobs:
           - small newUser
           - tea detail map tracks lurk lurkNight
           - alarm alarmSmall wheel wheelSmall
-          - ritual ritualSmall
+          - ritual ritualSmall recap dreams
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4

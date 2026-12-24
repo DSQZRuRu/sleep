@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.somnia.ui.components.InkText as Text
@@ -143,7 +142,7 @@ private fun PermissionRow(title: String, why: String, granted: Boolean, onReques
             if (granted) {
                 Icon(Icons.Filled.CheckCircle, contentDescription = "Accordée", tint = SomniaColors.Teal)
             } else {
-                FilledTonalButton(onClick = onRequest) { Text("Autoriser") }
+                com.somnia.ui.components.ChipButton("Autoriser", onClick = onRequest)
             }
         }
     }
