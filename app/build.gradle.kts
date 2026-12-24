@@ -77,6 +77,19 @@ android {
             }
         }
     }
+    lint {
+        // Seulement ce qui fait planter ou taire l'app sur un vrai téléphone (surtout les Android plus anciens).
+        checkOnly += setOf(
+            "NewApi", "MissingPermission", "WrongConstant", "UnspecifiedImmutableFlag", "ForegroundServiceType",
+            "ScheduleExactAlarm", "NotificationPermission", "UnspecifiedRegisterReceiverFlag", "ResourceType", "Recycle",
+            "MissingSuperCall", "Range", "WrongThread", "StringFormatInvalid", "StringFormatMatches",
+            "CoroutineCreationDuringComposition", "UnrememberedMutableState", "FlowOperatorInvokedInComposition",
+        )
+        textReport = true
+        textOutput = file("build/reports/lint.txt")
+        checkReleaseBuilds = false
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

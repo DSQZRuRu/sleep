@@ -86,8 +86,8 @@ private fun DrawScope.drawCreature(
         for (dir in listOf(-1f, 1f)) {
             val p = Path().apply {
                 moveTo(c.x + dir * w * 0.35f, c.y - h * 0.1f)
-                quadraticBezierTo(c.x + dir * w * 0.95f, c.y - h * 0.75f, c.x + dir * w * 0.8f, c.y + h * 0.05f)
-                quadraticBezierTo(c.x + dir * w * 0.7f, c.y + h * 0.2f, c.x + dir * w * 0.35f, c.y + h * 0.1f)
+                quadraticTo(c.x + dir * w * 0.95f, c.y - h * 0.75f, c.x + dir * w * 0.8f, c.y + h * 0.05f)
+                quadraticTo(c.x + dir * w * 0.7f, c.y + h * 0.2f, c.x + dir * w * 0.35f, c.y + h * 0.1f)
                 close()
             }
             drawPath(p, accent.copy(alpha = 0.75f))
@@ -122,7 +122,7 @@ private fun DrawScope.drawCreature(
         for (dir in listOf(-1f, 1f)) {
             val p = Path().apply {
                 moveTo(c.x + dir * w * 0.2f, c.y - h * 0.38f)
-                quadraticBezierTo(c.x + dir * w * 0.55f, c.y - h * 0.95f, c.x + dir * w * 0.45f, c.y - h * 0.3f)
+                quadraticTo(c.x + dir * w * 0.55f, c.y - h * 0.95f, c.x + dir * w * 0.45f, c.y - h * 0.3f)
                 close()
             }
             drawPath(p, accent)
@@ -151,8 +151,8 @@ private fun DrawScope.drawCreature(
     if (Feature.CROWN in features) {
         val cx = c.x; val cy = c.y - h * 0.55f
         val p = Path().apply {
-            moveTo(cx - s * 0.1f, cy); quadraticBezierTo(cx - s * 0.02f, cy - s * 0.12f, cx + s * 0.1f, cy - s * 0.08f)
-            quadraticBezierTo(cx - s * 0.01f, cy - s * 0.06f, cx - s * 0.1f, cy); close()
+            moveTo(cx - s * 0.1f, cy); quadraticTo(cx - s * 0.02f, cy - s * 0.12f, cx + s * 0.1f, cy - s * 0.08f)
+            quadraticTo(cx - s * 0.01f, cy - s * 0.06f, cx - s * 0.1f, cy); close()
         }
         drawPath(p, Color(0xFFFFE6A8))
     }

@@ -47,10 +47,10 @@ fun SparkleBurst(trigger: Any?, modifier: Modifier = Modifier, count: Int = 36) 
             val k = r * 0.25f
             val path = Path().apply {
                 moveTo(pos.x, pos.y - r)
-                quadraticBezierTo(pos.x + k, pos.y - k, pos.x + r, pos.y)
-                quadraticBezierTo(pos.x + k, pos.y + k, pos.x, pos.y + r)
-                quadraticBezierTo(pos.x - k, pos.y + k, pos.x - r, pos.y)
-                quadraticBezierTo(pos.x - k, pos.y - k, pos.x, pos.y - r)
+                quadraticTo(pos.x + k, pos.y - k, pos.x + r, pos.y)
+                quadraticTo(pos.x + k, pos.y + k, pos.x, pos.y + r)
+                quadraticTo(pos.x - k, pos.y + k, pos.x - r, pos.y)
+                quadraticTo(pos.x - k, pos.y - k, pos.x, pos.y - r)
                 close()
             }
             drawPath(path, pt.color.copy(alpha = alpha))
