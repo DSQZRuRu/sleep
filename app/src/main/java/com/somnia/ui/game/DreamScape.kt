@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.DrawResult
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -71,9 +74,12 @@ enum class Landscape(val id: String, val nest: Pair<Long, Long>, val nestTop: Pa
     companion object { fun of(id: String?) = entries.firstOrNull { it.id == id } ?: MEADOW }
 }
 
-/** Paysage de l'accueil, éclairé selon l'heure de l'utilisateur. */
+/**
+ * Paysage de l'accueil, éclairé selon l'heure de l'utilisateur. [shore] : hauteur (px) où doit commencer
+ * le sol, pour que les personnages marchent toujours dessus quelle que soit la taille du panneau (0 = par défaut).
+ */
 @Composable
-fun DreamScape(weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Modifier = Modifier) {
+fun DreamScape(weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Modifier = Modifier, shore: FloatState? = null) {
     val day = weights[DayPhase.DAY] ?: 0f
     val dawn = weights[DayPhase.DAWN] ?: 0f
     val dusk = weights[DayPhase.DUSK] ?: 0f
@@ -81,10 +87,14 @@ fun DreamScape(weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Mo
     val dark = (night + dusk * 0.6f).coerceIn(0f, 1f)
     // Lu seulement au dessin : l'animation ne recompose rien.
     val t = rememberInfiniteTransition(label = "vent").animateFloat(0f, 1f, infiniteRepeatable(tween(120_000, easing = LinearEasing)), label = "t")
+    fun lift(height: Float): Float {
+        val y = shore?.floatValue ?: 0f
+        return if (y <= 0f) 0f else (height * 0.53f - y).coerceIn(-0.05f * height, 0.2f * height)
+    }
     BoxWithConstraints(modifier) {
         Box(Modifier.fillMaxSize().drawWithCache {
             val sky = Brush.verticalGradient(listOf(SkyTop.at(weights), SkyMid.at(weights), SkyLow.at(weights)), 0f, size.height * 0.54f)
-            onDrawBehind { drawRect(sky); drawStars(dark); drawSun(dawn, day, dusk) }
+            onDrawBehind { drawRect(sky); drawStars(dark); drawSun(dawn, day, dusk, lift(size.height)) }
         })
         val moonSize = maxWidth * 0.23f
         if (night > 0.02f) MoonView(MoonPhase.fraction(System.currentTimeMillis()),
@@ -101,7 +111,12 @@ fun DreamScape(weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Mo
                 }
             }
         })
-        Box(Modifier.fillMaxSize().drawWithCache {
+        val low = when (landscape) {
+            Landscape.MEADOW -> MeadowLow; Landscape.BEACH -> SandLow; Landscape.FOREST -> MossLow; Landscape.SNOW -> SnowLow
+        }.at(weights)
+        // Bas du sol découvert quand le paysage remonte.
+        Box(Modifier.fillMaxSize().drawBehind { val d = lift(size.height); if (d > 0f) drawRect(low, Offset(0f, size.height - d - 1f), Size(size.width, d + 1f)) })
+        Box(Modifier.fillMaxSize().graphicsLayer { translationY = -lift(size.height) }.drawWithCache {
             when (landscape) {
                 Landscape.MEADOW -> meadow(weights, dark, t)
                 Landscape.BEACH -> beach(weights, dark, t)
@@ -192,7 +207,7 @@ private fun CacheDrawScope.forest(w: Map<DayPhase, Float>, dark: Float, t: State
     val row1 = List(13) { (it + rnd.nextFloat() * 0.6f) / 12.5f to 0.8f + 0.4f * rnd.nextFloat() }
     val row2 = List(9) { (it + rnd.nextFloat() * 0.5f) / 8.5f to 1.0f + 0.5f * rnd.nextFloat() }
     // Les plus grands sapins encadrent la scène sans cacher Brumi.
-    val row3 = listOf(-0.01f to 2.5f, 0.13f to 1.7f, 0.88f to 1.8f, 1.02f to 2.6f)
+    val row3 = listOf(-0.02f to 1.55f, 0.12f to 1.1f, 0.89f to 1.15f, 1.03f to 1.6f)
     val shrooms = List(13) { Triple(rnd.nextFloat(), 0.575f + 0.4f * rnd.nextFloat(), rnd.nextInt(2)) }
     val tufts = List(50) { Offset(rnd.nextFloat(), 0.565f + 0.43f * rnd.nextFloat()) }
     return onDrawBehind {
@@ -257,16 +272,20 @@ private fun CacheDrawScope.snow(w: Map<DayPhase, Float>, t: State<Float>): DrawR
 private fun near(y: Float, base: Float, k: Float) = base + k * (y - 0.55f)
 
 /** Sapin arrondi : pied à l'origine, demi-largeur [w]. */
-private fun pinePath(w: Float) = Path().apply {
-    addRect(Rect(-w * 0.12f, -w * 0.5f, w * 0.12f, w * 0.25f))
+private fun pinePath(w: Float): Path {
+    var p = Path().apply { addRect(Rect(-w * 0.12f, -w * 0.5f, w * 0.12f, w * 0.25f)) }
     for ((base, half, h) in listOf(Triple(-0.35f, 1f, 1.25f), Triple(-1.05f, 0.78f, 1.1f), Triple(-1.7f, 0.55f, 1.2f))) {
         val y = base * w; val hw = half * w
-        moveTo(0f, y - h * w)
-        quadraticTo(hw * 0.35f, y - h * w * 0.35f, hw, y)
-        quadraticTo(0f, y + w * 0.22f, -hw, y)
-        quadraticTo(-hw * 0.35f, y - h * w * 0.35f, 0f, y - h * w)
-        close()
+        val tier = Path().apply {
+            moveTo(0f, y - h * w)
+            quadraticTo(hw * 0.35f, y - h * w * 0.35f, hw, y)
+            quadraticTo(0f, y + w * 0.22f, -hw, y)
+            quadraticTo(-hw * 0.35f, y - h * w * 0.35f, 0f, y - h * w)
+            close()
+        }
+        p = Path().apply { op(p, tier, PathOperation.Union) } // union : aucun trou là où les étages se chevauchent
     }
+    return p
 }
 
 private fun DrawScope.fireflies(dark: Float, t: Float) {
@@ -341,7 +360,7 @@ private fun DrawScope.drawStars(dark: Float) {
     for ((x, y, r) in starSpots) drawCircle(Color.White.copy(alpha = dark * (0.3f + 0.4f * (r - 0.5f))), r * density, Offset(x * size.width, y * size.height))
 }
 
-private fun DrawScope.drawSun(dawn: Float, day: Float, dusk: Float) {
+private fun DrawScope.drawSun(dawn: Float, day: Float, dusk: Float, lift: Float) {
     fun sun(k: Float, x: Float, y: Float, core: Color) {
         if (k < 0.02f) return
         val c = Offset(x * size.width, y * size.height)
@@ -349,9 +368,9 @@ private fun DrawScope.drawSun(dawn: Float, day: Float, dusk: Float) {
         drawCircle(Brush.radialGradient(listOf(core.copy(alpha = 0.55f * k), Color.Transparent), c, r * 4f), r * 4f, c)
         drawCircle(core.copy(alpha = k), r, c)
     }
-    sun(dawn, 0.30f, 0.40f, Color(0xFFFFE7B0))
+    sun(dawn, 0.30f, 0.40f - lift / size.height, Color(0xFFFFE7B0))
     sun(day, 0.60f, 0.24f, Color(0xFFFFF0B8))
-    sun(dusk, 0.32f, 0.41f, Color(0xFFFFCF9A))
+    sun(dusk, 0.32f, 0.41f - lift / size.height, Color(0xFFFFCF9A))
 }
 
 private fun DrawScope.drawTree(x: Float, y: Float, k: Float, crown: androidx.compose.ui.graphics.Path, color: Color) {

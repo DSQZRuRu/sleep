@@ -42,6 +42,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +80,7 @@ internal fun MeadowScene(
     debtMin: Int,
     greeting: String,
     landscape: Landscape,
+    onShore: (Float) -> Unit,
     left: List<RoundAction>,
     right: List<RoundAction>,
     onFriends: () -> Unit,
@@ -100,6 +103,8 @@ internal fun MeadowScene(
         val h = maxHeight
         val brumi = min(w * 0.45f, h * 0.47f)
         val ground = h - 34.dp // où les pattes touchent l'herbe
+        // Le sol du décor commence un peu derrière Brumi.
+        Box(Modifier.offset(y = ground - brumi * 0.40f).size(1.dp).onGloballyPositioned { onShore(it.positionInRoot().y) })
         // Coussin de Brumi, assorti au paysage
         Canvas(Modifier.size(brumi * 1.15f, brumi * 0.30f).offset(x = (w - brumi * 1.15f) / 2, y = ground - brumi * 0.17f)) {
             drawOval(Color(0x33101840), Offset(0f, size.height * 0.16f), Size(size.width, size.height * 0.84f))

@@ -63,7 +63,7 @@ internal data class WalkField(val center: Float, val edge: Float, val brumi: Flo
 
     fun home(slot: Int) = when (slot) {
         0 -> Offset(side(true, 0.6f), 2f)
-        1 -> Offset(side(false, 0.3f), back * 0.6f)
+        1 -> Offset(side(false, 0f), back * 0.6f)
         else -> Offset(side(false, 0.9f), front)
     }
 

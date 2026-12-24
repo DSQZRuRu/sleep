@@ -111,7 +111,7 @@ internal fun SleepPanel(
             val at = trackingLive.alarmAt?.let { "réveil à ${TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(it))}" } ?: "sans réveil"
             Column(Modifier.weight(1f).padding(start = 6.dp)) {
                 Text(if (trackingLive.auto) "☾ Suivi auto · $at" else "☾ Suivi en cours · $at", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Teal)
-                if (trackingLive.auto) Text("Commence quand vous posez le téléphone", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                if (trackingLive.auto) Text("Démarre téléphone posé", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
             }
             if (trackingLive.auto) com.somnia.ui.components.ChipButton("Pas ce soir", color = SomniaColors.Muted,
                 onClick = { context.startService(com.somnia.tracking.SleepTrackingService.cancelIntent(context)) })

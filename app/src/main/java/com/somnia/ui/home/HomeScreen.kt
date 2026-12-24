@@ -66,6 +66,7 @@ fun HomeScreen(
     onOpenJournal: () -> Unit,
     onOpenRoom: () -> Unit,
     onOpenRitual: () -> Unit,
+    onShore: (Float) -> Unit = {},
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val bed by vm.bed.collectAsStateWithLifecycle()
@@ -108,7 +109,8 @@ fun HomeScreen(
     Column(Modifier.fillMaxSize()) {
     BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
         val viewport = maxHeight
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
             HomeStage(
                 viewport,
                 top = {
@@ -136,6 +138,7 @@ fun HomeScreen(
                         nowMin = nowMin, wakeMin = ui.profile.targetWakeMin, bedMin = ui.idealBed, debtMin = ui.debt?.debtMin ?: 0,
                         greeting = if (compact) "${greeting()} !" else "${greeting()} ! ${CompanionLogic.message(ui.mood)}",
                         landscape = com.somnia.ui.game.Landscape.of(room?.layout?.get(DecorSlot.LANDSCAPE)?.id),
+                        onShore = { if (scroll.value == 0) onShore(it) },
                         left = left, right = right, onFriends = onOpenJournal, onBrumiTouched = vm::brumiTouched,
                     )
                 },

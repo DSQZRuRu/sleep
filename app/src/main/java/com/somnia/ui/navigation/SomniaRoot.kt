@@ -145,8 +145,9 @@ private fun MainNavigation(container: AppContainer, clock: DayClock) {
         androidx.compose.animation.core.tween(420), label = "paysage")
     Box(Modifier.fillMaxSize()) {
     val room by container.gameRepository.room.collectAsStateWithLifecycle(null)
+    val shore = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val place = room?.layout?.get(com.somnia.domain.game.DecorSlot.LANDSCAPE)?.id
-    if (scape > 0f && place != null) com.somnia.ui.game.DreamScape(clock.weights, com.somnia.ui.game.Landscape.of(place), Modifier.fillMaxSize().alpha(scape))
+    if (scape > 0f && place != null) com.somnia.ui.game.DreamScape(clock.weights, com.somnia.ui.game.Landscape.of(place), Modifier.fillMaxSize().alpha(scape), shore)
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
@@ -187,6 +188,7 @@ private fun MainNavigation(container: AppContainer, clock: DayClock) {
                     onOpenJournal = { goToTab(Tab.JOURNAL) },
                     onOpenRoom = { nav.navigate("room") },
                     onOpenRitual = { nav.navigate("ritual") },
+                    onShore = { shore.floatValue = it },
                 )
             }
             composable(Tab.HISTORY.route) {

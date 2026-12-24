@@ -80,13 +80,15 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
             com.somnia.ui.components.CompanionView(ui.stage, ui.mood, Modifier.padding(bottom = 16.dp).fillMaxWidth(0.36f).aspectRatio(1f),
                 outfit = layout[DecorSlot.BRUMI]?.id)
         } else RoomScene(ui.stage, ui.mood, ui.bed, ui.slotsUnlocked, layout = layout, wakeMin = ui.wakeMin, bedMin = ui.bedMin)
-        val phase = com.somnia.domain.sleep.DayCycle.phase(com.somnia.data.repository.Clock.minuteOfDay(now), ui.wakeMin, ui.bedMin)
-        Text(
-            "${phase.label} dans la chambre · ${MoonPhase.name(moon)} ce soir" + (MoonPhase.daysToFullMoon(now).let { d ->
-                if (d == 0) " · Opaline pourrait vous rendre visite !" else " · pleine lune dans $d jour${if (d > 1) "s" else ""}"
-            }),
-            style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
-        )
+        if (slot != DecorSlot.LANDSCAPE) {
+            val phase = com.somnia.domain.sleep.DayCycle.phase(com.somnia.data.repository.Clock.minuteOfDay(now), ui.wakeMin, ui.bedMin)
+            Text(
+                "${phase.label} dans la chambre · ${MoonPhase.name(moon)} ce soir" + (MoonPhase.daysToFullMoon(now).let { d ->
+                    if (d == 0) " · Opaline pourrait vous rendre visite !" else " · pleine lune dans $d jour${if (d > 1) "s" else ""}"
+                }),
+                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted,
+            )
+        }
         preview?.let { Text("Aperçu : ${it.name}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Lavender) }
         OutlinedButton(onClick = onManageBed, modifier = Modifier.fillMaxWidth()) { Text("Gérer les créatures du lit") }
 
