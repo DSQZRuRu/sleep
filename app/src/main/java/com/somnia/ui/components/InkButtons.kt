@@ -29,14 +29,15 @@ private val raised get() = if (SomniaColors.light) SomniaColors.PanelTop else So
 
 /** Puce de choix à l'encre. Importée sous le nom `FilterChip`. */
 @Composable
-fun InkChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier) {
+fun InkChip(selected: Boolean, onClick: () -> Unit, label: @Composable () -> Unit, modifier: Modifier = Modifier,
+    accent: androidx.compose.ui.graphics.Color = SomniaColors.Lavender, onAccent: androidx.compose.ui.graphics.Color = SomniaColors.OnAccent) {
     Row(
-        modifier.minimumInteractiveComponentSize().inked(if (selected) SomniaColors.Lavender else raised, 12.dp, border = 2.dp)
+        modifier.minimumInteractiveComponentSize().inked(if (selected) accent else raised, 12.dp, border = 2.dp)
             .clip(InkShape(12.dp)).selectable(selected, role = Role.Checkbox, onClick = onClick)
             .defaultMinSize(minHeight = 36.dp).padding(horizontal = 13.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CompositionLocalProvider(LocalContentColor provides if (selected) SomniaColors.OnAccent else SomniaColors.Moon) {
+        CompositionLocalProvider(LocalContentColor provides if (selected) onAccent else SomniaColors.Moon) {
             ProvideTextStyle(MaterialTheme.typography.labelLarge) { label() }
         }
     }

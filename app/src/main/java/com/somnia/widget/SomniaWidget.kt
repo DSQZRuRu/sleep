@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.ColorFilter
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.clickable
@@ -33,6 +34,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.somnia.MainActivity
+import com.somnia.R
 import com.somnia.SomniaApp
 import com.somnia.data.repository.ProfileRepository
 import com.somnia.domain.game.CompanionStage
@@ -55,13 +57,13 @@ class SomniaWidget : GlanceAppWidget() {
         val alarm = if (tracking) TrackingState.status.value.alarmAt else com.somnia.alarm.AlarmSync.planned(container, profile)
         val alarmText = when {
             !profile.onboardingDone -> ""
-            alarm == null -> "🔕 Pas de réveil"
-            else -> "⏰ Réveil " + TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(alarm))
+            alarm == null -> "Pas de réveil"
+            else -> "Réveil " + TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(alarm))
         }
 
         provideContent {
             Box(
-                GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(Color(0xFF172B2A)).padding(12.dp)
+                GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(ImageProvider(R.drawable.widget_paper)).padding(12.dp)
                     .clickable(actionStartActivity<MainActivity>()),
                 contentAlignment = Alignment.Center,
             ) {
@@ -73,19 +75,24 @@ class SomniaWidget : GlanceAppWidget() {
                     )
                     Spacer(GlanceModifier.width(10.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
-                        Text("Coucher idéal", style = TextStyle(color = ColorProvider(Color(0xFFB8C4A9)), fontSize = 12.sp))
-                        Text(bed, style = TextStyle(color = ColorProvider(Color(0xFFF0A066)), fontSize = 28.sp, fontWeight = FontWeight.Bold))
-                        if (alarmText.isNotEmpty()) Text(alarmText, style = TextStyle(color = ColorProvider(Color(0xFFF2C45E)), fontSize = 12.sp))
+                        Text("Coucher idéal", style = TextStyle(color = ColorProvider(R.color.widget_muted), fontSize = 12.sp))
+                        Text(bed, style = TextStyle(color = ColorProvider(R.color.widget_accent), fontSize = 28.sp, fontWeight = FontWeight.Bold))
+                        if (alarmText.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(ImageProvider(if (alarm == null) R.drawable.ic_ink_bell_off else R.drawable.ic_ink_alarm), null, GlanceModifier.size(16.dp),
+                                colorFilter = ColorFilter.tint(ColorProvider(R.color.widget_text)))
+                            Spacer(GlanceModifier.width(4.dp))
+                            Text(alarmText, style = TextStyle(color = ColorProvider(R.color.widget_text), fontSize = 12.sp))
+                        }
                         Spacer(GlanceModifier.height(6.dp))
                         Box(
-                            GlanceModifier.cornerRadius(18.dp).background(Color(0xFFF0A066)).padding(horizontal = 14.dp, vertical = 6.dp)
+                            GlanceModifier.cornerRadius(16.dp).background(ImageProvider(R.drawable.widget_button)).padding(horizontal = 14.dp, vertical = 6.dp)
                                 .clickable(
                                     if (tracking) actionStartActivity<MainActivity>()
                                     else actionStartService(SleepTrackingService.startWithDefaultAlarmIntent(context), isForegroundService = true)
                                 ),
                         ) {
                             Text(
-                                if (tracking) "Nuit en cours ☾" else "☾ Lancer la nuit",
+                                if (tracking) "Nuit en cours" else "Lancer la nuit",
                                 style = TextStyle(color = ColorProvider(Color(0xFF1B1712)), fontSize = 14.sp, fontWeight = FontWeight.Bold),
                             )
                         }

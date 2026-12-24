@@ -103,7 +103,10 @@ fun SomniaRoot(container: AppContainer) {
             OnboardingScreen(vm, onDone = {})
         }
         // Suivi automatique : l'app reste utilisable ; l'écran de nuit s'ouvre depuis le bouton de l'accueil.
-        onNight -> com.somnia.ui.theme.SomniaTheme(night = true) { TrackingScreen(tracking, CompanionStage.forCare(game.companionCare)) }
+        onNight -> com.somnia.ui.theme.SomniaTheme(night = true) {
+            val owned by container.gameRepository.owned.collectAsStateWithLifecycle(emptyList())
+            TrackingScreen(tracking, CompanionStage.forCare(game.companionCare), owned.filter { it.slot != null }.sortedBy { it.slot }.map { it.creature })
+        }
         pending != null -> {
             val id = pending!!.id
             val vm = containerViewModel(key = "morning-$id") { MorningViewModel(container, id) }

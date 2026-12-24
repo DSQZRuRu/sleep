@@ -153,6 +153,7 @@ class ScreenshotTest {
                 com.somnia.ui.tracking.TrackingScreen(
                     com.somnia.tracking.TrackingStatus(running = true, startedAt = now - 95 * 60_000L, alarmAt = now + 6 * 3_600_000L),
                     com.somnia.domain.game.CompanionStage.GROWN,
+                    listOf("dormouflon", "abyssin", "mousselin").mapNotNull { com.somnia.domain.game.DreamCreatureCatalog.byId(it) },
                 )
             }
         }

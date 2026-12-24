@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
+import com.somnia.ui.components.InkChip as FilterChip
 import androidx.compose.material3.MaterialTheme
 import com.somnia.ui.components.InkText as Text
 import androidx.compose.material3.TextButton
@@ -36,6 +36,8 @@ fun SoundscapePicker(modifier: Modifier = Modifier, dim: Boolean = false) {
                     selected = state.playing == k,
                     onClick = { if (state.playing == k) Soundscape.stop() else Soundscape.play(k, minutes) },
                     label = { Text("${k.emoji} ${k.label}") },
+                    accent = if (dim) Color(0xFF6B4A35) else SomniaColors.Lavender,
+                    onAccent = if (dim) com.somnia.ui.theme.NightColors.Moon else SomniaColors.OnAccent,
                 )
             }
         }

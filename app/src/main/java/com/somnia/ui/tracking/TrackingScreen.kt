@@ -32,6 +32,19 @@ import androidx.compose.ui.unit.dp
 import com.somnia.data.repository.Clock
 import com.somnia.domain.game.CompanionMood
 import com.somnia.domain.game.CompanionStage
+import com.somnia.domain.game.DreamCreature
+import com.somnia.domain.sleep.MoonPhase
+import com.somnia.ui.components.CreatureView
+import com.somnia.ui.game.MoonView
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import com.somnia.domain.sleep.TimeMath
 import com.somnia.tracking.SleepTrackingService
 import com.somnia.tracking.TrackingStatus
@@ -44,7 +57,7 @@ import kotlinx.coroutines.delay
  * de le garder allumé — le suivi continue écran éteint.
  */
 @Composable
-fun TrackingScreen(status: TrackingStatus, stage: CompanionStage) {
+fun TrackingScreen(status: TrackingStatus, stage: CompanionStage, friends: List<DreamCreature> = emptyList()) {
     val context = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var confirm by remember { mutableStateOf(false) }
@@ -53,7 +66,9 @@ fun TrackingScreen(status: TrackingStatus, stage: CompanionStage) {
     }
 
     Column(
-        Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding().padding(32.dp),
+        // Défilant : avec plusieurs alertes ou une grande police, le bouton du bas doit rester accessible.
+        Modifier.fillMaxSize().background(Color.Black).statusBarsPadding().navigationBarsPadding()
+            .verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -63,8 +78,8 @@ fun TrackingScreen(status: TrackingStatus, stage: CompanionStage) {
             Text("Analyse de votre nuit…", color = SomniaColors.Muted)
             return@Column
         }
-        CompanionView(stage, CompanionMood.SLEEPY, Modifier.size(120.dp))
-        Spacer(Modifier.height(24.dp))
+        NightMeadow(stage, friends, now)
+        Spacer(Modifier.height(12.dp))
         Text(TimeMath.format(Clock.minuteOfDay(now)), style = MaterialTheme.typography.displayLarge, color = SomniaColors.Muted)
         status.startedAt?.let {
             Text("Nuit commencée il y a ${TimeMath.formatDuration(((now - it) / 60_000L).toInt())}", color = Color(0xFFA3AE95))
@@ -105,5 +120,30 @@ fun TrackingScreen(status: TrackingStatus, stage: CompanionStage) {
             },
             dismissButton = { TextButton(onClick = { confirm = false }) { Text("Continuer à dormir") } },
         )
+    }
+}
+
+/** Le pré, la nuit : à peine éclairé pour ne pas gêner l'endormissement. La lune suit sa vraie phase. */
+@Composable
+private fun NightMeadow(stage: CompanionStage, friends: List<DreamCreature>, now: Long) {
+    Box(Modifier.fillMaxWidth().height(196.dp)) {
+        Canvas(Modifier.fillMaxSize()) {
+            val w = size.width; val h = size.height
+            // Étoiles fixes, toujours aux mêmes endroits.
+            for ((x, y, r) in listOf(Triple(.08f, .30f, 1.2f), Triple(.20f, .10f, 1.6f), Triple(.34f, .24f, 1f), Triple(.52f, .06f, 1.4f), Triple(.66f, .20f, 1f), Triple(.94f, .42f, 1.3f)))
+                drawCircle(Color(0xFF5C6655), r.dp.toPx(), Offset(x * w, y * h))
+            val hill = Path().apply {
+                moveTo(0f, h * .86f); cubicTo(w * .18f, h * .66f, w * .38f, h * .72f, w * .55f, h * .70f)
+                cubicTo(w * .75f, h * .68f, w * .88f, h * .72f, w, h * .84f); lineTo(w, h); lineTo(0f, h); close()
+            }
+            drawPath(hill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF14221C), Color.Black), h * .66f, h))
+            drawPath(hill, Color(0xFF26382F), style = Stroke(1.5.dp.toPx()))
+        }
+        MoonView(MoonPhase.fraction(now), Modifier.align(Alignment.TopEnd).offset(x = (-28).dp, y = 4.dp).size(40.dp).alpha(0.45f))
+        val spots = listOf(Alignment.BottomStart to 18.dp, Alignment.BottomEnd to (-18).dp, Alignment.BottomStart to 74.dp)
+        friends.take(3).forEachIndexed { i, c ->
+            CreatureView(c, Modifier.align(spots[i].first).offset(x = spots[i].second, y = if (i == 2) (-44).dp else (-20).dp).size(if (i == 2) 40.dp else 58.dp).alpha(0.5f), asleep = true)
+        }
+        CompanionView(stage, CompanionMood.SLEEPY, Modifier.align(Alignment.BottomCenter).offset(y = (-16).dp).size(116.dp).alpha(0.72f))
     }
 }
