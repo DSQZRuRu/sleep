@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -106,6 +108,10 @@ internal fun MeadowScene(
         delay(4500)
         line = null
     }
+    // Caresses : un cœur tous les quelques centimètres de glissé, Brumi ferme les yeux tant que ça dure.
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    var petting by remember { mutableStateOf(false) }
+    val hearts = remember { androidx.compose.runtime.mutableStateListOf<Heart>() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth
         val h = maxHeight
@@ -179,13 +185,32 @@ internal fun MeadowScene(
         Box(
             Modifier.zIndex(1f).size(brumi).offset(x = (w - brumi) / 2, y = ground - brumi * 0.87f)
                 .graphicsLayer { translationY = -size.height * 0.16f * jump.value }
+                .pointerInput(Unit) {
+                    var travelled = 0f
+                    detectHorizontalDragGestures(
+                        onDragStart = { travelled = 0f; petting = true; onBrumiTouched() },
+                        onDragEnd = { petting = false }, onDragCancel = { petting = false },
+                    ) { change, dx ->
+                        change.consume()
+                        travelled += kotlin.math.abs(dx)
+                        if (travelled > 36.dp.toPx() && hearts.size < 8) {
+                            travelled = 0f
+                            hearts += Heart(System.nanoTime(), (change.position.x / size.width).coerceIn(0.1f, 0.9f))
+                            haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        }
+                    }
+                }
                 .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Parler à Brumi") {
                     val toBed = TimeMath.normalize(bedMin - nowMin).takeIf { it in 1..180 }
                     line = BrumiTalk.line(phase, mood, debtMin, toBed)
                     touches++
                     onBrumiTouched()
                 }.semantics { contentDescription = "Brumi, ${stage.label}" },
-        ) { CompanionView(stage, if (phase == DayPhase.NIGHT) CompanionMood.SLEEPY else mood, Modifier.fillMaxSize(), outfit = outfit) }
+        ) { CompanionView(stage, if (petting || phase == DayPhase.NIGHT) CompanionMood.SLEEPY else mood, Modifier.fillMaxSize(), outfit = outfit) }
+
+        Box(Modifier.zIndex(3f).size(brumi).offset(x = (w - brumi) / 2, y = ground - brumi * 0.87f)) {
+            hearts.toList().forEach { heart -> key(heart.id) { FloatingHeart(heart, brumi) { hearts.remove(heart) } } }
+        }
 
         AnimatedContent(line ?: greeting, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "bulle",
             contentAlignment = Alignment.BottomCenter,
@@ -193,6 +218,33 @@ internal fun MeadowScene(
 
         ActionColumn(left, tight = h < 385.dp, Modifier.zIndex(4f).align(Alignment.TopStart).padding(start = 10.dp, top = 12.dp))
         ActionColumn(right, tight = h < 385.dp, Modifier.zIndex(4f).align(Alignment.TopEnd).padding(end = 10.dp, top = 12.dp))
+    }
+}
+
+private class Heart(val id: Long, val x: Float)
+
+/** Un cœur dessiné à l'encre qui monte en se balançant, puis s'efface. */
+@Composable
+private fun FloatingHeart(heart: Heart, brumi: androidx.compose.ui.unit.Dp, onDone: () -> Unit) {
+    val t = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { t.animateTo(1f, tween(1100)); onDone() }
+    Canvas(Modifier.offset(x = brumi * heart.x - 11.dp, y = brumi * 0.25f).size(22.dp).graphicsLayer {
+        translationY = -70.dp.toPx() * t.value
+        translationX = 7.dp.toPx() * kotlin.math.sin(t.value * 7f + heart.x * 6f)
+        alpha = ((1f - t.value) * 1.6f).coerceIn(0f, 1f)
+        rotationZ = 10f * kotlin.math.sin(t.value * 6f)
+    }) {
+        val s = size.width
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(s * .50f, s * .90f)
+            cubicTo(s * .05f, s * .58f, s * .02f, s * .14f, s * .28f, s * .12f)
+            cubicTo(s * .42f, s * .11f, s * .49f, s * .22f, s * .51f, s * .32f)
+            cubicTo(s * .56f, s * .14f, s * .72f, s * .08f, s * .84f, s * .18f)
+            cubicTo(s * 1.0f, s * .34f, s * .90f, s * .62f, s * .50f, s * .90f)
+            close()
+        }
+        drawPath(path, Color(0xFFE07A5F))
+        drawPath(path, Color(0xFF2C2A24), style = Stroke(2.dp.toPx(), join = androidx.compose.ui.graphics.StrokeJoin.Round))
     }
 }
 

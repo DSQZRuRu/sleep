@@ -13,7 +13,7 @@ object Tracks {
 
     fun condition(type: SleepType) = when (type) {
         SleepType.LIGHT -> "Dormez entre 7 h et 9 h"
-        SleepType.DEEP -> "Au moins 15 % de sommeil profond"
+        SleepType.DEEP -> "Au moins 15 % de sommeil profond, téléphone sur le matelas"
         SleepType.RESTLESS -> "Couchez-vous à l'heure habituelle (± 45 min)"
     }
 
