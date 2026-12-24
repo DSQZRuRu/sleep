@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import com.somnia.domain.sleep.SampleGate
 import kotlin.math.abs
 
 /**
@@ -22,6 +23,7 @@ class MotionSensorMonitor(context: Context) : SensorEventListener {
     private var lastY = 0f
     private var lastZ = 0f
     private var movementSamples = 0
+    private val gate = SampleGate(SAMPLING_PERIOD_US * 1_000L)
 
     val available: Boolean get() = accelerometer != null
 
@@ -47,6 +49,7 @@ class MotionSensorMonitor(context: Context) : SensorEventListener {
         val y = event.values[1]
         val z = event.values[2]
         synchronized(lock) {
+            if (!gate.accept(event.timestamp)) return
             if (!lastX.isNaN()) {
                 val delta = abs(x - lastX) + abs(y - lastY) + abs(z - lastZ)
                 if (delta > MOVEMENT_THRESHOLD) movementSamples++
