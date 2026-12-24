@@ -191,8 +191,9 @@ fun JournalScreen(vm: JournalViewModel) {
                     }
                 }
                 ProgressBar(ui.level.xpIntoLevel / ui.level.xpForLevel.toFloat(), color = SomniaColors.Gold)
-                Text("${ui.level.xpIntoLevel} / ${ui.level.xpForLevel} XP · place de lit suivante au niveau ${
-                    if (ui.slotsUnlocked < 3) CreatureProgression.levelForSlot(ui.slotsUnlocked) else "—"}",
+                Text("${ui.level.xpIntoLevel} / ${ui.level.xpForLevel} XP" +
+                    if (ui.slotsUnlocked < 3) " · place de lit suivante au niveau ${CreatureProgression.levelForSlot(ui.slotsUnlocked)}" else "",
+                    Modifier.padding(top = 4.dp),
                     style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
                 Text(
                     "🔥 Série régulière : au moins 6 h de sommeil et coucher à ±45 min de l'heure idéale ou de votre heure habituelle. " +

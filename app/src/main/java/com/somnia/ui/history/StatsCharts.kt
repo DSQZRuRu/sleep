@@ -273,6 +273,23 @@ private fun StagePct(label: String, pct: Int, color: Color) {
     }
 }
 
+/** Minutes d'éveil dues à une cause. */
+@Composable
+fun WakeCauseBar(symbol: String, label: String, minutes: Float, max: Float) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            com.somnia.ui.components.InkSymbol(symbol, SomniaColors.Moon, 18.dp)
+            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text(if (minutes < 1f) "< 1 min / nuit" else "${minutes.toInt()} min / nuit", style = MaterialTheme.typography.labelLarge)
+        }
+        val color = SomniaColors.Awake
+        Canvas(Modifier.fillMaxWidth().height(8.dp)) {
+            drawRoundRect(color, size = androidx.compose.ui.geometry.Size((size.width * minutes / max.coerceAtLeast(0.1f)).coerceAtLeast(size.height), size.height),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+        }
+    }
+}
+
 /** Durée moyenne par jour de la semaine (le soir du coucher). */
 @Composable
 fun WeekdayChart(values: List<Int?>) {

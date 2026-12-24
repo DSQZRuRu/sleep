@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,6 +43,15 @@ class HistoryViewModel(private val c: AppContainer) : ViewModel() {
     private val period = MutableStateFlow(7)
 
     fun setPeriod(days: Int) { period.value = days }
+
+    /** Causes des réveils sur les 14 dernières nuits mesurées (calcul à part : il relit les minutes de chaque nuit). */
+    val wake: StateFlow<com.somnia.domain.sleep.WakeSummary?> = c.sleepRepository.history.map { sessions ->
+        val nights = sessions.filter { !it.isNap && it.source == com.somnia.data.db.SessionSource.SENSORS }.take(14)
+        com.somnia.domain.sleep.WakeSummary.of(nights.map { s ->
+            val e = c.sleepRepository.epochs(s.id)
+            e.map { com.somnia.domain.sleep.EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) } to e.map { SleepStage.fromCode(it.stage) }
+        })
+    }.flowOn(kotlinx.coroutines.Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val ui: StateFlow<HistoryUi> = kotlinx.coroutines.flow.combine(
         c.sleepRepository.history, period, c.profileRepository.profile, c.gameRepository.state, c.gameRepository.room,

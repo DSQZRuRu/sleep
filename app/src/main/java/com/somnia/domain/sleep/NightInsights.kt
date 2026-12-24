@@ -88,3 +88,37 @@ object NightInsights {
         }
     }
 }
+
+/** Bilan des réveils sur plusieurs nuits mesurées. */
+data class WakeSummary(
+    val nights: Int,
+    /** Minutes d'éveil par nuit et par cause, de la plus coûteuse à la moins coûteuse. */
+    val minutesPerNight: List<Pair<WakeCause, Float>>,
+    val awakeningsPerNight: Float,
+    val longestStretchMin: Int,
+) {
+    val advice: String get() = when (minutesPerNight.firstOrNull()?.first) {
+        null -> "Presque aucun réveil : gardez vos habitudes."
+        WakeCause.PHONE -> "Le téléphone est votre premier voleur de sommeil. Si vous vous réveillez, laissez-le face contre le matelas : regarder l'heure suffit à relancer l'éveil."
+        WakeCause.NOISE -> "Le bruit vous coûte le plus. Bouchons d'oreilles, porte fermée ou bruit rose à faible volume peuvent masquer les pics."
+        WakeCause.MOVEMENT -> "Vos réveils viennent surtout de l'agitation. Une chambre vers 18 °C, un dîner plus tôt et moins d'alcool aident à rester calme."
+        WakeCause.UNKNOWN -> "Des minutes manquent dans la mesure : vérifiez « Batterie sans restriction » dans les réglages."
+    }
+
+    companion object {
+        const val MIN_NIGHTS = 3
+
+        fun of(nights: List<Pair<List<EpochInput>, List<SleepStage>>>): WakeSummary? {
+            val measured = nights.filter { (e, s) -> e.isNotEmpty() && s.any { it != SleepStage.AWAKE } }
+            if (measured.size < MIN_NIGHTS) return null
+            val n = measured.size.toFloat()
+            val all = measured.flatMap { (e, s) -> NightInsights.awakenings(e, s) }
+            return WakeSummary(
+                measured.size,
+                all.groupBy { it.cause }.mapValues { (_, l) -> l.sumOf { it.minutes } / n }.toList().sortedByDescending { it.second },
+                all.size / n,
+                measured.map { (_, s) -> NightInsights.longestStretch(s) }.average().toInt(),
+            )
+        }
+    }
+}

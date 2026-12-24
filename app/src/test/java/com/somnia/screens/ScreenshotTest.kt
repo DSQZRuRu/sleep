@@ -65,6 +65,12 @@ class ScreenshotTest {
                 c.database.sleepDao().insertEpoch(EpochEntity(sessionId = id, timestamp = it.timestamp, motionCount = it.motionCount))
             }
             c.nightProcessor.finalizeSensorSession(id, start + minutes * 60_000L, detectEarlierSleep = false)
+            // Quelques réveils, de causes variées.
+            val ep = c.sleepRepository.epochs(id); val awake = com.somnia.domain.sleep.SleepStage.AWAKE.code
+            c.database.sleepDao().updateEpochs(
+                (if (d % 2 == 0) ep.subList(120, 128).map { it.copy(stage = awake, phoneUsed = true) } else emptyList()) +
+                    (if (d % 3 == 0) ep.subList(210, 214).map { it.copy(stage = awake, loudEvents = 2) } else emptyList()) +
+                    ep.subList(300, 302).map { it.copy(stage = awake, motionCount = 30f) })
             if (!(revealLast && d == 1)) c.sleepRepository.markRewardsSeen(id)
             if (d % 3 != 0) c.nightProcessor.setMorningRating(id, listOf(3, 4, 5, 2, 4)[d % 5])
         }

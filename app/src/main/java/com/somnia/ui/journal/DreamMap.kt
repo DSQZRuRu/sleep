@@ -39,7 +39,7 @@ private const val W = 100f
 private const val H = 62f
 
 /** Emplacement de chaque région sur la carte, sur 100 × 62. */
-private val spots = listOf(Offset(13f, 47f), Offset(33f, 36f), Offset(56f, 47f), Offset(80f, 41f), Offset(66f, 19f), Offset(29f, 13f))
+private val spots = listOf(Offset(13f, 47f), Offset(33f, 36f), Offset(56f, 47f), Offset(80f, 41f), Offset(68f, 20f), Offset(30f, 18f))
 private val start = Offset(3f, 57f)
 
 /** Chemin parcouru entre 0 et 1, en suivant les régions terminées puis l'avancée dans la région en cours. */
@@ -83,15 +83,19 @@ fun DreamMap(regionIndex: Int, progress: Int, stage: CompanionStage, onRegion: (
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val u = size.width / W
-            for ((x, y) in listOf(47f to 8f, 90f to 8f, 8f to 26f, 47f to 57f, 92f to 57f)) ripple(x, y, u)
+            for ((x, y) in listOf(48f to 8f, 8f to 10f, 6f to 28f, 28f to 56f, 66f to 57f)) ripple(x, y, u)
+            compass(90f, 9f, u)
+            for ((x, y) in listOf(52f to 30f, 56f to 32f, 20f to 26f, 88f to 56f, 45f to 58f)) tuft(x, y, u)
             val all = scaled(road(spots.size.toFloat()), u)
             drawPath(all, Ink.copy(alpha = 0.45f), style = Stroke(0.9f * u, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.6f * u, 2.2f * u))))
             if (travelled > 0f) drawPath(scaled(road(travelled), u), Color(0xFFC8552B), style = Stroke(1.3f * u, cap = StrokeCap.Round, join = StrokeJoin.Round))
             spots.forEachIndexed { i, s -> landmark(i, s, u, reached = i <= regionIndex, paper) }
         }
-        val brumi = maxWidth * 0.15f
+        // Au bout du voyage, Brumi se tient à côté du phare plutôt que devant.
+        val spot = if (regionIndex >= regions.size) here + Offset(-10f, 3f) else here
+        val brumi = maxWidth * 0.14f
         Image(painterResource(CreatureArt.forCompanion(stage, false)), null,
-            Modifier.size(brumi).offset(x = maxWidth * (here.x / W) - brumi / 2, y = maxHeight * (here.y / H) - brumi * 0.8f))
+            Modifier.size(brumi).offset(x = maxWidth * (spot.x / W) - brumi / 2, y = maxHeight * (spot.y / H) - brumi * 0.8f))
     }
 }
 
@@ -100,6 +104,21 @@ private fun scaled(p: Path, u: Float) = Path().apply { addPath(p); transform(and
 private fun DrawScope.ripple(x: Float, y: Float, u: Float) {
     val p = Path().apply { moveTo(x * u, y * u); relativeQuadraticTo(1.5f * u, -1.6f * u, 3f * u, 0f); relativeQuadraticTo(1.5f * u, 1.6f * u, 3f * u, 0f) }
     drawPath(p, Ink.copy(alpha = 0.3f), style = Stroke(0.6f * u, cap = StrokeCap.Round))
+}
+
+private fun DrawScope.compass(x: Float, y: Float, u: Float) {
+    val p = Path()
+    for (k in 0 until 8) {
+        val a = k * 0.7854f - 1.5708f; val r = if (k % 2 == 0) 5f else 1.6f
+        val px = (x + r * kotlin.math.cos(a)) * u; val py = (y + r * kotlin.math.sin(a)) * u
+        if (k == 0) p.moveTo(px, py) else p.lineTo(px, py)
+    }
+    p.close()
+    drawPath(p, Color(0xFFC8552B).copy(alpha = 0.55f)); drawPath(p, Ink.copy(alpha = 0.6f), style = Stroke(0.6f * u, join = StrokeJoin.Round))
+}
+
+private fun DrawScope.tuft(x: Float, y: Float, u: Float) {
+    for (d in listOf(-1.1f, 0f, 1.1f)) drawLine(Ink.copy(alpha = 0.35f), Offset(x * u, y * u), Offset((x + d) * u, (y - 2f + kotlin.math.abs(d) * 0.4f) * u), 0.6f * u, StrokeCap.Round)
 }
 
 /** Petit dessin de chaque région ; au crayon tant qu'elle n'est pas atteinte. */
@@ -122,7 +141,13 @@ private fun DrawScope.landmark(i: Int, at: Offset, u: Float, reached: Boolean, p
     when (i) {
         0 -> {
             shape(Color(0xFF9CC46A)) { moveTo(-9f, -2f); quadraticTo(-4f, -9f, 1f, -4.5f); quadraticTo(6f, -9f, 10f, -2f); quadraticTo(0f, 1f, -9f, -2f); close() }
-            for ((x, y) in listOf(-4f to -4.5f, 5f to -4.5f)) { shape(Color(0xFFFFF6DE)) { oval(x, y, 1.3f, 1.3f) }; shape(Color(0xFFEDB23F)) { oval(x, y, 0.4f, 0.4f) } }
+            // Trois fleurs sur tige, de hauteurs différentes.
+            for ((x, h, c) in listOf(Triple(-5f, 5f, Color(0xFFE9806E)), Triple(1f, 7.5f, Color(0xFFFFF6DE)), Triple(6f, 4.5f, Color(0xFFB79AD0)))) {
+                val foot = if (x == 1f) -4f else -5.5f
+                shape(line) { moveTo(x, foot); lineTo(x + 0.3f, foot - h); close() }
+                for (k in 0 until 5) { val a = k * 1.2566f - 1.57f; shape(c) { oval(x + 0.3f + 1.35f * kotlin.math.cos(a), foot - h + 1.35f * kotlin.math.sin(a), 0.95f, 0.95f) } }
+                shape(Color(0xFFEDB23F)) { oval(x + 0.3f, foot - h, 0.75f, 0.75f) }
+            }
         }
         1 -> { tree(-5f, -2f, 0.9f, Color(0xFF6C9A62)); tree(5f, -2.5f, 0.9f, Color(0xFF7FB05F)); tree(0f, -1f, 1.25f, Color(0xFF5E8B57)) }
         2 -> {

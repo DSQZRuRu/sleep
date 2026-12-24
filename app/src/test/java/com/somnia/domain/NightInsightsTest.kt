@@ -54,4 +54,15 @@ class NightInsightsTest {
         assertEquals(night(a to 5, a to 10, l to 100), NightInsights.retime(0, st, -5 * m, 110 * m, 15))
         assertTrue(NightInsights.retime(0, st, 10 * m, 5 * m, 15).isEmpty())
     }
+
+    @Test fun wakeSummaryRanksCauses() {
+        val st = night(a to 10, l to 60, a to 6, l to 60, a to 3, l to 60)
+        val n = epochs(st) { i, e -> if (i == 72) e.copy(phoneUsed = true) else e } to st
+        assertEquals(null, com.somnia.domain.sleep.WakeSummary.of(listOf(n, n)))
+        val w = com.somnia.domain.sleep.WakeSummary.of(listOf(n, n, n, emptyList<EpochInput>() to emptyList()))!!
+        assertEquals(3, w.nights)
+        assertEquals(listOf(WakeCause.PHONE to 6f, WakeCause.MOVEMENT to 3f), w.minutesPerNight)
+        assertEquals(2f, w.awakeningsPerNight)
+        assertEquals(60, w.longestStretchMin)
+    }
 }

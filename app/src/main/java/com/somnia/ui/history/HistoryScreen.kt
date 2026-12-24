@@ -76,6 +76,7 @@ private enum class Metric(val label: String) { DURATION("Durée"), SCHEDULE("Hor
 @Composable
 fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (Int) -> Unit, onOpenDreams: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val wake by vm.wake.collectAsStateWithLifecycle()
     var view by rememberSaveable { mutableStateOf(StatsView.SUMMARY) }
     var adding by remember { mutableStateOf(false) }
     if (adding) AddNightDialog(onDismiss = { adding = false }) { day, bed, wake ->
@@ -127,7 +128,7 @@ fun HistoryScreen(vm: HistoryViewModel, onOpen: (Long) -> Unit, onOpenRecap: (In
                             com.somnia.ui.components.ChipButton("Voir les ${ui.sessions.size} nuits", onClick = { all = true })
                         }
                     }
-                    StatsView.ANALYSIS -> if (st != null) analysis(ui, st, vm::setPeriod)
+                    StatsView.ANALYSIS -> if (st != null) analysis(ui, st, wake, vm::setPeriod)
                 }
             }
         }
@@ -243,7 +244,7 @@ private fun InsightCard(insights: List<com.somnia.domain.sleep.StatsInsight>) {
     }
 }
 
-private fun androidx.compose.foundation.lazy.LazyListScope.analysis(ui: HistoryUi, st: com.somnia.domain.sleep.SleepStatsResult, onPeriod: (Int) -> Unit) {
+private fun androidx.compose.foundation.lazy.LazyListScope.analysis(ui: HistoryUi, st: com.somnia.domain.sleep.SleepStatsResult, wake: com.somnia.domain.sleep.WakeSummary?, onPeriod: (Int) -> Unit) {
     item {
         SomniaCard {
             com.somnia.ui.components.SegmentedPills(periods, ui.period, onPeriod)
@@ -256,6 +257,20 @@ private fun androidx.compose.foundation.lazy.LazyListScope.analysis(ui: HistoryU
         }
     }
     item { NeedCard(ui.need, ui.ratedNights) }
+    wake?.let { w ->
+        item {
+            SomniaCard {
+                SectionLabel("Ce qui vous réveille · ${w.nights} dernières nuits mesurées")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    com.somnia.ui.components.StatItem("Réveils par nuit", "%.1f".format(java.util.Locale.FRANCE, w.awakeningsPerNight))
+                    com.somnia.ui.components.StatItem("D'une traite, en moyenne", TimeMath.formatDuration(w.longestStretchMin))
+                }
+                val top = w.minutesPerNight.firstOrNull()?.second ?: 0f
+                w.minutesPerNight.forEach { (cause, min) -> WakeCauseBar(cause.symbol, cause.label, min, top) }
+                Text(w.advice, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+            }
+        }
+    }
     st.stagePct?.let { (light, deep, awake) ->
         item {
             SomniaCard {
