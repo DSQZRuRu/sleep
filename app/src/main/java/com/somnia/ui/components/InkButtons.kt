@@ -14,6 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,5 +83,17 @@ fun InkField(value: String, onValueChange: (String) -> Unit, modifier: Modifier 
         decorationBox = { field ->
             Box { if (value.isEmpty()) androidx.compose.material3.Text(placeholder, style = style, color = SomniaColors.Muted); field() }
         },
+    )
+}
+
+/** Un mot sur une seule ligne : il rapetisse plutôt que d'être coupé (petits écrans, gros caractères). */
+@Composable
+fun FitText(text: String, style: androidx.compose.ui.text.TextStyle, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var scale by androidx.compose.runtime.remember(text, style.fontSize, density) { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    androidx.compose.material3.Text(
+        text, modifier, color = color, maxLines = 1, softWrap = false,
+        style = style.copy(fontSize = style.fontSize * scale), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        onTextLayout = { if (it.didOverflowWidth && scale > 0.6f) scale *= 0.94f },
     )
 }

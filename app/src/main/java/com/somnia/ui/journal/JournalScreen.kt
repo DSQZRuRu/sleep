@@ -356,7 +356,7 @@ private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, mo
                 Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
                     Text("+", style = MaterialTheme.typography.displayMedium, color = SomniaColors.Muted)
                 }
-                Text("Installer", style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
+                com.somnia.ui.components.FitText("Installer", MaterialTheme.typography.labelSmall, SomniaColors.Muted, Modifier.padding(horizontal = 4.dp))
                 Text(" ", style = MaterialTheme.typography.labelSmall)
             }
             else -> {

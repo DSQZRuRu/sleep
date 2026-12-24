@@ -189,7 +189,7 @@ fun <T> SegmentedPills(
                     .selectable(on, role = Role.RadioButton) { onSelect(value) }.heightIn(min = 44.dp).padding(horizontal = 2.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                FitText(label, MaterialTheme.typography.labelLarge,
                     color = if (!on) SomniaColors.Muted else if (bg.luminance() > 0.2f) SomniaColors.Ink else selectedText)
             }
         }

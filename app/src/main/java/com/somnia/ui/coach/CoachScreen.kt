@@ -173,7 +173,7 @@ private fun PlanCard(plan: List<PlanItem>, at: CoachPlan.Now, open: String?, onT
                     Column(Modifier.weight(1f).padding(start = 8.dp, top = 14.dp, bottom = 14.dp)) {
                         Row {
                             Text(step.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = if (done) SomniaColors.Muted else SomniaColors.Moon)
-                            Text(TimeMath.format(step.timeMin!!), style = MaterialTheme.typography.titleSmall, color = if (done) SomniaColors.Muted else SomniaColors.Gold)
+                            Text(TimeMath.format(step.timeMin!!), Modifier.padding(start = 8.dp), style = MaterialTheme.typography.titleSmall, color = if (done) SomniaColors.Muted else SomniaColors.Gold)
                         }
                         AnimatedVisibility(open == step.title) {
                             Text(step.reason, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
