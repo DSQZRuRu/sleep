@@ -145,6 +145,19 @@ class DebtAndJetlagTest {
     }
 
     @Test
+    fun recoveryNightsAndNapsReduceTheDebt() {
+        val debt = com.somnia.domain.sleep.SleepDebt
+        val short = listOf(94L to 390, 95L to 390, 96L to 390)
+        assertEquals(180, debt.recent(short, emptyList(), 100, 450)!!.debtMin)
+        // La nuit de récupération est la dernière : elle compte, quel que soit l'ordre de la liste.
+        assertEquals(120, debt.recent((short + (97L to 570)).reversed(), emptyList(), 100, 450)!!.debtMin)
+        // Une sieste complète la nuit qui la précède ; sans nuit connue, elle est ignorée.
+        assertEquals(150, debt.recent(short, listOf(95L to 30, 98L to 60), 100, 450)!!.debtMin)
+        // Des nuits d'il y a trois semaines ne disent rien de la fatigue d'aujourd'hui.
+        assertEquals(null, debt.recent(short, emptyList(), 120, 450))
+    }
+
+    @Test
     fun socialJetlagComparesWeekendAndWeekdays() {
         fun n(d: Int, b: Int, w: Int) = com.somnia.domain.sleep.SocialJetlag.Night(d, b, w)
         val nights = listOf(n(1, 23 * 60, 7 * 60), n(2, 23 * 60, 7 * 60), n(5, 1 * 60, 10 * 60), n(6, 1 * 60, 10 * 60))

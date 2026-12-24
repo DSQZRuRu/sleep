@@ -10,7 +10,6 @@ import com.somnia.data.repository.wakeTime
 import com.somnia.domain.sleep.FactorInsight
 import com.somnia.domain.sleep.FactorInsights
 import com.somnia.domain.sleep.FactorNight
-import com.somnia.domain.sleep.SleepDebt
 import com.somnia.domain.sleep.SleepFactor
 import com.somnia.domain.sleep.TimeMath
 import com.somnia.domain.tips.CoachPlan
@@ -63,7 +62,7 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
         c.profileRepository.profile, c.sleepRepository.history, c.reminderPrefs.coach, c.gameRepository.state, c.gameRepository.room,
     ) { profile, history, coach, game, room ->
         val ideal = ProfileRepository.idealBedtime(profile)
-        val debt = history.take(7).takeIf { it.size >= 3 }?.let { SleepDebt.compute(it.map { n -> n.totalSleepMin }, needOf(profile)) }
+        val debt = c.sleepRepository.debt(history, needOf(profile))
         val tagged = history.filter { it.factors.isNotBlank() && it.totalSleepMin >= 180 }
         val insights = FactorInsights.compute(tagged.map { FactorNight(SleepFactor.parse(it.factors), it.latencyMin, it.totalSleepMin, it.score) })
             .filter { it.notable }

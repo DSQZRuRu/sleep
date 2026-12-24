@@ -11,9 +11,21 @@ import kotlin.math.roundToInt
 object SleepDebt {
     data class Result(val debtMin: Int, val nights: Int, val suggestionMin: Int)
 
+    /**
+     * Dette des 7 derniers soirs réellement écoulés. [nights] et [naps] : (soir de la nuit, minutes dormies) ;
+     * une sieste porte le soir qui la précède et complète cette nuit-là. Null avec moins de 3 nuits connues.
+     */
+    fun recent(nights: List<Pair<Long, Int>>, naps: List<Pair<Long, Int>>, today: Long, needMin: Int): Result? {
+        val byEvening = nights.filter { it.first in today - 7..today }.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+        if (byEvening.size < 3) return null
+        val napBy = naps.groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+        return compute(byEvening.toSortedMap().map { (day, min) -> min + (napBy[day] ?: 0) }.takeLast(7), needMin)
+    }
+
+    /** [totalSleepLast7] : du plus ancien au plus récent, pour qu'une nuit de récupération efface bien ce qui la précède. */
     fun compute(totalSleepLast7: List<Int>, needMin: Int): Result {
         var debt = 0.0
-        for (tst in totalSleepLast7.take(7)) {
+        for (tst in totalSleepLast7.takeLast(7)) {
             val gap = needMin - tst
             debt += if (gap > 0) gap.toDouble() else gap / 2.0
             if (debt < 0) debt = 0.0

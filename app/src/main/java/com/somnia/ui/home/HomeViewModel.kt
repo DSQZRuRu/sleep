@@ -82,12 +82,7 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
             trackingStreak = com.somnia.domain.game.TrackingStreak.compute(
                 history.map { Clock.nightDay(it.startTime) }.toSet(), Clock.today(),
             ).current,
-            debt = history.take(7).takeIf { it.size >= 3 }?.let { nights ->
-                com.somnia.domain.sleep.SleepDebt.compute(
-                    nights.map { it.totalSleepMin },
-                    (profile.preferredCycles * profile.cycleMin).coerceIn(420, 540),
-                )
-            },
+            debt = c.sleepRepository.debt(history, (profile.preferredCycles * profile.cycleMin).coerceIn(420, 540)),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUi())
 

@@ -1,5 +1,6 @@
 package com.somnia.data.repository
 
+import kotlinx.coroutines.flow.first
 import com.somnia.data.db.EpochEntity
 import com.somnia.data.db.SleepDao
 import com.somnia.data.db.SleepSessionEntity
@@ -31,6 +32,15 @@ class SleepRepository(private val dao: SleepDao) {
     suspend fun setAlarmTarget(sessionId: Long, at: Long?) = dao.setAlarmTarget(sessionId, at)
     suspend fun setDreamNote(sessionId: Long, note: String) = dao.setDreamNote(sessionId, note.take(2000))
     val naps = dao.observeNaps()
+
+    /** Dette de sommeil du moment, siestes comprises ; null s'il manque des nuits récentes. */
+    suspend fun debt(history: List<SleepSessionEntity>, needMin: Int): com.somnia.domain.sleep.SleepDebt.Result? =
+        com.somnia.domain.sleep.SleepDebt.recent(
+            history.map { Clock.nightDay(it.startTime) to it.totalSleepMin },
+            // Une sieste du mardi complète la nuit du lundi soir.
+            naps.first().map { java.time.Instant.ofEpochMilli(it.startTime).atZone(Clock.zone()).toLocalDate().toEpochDay() - 1 to it.totalSleepMin },
+            Clock.today(), needMin,
+        )
 
     suspend fun setFactors(sessionId: Long, factors: Set<com.somnia.domain.sleep.SleepFactor>) =
         dao.setFactors(sessionId, com.somnia.domain.sleep.SleepFactor.encode(factors))
