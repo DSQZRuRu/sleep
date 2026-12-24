@@ -5,7 +5,7 @@ import kotlin.random.Random
 
 /** Petites phrases de Brumi quand on le touche, selon le moment et votre dernière nuit. */
 object BrumiTalk {
-    fun line(phase: DayPhase, mood: CompanionMood, debtMin: Int, minutesToBed: Int?, random: Random = Random.Default): String {
+    fun line(phase: DayPhase, mood: CompanionMood, debtMin: Int, minutesToBed: Int?, random: Random = Random.Default, around: Around = Around()): String {
         val pool = mutableListOf<String>()
         when (phase) {
             DayPhase.DAWN -> pool += listOf("Bonjour ! Un peu de lumière du matin et on démarre bien.", "*s'étire* … Déjà le matin ?", "Tu as rêvé de quoi ?")
@@ -20,7 +20,27 @@ object BrumiTalk {
         }
         if (debtMin >= 120 && phase != DayPhase.NIGHT) pool += "On a un peu de sommeil en retard. Pas grave : on avance juste le coucher un tout petit peu."
         if (minutesToBed != null && minutesToBed in 1..45) pool += "Plus que $minutesToBed minutes avant l'heure idéale !"
+        pool += aboutAround(phase, around)
         return pool[random.nextInt(pool.size)]
+    }
+
+    /** Ce que Brumi voit autour de lui : ses amis installés, une créature qui guette, la saison en cours. */
+    data class Around(val friends: List<String> = emptyList(), val lurking: Boolean = false, val eventId: String? = null)
+
+    internal fun aboutAround(phase: DayPhase, a: Around): List<String> = buildList {
+        val awake = phase != DayPhase.NIGHT
+        a.friends.forEach { f ->
+            if (awake) { add("$f m'a encore piqué ma place sur le coussin."); add("$f et moi, on a compté les nuages. On s'est trompés à douze.") }
+            else add("Chut… $f vient juste de s'endormir.")
+        }
+        if (a.friends.size >= 2 && awake) add("${a.friends[0]} et ${a.friends[1]} jouent à cache-cache. Personne ne cherche.")
+        if (a.lurking) { add("Ne te retourne pas… il y a quelqu'un derrière le buisson."); add("Si tu dors bien, je crois qu'on aura de la visite.") }
+        when (a.eventId) {
+            "givres" -> add(if (awake) "Regarde les petites lumières ! J'en ai mangé une. Non, c'est faux." else "Il neige peut-être. Je reste sous la couette.")
+            "lueurs" -> add("Les lanternes bougent toutes seules. Je n'ai pas peur. Presque pas.")
+            "eveil" -> add("Ça sent les fleurs ! La lumière du matin revient, profites-en.")
+            "courtes" -> add("Les soirées sont longues, mais l'oreiller t'attend à la même heure.")
+        }
     }
 }
 

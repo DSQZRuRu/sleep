@@ -207,7 +207,8 @@ internal fun MeadowScene(
                 }
                 .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Parler à Brumi") {
                     val toBed = TimeMath.normalize(bedMin - nowMin).takeIf { it in 1..180 }
-                    line = BrumiTalk.line(phase, mood, debtMin, toBed)
+                    line = BrumiTalk.line(phase, mood, debtMin, toBed,
+                        around = BrumiTalk.Around(friends.filter { it.slot != null }.map { it.creature.name }, lurking != null, eventId))
                     touches++
                     onBrumiTouched()
                 }.semantics { contentDescription = "Brumi, ${stage.label}" },
