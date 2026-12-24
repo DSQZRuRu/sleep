@@ -62,6 +62,7 @@ class SleepTrackingService : LifecycleService() {
     private var alarmRang = false
     private var autoWakeTarget: Long? = null
     private var sleepLikeMinutes = 0
+    private var stillStreak = 0
     private var interactiveStreak = 0
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -280,6 +281,9 @@ class SleepTrackingService : LifecycleService() {
         phoneUsedThisMinute = false
         motionHistory += m
         if (m <= SleepStageClassifier.MAX_NOISE_FLOOR + 3f && !used) sleepLikeMinutes++
+        // Une douzaine de minutes sans bouger ni toucher au téléphone : endormissement probable.
+        stillStreak = if (m <= SleepStageClassifier.MAX_NOISE_FLOOR + 3f && !used) stillStreak + 1 else 0
+        if (stillStreak >= 12) com.somnia.sound.Soundscape.onAsleep()
         container.sleepRepository.addEpoch(
             EpochEntity(
                 sessionId = id,
@@ -388,6 +392,7 @@ class SleepTrackingService : LifecycleService() {
         autoMode = false
         autoWakeTarget = null
         sleepLikeMinutes = 0
+        stillStreak = 0
         interactiveStreak = 0
         phoneUsedThisMinute = false
         motionHistory.clear()

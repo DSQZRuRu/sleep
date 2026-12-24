@@ -184,7 +184,7 @@ fun RoomScene(
         RoomLayer(R.drawable.art_room_back_day, day)
         val today = java.time.LocalDate.now()
         WindowWeather(
-            weatherFor(Season.of(today.monthValue, today.dayOfMonth), night >= 0.5f, sound.playing == com.somnia.sound.SoundKind.RAIN),
+            weatherFor(Season.of(today.monthValue, today.dayOfMonth), night >= 0.5f, sound.playing == com.somnia.domain.sound.SoundKind.RAIN),
             Modifier.fillMaxSize(),
         )
         RoomLayer(R.drawable.art_room_window)
