@@ -49,6 +49,12 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
 
     private fun needOf(p: ProfileEntity) = (p.preferredCycles * p.cycleMin).coerceIn(420, 540)
 
+    private fun evening(p: ProfileEntity, history: List<com.somnia.data.db.SleepSessionEntity>): Long {
+        val today = Clock.today()
+        return CoachPrograms.currentEvening(today, Clock.minuteOfDay(System.currentTimeMillis()), p.targetWakeMin,
+            lastNightRecorded = history.any { Clock.nightDay(it.startTime) == today - 1 })
+    }
+
     val ui: StateFlow<CoachUi> = combine(
         c.profileRepository.profile, c.sleepRepository.history, c.reminderPrefs.coach, c.gameRepository.state, c.gameRepository.room,
     ) { profile, history, coach, game, room ->
@@ -62,7 +68,7 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
         val program = CoachPrograms.byId(coach.programId)
         val progress = program?.let {
             CoachPrograms.evaluate(
-                it, coach.startDay, Clock.today(),
+                it, coach.startDay, evening(profile, history),
                 history.map { n -> ProgramNight(Clock.nightDay(n.startTime), Clock.minuteOfDay(n.startTime), n.totalSleepMin, n.latencyMin, n.ritualDone) },
                 coach.anchorBedMin, coach.idealBedMin, coach.needMin,
             )
@@ -102,7 +108,7 @@ class CoachViewModel(private val c: AppContainer) : ViewModel() {
             c.reminderPrefs.setCoach(
                 c.reminderPrefs.coach.value.copy(
                     programId = program.id,
-                    startDay = Clock.nightDay(System.currentTimeMillis()),
+                    startDay = evening(profile, c.sleepRepository.history.first()),
                     anchorBedMin = habitual,
                     idealBedMin = ProfileRepository.idealBedtime(profile),
                     needMin = needOf(profile),

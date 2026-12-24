@@ -356,6 +356,19 @@ class CoachTest {
     }
 
     @Test
+    fun programStartedAfterMidnightBeginsWithTheComingNight() {
+        val p = com.somnia.domain.tips.CoachPrograms
+        assertEquals(99L, p.currentEvening(100, 77, 9 * 60, lastNightRecorded = false))    // 1 h 17, pas encore couché
+        assertEquals(100L, p.currentEvening(100, 77, 9 * 60, lastNightRecorded = true))
+        assertEquals(100L, p.currentEvening(100, 10 * 60, 9 * 60, lastNightRecorded = false)) // le matin : ce soir
+        assertEquals(100L, p.currentEvening(100, 22 * 60, 9 * 60, lastNightRecorded = false))
+        // Lancé à 1 h 17 : premier jour, rien d'échoué, même sans nuit enregistrée.
+        val r = p.evaluate(p.byId("regularity")!!, 99, 99, emptyList(), 90, 0, 450)
+        assertEquals(0, r.todayIndex)
+        assertTrue(r.days.all { it.success == null })
+    }
+
+    @Test
     fun recommendedProgramFollowsTheNights() {
         fun rec(debt: Int, lat: Int, bed: Int?) = com.somnia.domain.tips.CoachPrograms.recommended(debt, lat, bed, 23 * 60).first.id
         assertEquals("advance", rec(300, 40, 30))

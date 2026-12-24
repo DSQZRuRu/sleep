@@ -111,13 +111,20 @@ object CoachPrograms {
     fun recommended(debtMin: Int, latencyMin: Int, habitualBedMin: Int?, idealBedMin: Int): Pair<CoachProgram, String> {
         val late = habitualBedMin?.let { TimeMath.diff(it, idealBedMin) } ?: 0
         val (id, why) = when {
-            late >= 45 -> "advance" to "Vous vous couchez environ ${TimeMath.formatDuration(late)} après votre heure idéale."
+            late in 45..240 -> "advance" to "Vous vous couchez environ ${TimeMath.formatDuration(late)} après votre heure idéale."
             debtMin >= 120 -> "debt" to "Il vous manque ${TimeMath.formatDuration(debtMin)} de sommeil sur vos dernières nuits."
             latencyMin >= 25 -> "fall_asleep" to "Vous mettez en moyenne $latencyMin min à vous endormir."
             else -> "regularity" to "Des horaires stables sont la meilleure base pour bien dormir."
         }
         return byId(id)!! to why
     }
+
+    /**
+     * Le soir dont la mission est en cours. Après minuit, tant qu'on n'a ni dormi ni dépassé le lever,
+     * c'est encore celui de la veille ; ensuite, c'est le soir qui vient.
+     */
+    fun currentEvening(today: Long, nowMin: Int, wakeMin: Int, lastNightRecorded: Boolean): Long =
+        if (nowMin < wakeMin && wakeMin <= 14 * 60 && !lastNightRecorded) today - 1 else today
 
     fun byId(id: String?) = all.firstOrNull { it.id == id }
 

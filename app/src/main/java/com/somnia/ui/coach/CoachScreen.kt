@@ -343,9 +343,9 @@ private fun LazyListScope.tips(ui: CoachUi, vm: CoachViewModel, open: String?, c
         Column {
             SectionLabel("Bibliothèque")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(category == null, { onCategory(null) }, { Text("Tous") })
+                FilterChip(category == null, { onCategory(null) }, { Text("Tous") }, colors = chipColors())
                 SleepTipsCatalog.all.map { it.category }.distinct().forEach { c ->
-                    FilterChip(category == c, { onCategory(if (category == c) null else c) }, { Text("${categoryIcons[c] ?: "✦"} $c") })
+                    FilterChip(category == c, { onCategory(if (category == c) null else c) }, { Text("${categoryIcons[c] ?: "✦"} $c") }, colors = chipColors())
                 }
             }
         }
@@ -358,6 +358,10 @@ private fun LazyListScope.tips(ui: CoachUi, vm: CoachViewModel, open: String?, c
             style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center)
     }
 }
+
+@Composable
+private fun chipColors() = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+    selectedContainerColor = SomniaColors.Lavender, selectedLabelColor = SomniaColors.OnAccent)
 
 @Composable
 private fun TipCard(tip: SleepTip, label: String?, open: Boolean, onClick: () -> Unit) {
@@ -389,7 +393,7 @@ private fun RevealCard(ui: CoachUi) {
         if (ui.insights.isEmpty()) {
             Text("Chaque matin, touchez ce qui s'est passé la veille : caféine, sport, écrans…", style = MaterialTheme.typography.bodyMedium, color = SomniaColors.Moon)
             Text("Dès qu'une habitude compte ${FactorInsights.MIN_EACH} nuits avec et ${FactorInsights.MIN_EACH} sans, son effet sur votre sommeil apparaît ici. " +
-                "Nuits renseignées : ${ui.taggedNights}.", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                "Nuits renseignées\u00A0: ${ui.taggedNights}.", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
         } else {
             ui.insights.take(5).forEach {
                 Row(Modifier.padding(vertical = 2.dp)) {
