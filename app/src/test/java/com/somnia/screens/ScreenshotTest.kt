@@ -297,6 +297,22 @@ class ScreenshotTest {
         org.junit.Assert.assertEquals("velours", state.value.brews[100L]?.recipeId)
     }
 
+    /** Carte de l'expédition au départ, en route et terminée. */
+    @Test @Config(qualifiers = "w400dp-h820dp-xhdpi")
+    fun map() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SomniaTheme {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    com.somnia.ui.journal.DreamMap(0, 0, com.somnia.domain.game.CompanionStage.EGG, {})
+                    com.somnia.ui.journal.DreamMap(3, 5, com.somnia.domain.game.CompanionStage.YOUNG, {})
+                    com.somnia.ui.journal.DreamMap(6, 2, com.somnia.domain.game.CompanionStage.ASTRAL, {})
+                }
+            }
+        }
+        settle(); shot("map")
+    }
+
     /** Détail d'une nuit : phases, causes des réveils, fiabilité. */
     @Test @Config(qualifiers = "w400dp-h1700dp-mdpi")
     fun detail() {

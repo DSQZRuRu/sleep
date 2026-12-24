@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -112,7 +114,7 @@ internal fun TeaRoom(tea: TeaUi, now: Long, evening: Long, afterNoon: Boolean, o
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Jar(g, left, Modifier.alpha(if (left > 0) 1f else 0.45f))
-                        Text(g.label.substringBefore(" "), Modifier.padding(top = 3.dp), style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted, maxLines = 1)
+                        Text(g.label.substringBefore(" "), Modifier.padding(top = 3.dp), style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.sp), color = SomniaColors.Muted, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Visible)
                     }
                 }
             }
@@ -148,7 +150,7 @@ private fun BasketCard(tea: TeaUi, now: Long, onCollect: () -> Unit) {
                 SectionLabel("Panier de cueillette")
                 Text("$n / ${Tea.BASKET}", style = MaterialTheme.typography.titleLarge)
             }
-            if (n > 0) GameButton("Ranger", onClick = onCollect, color = SomniaColors.Gold, height = 42.dp, modifier = Modifier.padding(start = 8.dp))
+            if (n > 0) GameButton("Ranger", onClick = onCollect, color = SomniaColors.Gold, height = 42.dp, modifier = Modifier.padding(start = 8.dp).width(124.dp))
         }
         GameGauge(n / Tea.BASKET.toFloat(), color = SomniaColors.Teal)
         if (n > 0) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

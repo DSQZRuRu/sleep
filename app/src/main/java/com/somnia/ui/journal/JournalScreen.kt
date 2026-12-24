@@ -151,7 +151,7 @@ fun JournalScreen(vm: JournalViewModel) {
 
         item(span = { full }) { AlbumCard(album, onClaim = vm::claimSketches, onOpen = { detailId = it }) }
 
-        item(span = { full }) { ExpeditionCard(ui.game.expeditionRegion, ui.game.expeditionProgress) }
+        item(span = { full }) { ExpeditionCard(ui.game.expeditionRegion, ui.game.expeditionProgress, ui.stage) }
 
         item(span = { full }) {
             SomniaCard {
@@ -166,7 +166,7 @@ fun JournalScreen(vm: JournalViewModel) {
                         if (next != null) {
                             val span = next.careNeeded - ui.stage.careNeeded
                             ProgressBar((ui.game.companionCare - ui.stage.careNeeded) / span.toFloat(), color = SomniaColors.Teal)
-                            Text("Prochaine forme : ${next.label} (bonus +${CreatureProgression.companionPct(next)} %)",
+                            Text("Prochaine forme : ${next.label} (bonus +${CreatureProgression.companionPct(next)} %)", Modifier.padding(top = 4.dp),
                                 style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
                         } else {
                             Text("Forme finale atteinte ✧", color = SomniaColors.Gold)
@@ -564,12 +564,14 @@ private fun EventCard(ui: JournalUi) {
 
 
 @Composable
-private fun ExpeditionCard(regionIndex: Int, progress: Int) {
+private fun ExpeditionCard(regionIndex: Int, progress: Int, stage: com.somnia.domain.game.CompanionStage) {
+    var picked by remember { mutableStateOf<Int?>(null) }
     var reading by remember { mutableStateOf(false) }
     val regions = com.somnia.domain.game.Expedition.regions
     val current = regions.getOrNull(regionIndex)
     SomniaCard(accent = current?.let { Color(it.accent) } ?: SomniaColors.Gold) {
         SectionLabel("Expédition onirique")
+        DreamMap(regionIndex, progress, stage, onRegion = { picked = it })
         if (current != null) {
             Text(current.name, style = MaterialTheme.typography.titleLarge, color = SomniaColors.readable(Color(current.accent)))
             Text(current.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
@@ -582,22 +584,22 @@ private fun ExpeditionCard(regionIndex: Int, progress: Int) {
             Text("Brumi garde le Phare de la Lune. Toutes les ${com.somnia.domain.game.Expedition.FREE_ROAM_STEPS} étapes : +${com.somnia.domain.game.Expedition.FREE_ROAM_STARDUST} ✦",
                 style = MaterialTheme.typography.labelSmall, color = SomniaColors.Muted)
         }
-        // Route des régions
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            regions.forEachIndexed { i, r ->
-                val done = i < regionIndex
-                val here = i == regionIndex
-                Box(
-                    Modifier.size(if (here) 22.dp else 16.dp)
-                        .background(if (done || here) Color(r.accent) else SomniaColors.Disabled, CircleShape)
-                        .border(2.dp, if (here) SomniaColors.Moon else Color.Transparent, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) { if (done) Text("✓", style = MaterialTheme.typography.labelSmall, color = SomniaColors.OnAccent) }
-            }
-        }
         if (regionIndex > 0) OutlinedButton(onClick = { reading = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Lire l'histoire de Brumi (${minOf(regionIndex, regions.size)} chapitre${if (regionIndex > 1) "s" else ""})")
         }
+    }
+    picked?.let { i ->
+        val r = regions[i]
+        val done = i < regionIndex
+        AlertDialog(
+            onDismissRequest = { picked = null },
+            title = { Text(if (done) r.chapterTitle else if (i == regionIndex) r.name else "Terre inconnue") },
+            text = {
+                Text(if (done) r.chapter else if (i == regionIndex) "${r.description}\n\n$progress / ${r.steps} étapes. À l'arrivée : un chapitre et +${r.rewardStardust} ✦."
+                    else "Brumi n'est pas encore allé jusque-là. La carte se dessinera nuit après nuit.")
+            },
+            confirmButton = { TextButton(onClick = { picked = null }) { Text("Fermer") } },
+        )
     }
     if (reading) {
         AlertDialog(

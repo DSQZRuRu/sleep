@@ -3,8 +3,8 @@ package com.somnia.domain.game
 /** Façon de dormir d'une créature : ce que le carnet dessine quand elle vient passer la nuit. */
 enum class SleepPose(val label: String, val rarity: Rarity) {
     NODDING("Nez qui pique", Rarity.COMMON),
-    SPRAWLED("Étalé sur le flanc", Rarity.COMMON),
-    TUCKED("Bordé jusqu'au nez", Rarity.RARE),
+    SPRAWLED("Sur le flanc", Rarity.COMMON),
+    TUCKED("Bien bordé", Rarity.RARE),
     UPSIDE("Pattes en l'air", Rarity.EPIC),
 }
 

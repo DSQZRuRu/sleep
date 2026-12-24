@@ -56,7 +56,7 @@ fun SketchCard(creature: DreamCreature, pose: SleepPose, count: Int, modifier: M
             contentAlignment = Alignment.Center,
         ) {
             SleepingCreature(creature, pose, Modifier.fillMaxSize().padding(8.dp).alpha(if (known) 1f else 0.7f), silhouette = !known)
-            if (count > 1) Text("×$count", Modifier.align(Alignment.TopEnd).padding(horizontal = 8.dp, vertical = 5.dp),
+            if (count > 1) Text("×$count", Modifier.align(Alignment.TopStart).padding(horizontal = 8.dp, vertical = 5.dp),
                 style = MaterialTheme.typography.labelSmall, color = Color(0xFF6B6350))
         }
         title?.let { Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.labelMedium, maxLines = 1) }
@@ -81,7 +81,7 @@ fun SleepingCreature(creature: DreamCreature, pose: SleepPose, modifier: Modifie
                 SleepPose.NODDING -> { scaleX = 0.84f; scaleY = 0.84f; rotationZ = 13f; translationY = -s * 0.02f }
                 SleepPose.SPRAWLED -> { scaleX = 0.82f; scaleY = 0.82f; rotationZ = -82f; translationY = s * 0.04f }
                 SleepPose.TUCKED -> { scaleX = 0.8f; scaleY = 0.8f; translationY = -s * 0.03f }
-                SleepPose.UPSIDE -> { scaleX = 0.8f; scaleY = 0.8f; rotationZ = 172f; translationY = s * 0.02f }
+                SleepPose.UPSIDE -> { scaleX = 0.8f; scaleY = 0.8f; rotationZ = 172f; translationY = s * 0.13f }
             }
         }, colorFilter = tint)
     }
