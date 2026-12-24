@@ -95,6 +95,8 @@ internal fun MeadowScene(
     /** Créature dont on suit la trace ce soir : sa silhouette guette au bord du pré. */
     lurking: com.somnia.domain.game.DreamCreature? = null,
     onLurking: () -> Unit = {},
+    /** Événement de saison en cours : une guirlande décore le pré. */
+    eventId: String? = null,
 ) {
     val phase = DayCycle.phase(nowMin, wakeMin, bedMin)
     var line by remember { mutableStateOf<String?>(null) }
@@ -116,6 +118,7 @@ internal fun MeadowScene(
         val w = maxWidth
         val h = maxHeight
         val brumi = min(w * 0.45f, h * 0.47f)
+        if (eventId != null) SeasonGarland(eventId, Modifier.size(w, 50.dp))
         val ground = h - 34.dp // où les pattes touchent l'herbe
         // Le sol du décor commence un peu derrière Brumi.
         Box(Modifier.offset(y = ground - brumi * 0.40f).size(1.dp).onGloballyPositioned { onShore(it.positionInRoot().y) })
@@ -168,6 +171,8 @@ internal fun MeadowScene(
                     cubicTo(sx * .24f, sy * .02f, sx * .46f, sy * .02f, sx * .50f, sy * .36f)
                     cubicTo(sx * .56f, sy * .02f, sx * .78f, sy * .06f, sx * .78f, sy * .48f)
                     cubicTo(sx * .88f, sy * .30f, sx * 1.04f, sy * .50f, sx * .98f, sy)
+                    quadraticTo(sx * .5f, sy * 1.16f, sx * .02f, sy)
+                    close()
                 }
                 drawPath(bush, fill)
                 drawPath(bush, SomniaColors.Line, style = Stroke(2.2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))

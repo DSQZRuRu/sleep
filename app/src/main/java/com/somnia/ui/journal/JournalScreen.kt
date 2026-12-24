@@ -387,7 +387,7 @@ private fun CreatureTile(e: CreatureEntry, onClick: () -> Unit) {
             e.owned?.let { o -> com.somnia.ui.game.LevelBadge(o.level, Modifier.align(Alignment.BottomEnd), size = 22.dp) }
             if (e.owned?.slot != null) Text("☾", Modifier.align(Alignment.TopEnd), color = SomniaColors.Lavender)
         }
-        Text(if (found) e.creature.name else "???", style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center, maxLines = 1)
+        com.somnia.ui.components.FitText(if (found) e.creature.name else "???", MaterialTheme.typography.titleSmall, SomniaColors.Moon)
         e.owned?.let { o ->
             Text(com.somnia.domain.game.CreatureStars.display(o.stars), style = MaterialTheme.typography.labelSmall,
                 color = if (o.stars > 0) SomniaColors.Gold else SomniaColors.Muted.copy(alpha = 0.5f))

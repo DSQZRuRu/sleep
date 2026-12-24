@@ -183,7 +183,7 @@ class ScreenshotTest {
     fun recap() {
         seed()
         compose.mainClock.autoAdvance = false
-        compose.setContent { SomniaTheme { com.somnia.ui.recap.RecapScreen(androidx.compose.runtime.remember { com.somnia.ui.recap.RecapViewModel(app.container, 1) }) {} } }
+        compose.setContent { SomniaTheme { com.somnia.ui.recap.RecapScreen(androidx.compose.runtime.remember { com.somnia.ui.recap.RecapViewModel(app.container, 0) }) {} } }
         waitFor("Cap de la semaine prochaine"); settle(3000); shot("recap")
     }
 
@@ -333,7 +333,11 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun lurk() = lurkAt("lurk", com.somnia.domain.sleep.DayPhase.DAY)
     @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun lurkNight() = lurkAt("lurk_night", com.somnia.domain.sleep.DayPhase.NIGHT)
 
-    private fun lurkAt(name: String, phase: com.somnia.domain.sleep.DayPhase) {
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun garlandGlow() = lurkAt("garland_lueurs", com.somnia.domain.sleep.DayPhase.NIGHT, "lueurs")
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun garlandSpring() = lurkAt("garland_eveil", com.somnia.domain.sleep.DayPhase.DAY, "eveil")
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun garlandSummer() = lurkAt("garland_courtes", com.somnia.domain.sleep.DayPhase.DAY, "courtes")
+
+    private fun lurkAt(name: String, phase: com.somnia.domain.sleep.DayPhase, event: String? = "givres") {
         com.somnia.ui.theme.SomniaColors.light = phase == com.somnia.domain.sleep.DayPhase.DAY
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -342,7 +346,7 @@ class ScreenshotTest {
                 com.somnia.ui.game.DreamScape(mapOf(phase to 1f), com.somnia.ui.game.Landscape.MEADOW, Modifier.fillMaxSize(), shore)
                 com.somnia.ui.home.MeadowScene(com.somnia.domain.game.CompanionStage.YOUNG, com.somnia.domain.game.CompanionMood.CALM, emptyList(), 1, null,
                     20 * 60, 7 * 60, 23 * 60, 0, "Bonsoir !", com.somnia.ui.game.Landscape.MEADOW, { shore.floatValue = it }, emptyList(), emptyList(), {}, {},
-                    lurking = com.somnia.domain.game.DreamCreatureCatalog.byId("mousselin"))
+                    lurking = com.somnia.domain.game.DreamCreatureCatalog.byId("mousselin"), eventId = event)
             }
         }
         settle(3000); settle(1000); shot(name)

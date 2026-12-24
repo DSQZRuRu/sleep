@@ -103,7 +103,7 @@ jobs:
           - morning morningSkip settings
           - morningPhone morningSmall
           - small newUser
-          - tea detail map tracks lurk lurkNight
+          - tea detail map tracks lurk lurkNight garlandGlow garlandSpring garlandSummer
           - alarm alarmSmall wheel wheelSmall
           - ritual ritualSmall recap dreams
     steps:

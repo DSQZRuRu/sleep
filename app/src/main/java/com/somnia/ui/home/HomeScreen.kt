@@ -151,6 +151,7 @@ fun HomeScreen(
                         onShore = { if (scroll.value == 0) onShore(it) },
                         left = left, right = right, onFriends = onOpenJournal, onBrumiTouched = vm::brumiTouched,
                         lurking = if (eveningOpen && open(Unlock.TRACKS)) tracks.tracks.firstOrNull { it.creature.id == tracks.followed }?.creature else null,
+                        eventId = event?.id,
                         onLurking = { vm.openTracks(); sheet = Sheet.TRACKS },
                     )
                 },
