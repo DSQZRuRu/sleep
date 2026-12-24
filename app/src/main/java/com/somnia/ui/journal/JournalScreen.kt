@@ -156,10 +156,10 @@ fun JournalScreen(vm: JournalViewModel) {
         }
 
         item(span = { full }) { SectionLabel("Créatures du rêve · ${ui.discovered}/${ui.creatures.size} découvertes") }
-        items(ui.creatures, key = { it.creature.id }) { e -> CreatureTile(e) { detailId = e.creature.id } }
+        items(ui.creatures.sortedBy { it.owned == null }, key = { it.creature.id }) { e -> CreatureTile(e) { detailId = e.creature.id } }
 
         item(span = { full }) { SectionLabel("Créatures de saison et de pleine lune") }
-        items(ui.eventCreatures, key = { it.creature.id }) { e -> CreatureTile(e) { detailId = e.creature.id } }
+        items(ui.eventCreatures.sortedBy { it.owned == null }, key = { it.creature.id }) { e -> CreatureTile(e) { detailId = e.creature.id } }
 
         item(span = { full }) { EventCard(ui) }
 
@@ -246,7 +246,7 @@ fun JournalScreen(vm: JournalViewModel) {
         item(span = { full }) { MoonPassCard(pass, onClaim = vm::claimTier) }
 
         item(span = { full }) { SectionLabel("Badges · ${ui.badges.count { it.unlocked }}/${ui.badges.size}") }
-        items(ui.badges, key = { it.id }) { b ->
+        items(ui.badges.sortedBy { !it.unlocked }, key = { it.id }) { b ->
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 // Un tampon : plein et cerné une fois gagné, à peine esquissé avant.
                 Box(Modifier.size(62.dp).inked(if (b.unlocked) SomniaColors.fill(SomniaColors.Gold) else SomniaColors.Well, 31.dp, border = 2.dp,

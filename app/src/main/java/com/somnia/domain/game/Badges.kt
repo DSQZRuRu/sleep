@@ -37,7 +37,7 @@ object BadgeCatalog {
         Badge("challenge10", "Inarrêtable", "Terminer 10 défis hebdomadaires", "⚐"),
         Badge("hatched", "Éclosion", "Faire éclore Brumi", "◍"),
         Badge("astral", "Poussière d'étoiles", "Faire évoluer Brumi en forme astrale", "✧"),
-        Badge("regular80", "Horloge réglée", "Score de régularité de 80 ou plus", "⏾"),
+        Badge("regular80", "Horloge réglée", "Score de régularité de 80 ou plus", "⏰"),
         Badge("first_bed", "Bien accompagné", "Installer une créature dans votre lit", "♡"),
         Badge("full_bed", "Lit complet", "Remplir les 3 places du lit", "❖"),
         Badge("level5_creature", "Dresseur de rêves", "Monter une créature au niveau 5", "⬆"),
