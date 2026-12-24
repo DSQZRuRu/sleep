@@ -61,7 +61,7 @@ class SomniaWidget : GlanceAppWidget() {
 
         provideContent {
             Box(
-                GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(Color(0xFF141A36)).padding(12.dp)
+                GlanceModifier.fillMaxSize().cornerRadius(24.dp).background(Color(0xFF172B2A)).padding(12.dp)
                     .clickable(actionStartActivity<MainActivity>()),
                 contentAlignment = Alignment.Center,
             ) {
@@ -73,12 +73,12 @@ class SomniaWidget : GlanceAppWidget() {
                     )
                     Spacer(GlanceModifier.width(10.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
-                        Text("Coucher idéal", style = TextStyle(color = ColorProvider(Color(0xFFAEB4D6)), fontSize = 12.sp))
-                        Text(bed, style = TextStyle(color = ColorProvider(Color(0xFFA9B4FF)), fontSize = 28.sp, fontWeight = FontWeight.Bold))
-                        if (alarmText.isNotEmpty()) Text(alarmText, style = TextStyle(color = ColorProvider(Color(0xFFFFD98A)), fontSize = 12.sp))
+                        Text("Coucher idéal", style = TextStyle(color = ColorProvider(Color(0xFFB8C4A9)), fontSize = 12.sp))
+                        Text(bed, style = TextStyle(color = ColorProvider(Color(0xFFF0A066)), fontSize = 28.sp, fontWeight = FontWeight.Bold))
+                        if (alarmText.isNotEmpty()) Text(alarmText, style = TextStyle(color = ColorProvider(Color(0xFFF2C45E)), fontSize = 12.sp))
                         Spacer(GlanceModifier.height(6.dp))
                         Box(
-                            GlanceModifier.cornerRadius(18.dp).background(Color(0xFFA9B4FF)).padding(horizontal = 14.dp, vertical = 6.dp)
+                            GlanceModifier.cornerRadius(18.dp).background(Color(0xFFF0A066)).padding(horizontal = 14.dp, vertical = 6.dp)
                                 .clickable(
                                     if (tracking) actionStartActivity<MainActivity>()
                                     else actionStartService(SleepTrackingService.startWithDefaultAlarmIntent(context), isForegroundService = true)
@@ -86,7 +86,7 @@ class SomniaWidget : GlanceAppWidget() {
                         ) {
                             Text(
                                 if (tracking) "Nuit en cours ☾" else "☾ Lancer la nuit",
-                                style = TextStyle(color = ColorProvider(Color(0xFF0B1026)), fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                                style = TextStyle(color = ColorProvider(Color(0xFF1B1712)), fontSize = 14.sp, fontWeight = FontWeight.Bold),
                             )
                         }
                     }

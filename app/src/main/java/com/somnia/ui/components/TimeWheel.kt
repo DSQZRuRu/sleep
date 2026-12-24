@@ -66,7 +66,7 @@ fun TimeWheelDialog(title: String, minutes: Int, onDismiss: () -> Unit, onConfir
 fun TimeWheelCard(title: String, minutes: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
     var hour by rememberSaveable { mutableIntStateOf(minutes / 60) }
     var minute by rememberSaveable { mutableIntStateOf(minutes % 60) }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = InkShape(28.dp)
     Column(
         Modifier.fillMaxWidth().background(SomniaColors.Surface, shape)
             .border(1.dp, SomniaColors.Lavender.copy(alpha = 0.4f), shape).padding(20.dp),
@@ -77,7 +77,7 @@ fun TimeWheelCard(title: String, minutes: Int, onDismiss: () -> Unit, onConfirm:
         Box(contentAlignment = Alignment.Center) {
             Box(
                 Modifier.fillMaxWidth().height(itemHeight())
-                    .background(SomniaColors.Lavender.copy(alpha = 0.16f), RoundedCornerShape(18.dp)),
+                    .background(SomniaColors.Lavender.copy(alpha = 0.16f), InkShape(18.dp)),
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Wheel(24, hour, "Heures") { hour = it }

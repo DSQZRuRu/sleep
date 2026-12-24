@@ -1,5 +1,6 @@
 package com.somnia.ui.morning
 
+import com.somnia.ui.components.InkShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -433,7 +434,7 @@ private fun RewardCard(rewards: StoredRewards, xpProgress: () -> Float) {
 
 @Composable
 private fun Gain(icon: String, value: String, label: String, modifier: Modifier) {
-    Column(modifier.background(SomniaColors.Well, RoundedCornerShape(20.dp)).padding(vertical = 10.dp, horizontal = 4.dp),
+    Column(modifier.background(SomniaColors.Well, InkShape(20.dp)).padding(vertical = 10.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text("$icon $value", style = MaterialTheme.typography.titleLarge, color = SomniaColors.Gold, maxLines = 1)
         Text(label, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted, textAlign = TextAlign.Center)

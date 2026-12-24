@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par tools/art/svg2vd.py depuis art/svg : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M3.67 11.59 C3.51 13.26 3.81 14.87 4.61 16.28 C5.42 17.67 6.41 18.82 7.49 19.58 C8.57 20.32 9.99 20.83 11.64 20.96 C13.33 20.89 14.88 20.19 16.21 19.2 C17.5 18.34 18.57 17.28 19.29 16.09 C20.06 14.92 20.71 13.52 20.95 11.94 C20.9 10.29 20.31 8.75 19.45 7.47 C18.59 6.18 17.38 5.11 16.05 4.42 C14.8 3.83 13.4 3.61 11.85 3.67 C10.2 3.57 8.68 3.99 7.47 4.82 C6.28 5.6 5.31 6.56 4.58 7.62 C3.88 8.66 3.6 10 3.67 11.59 Z M11.85 3.67 C12.12 5.67 12.18 7.69 12.18 9.62 C12.28 11.42 12.13 13.17 11.8 14.99 C11.73 16.95 11.71 18.98 11.64 20.96 M3.67 11.59 C5.68 11.82 7.71 11.95 9.63 11.99 C11.39 12.19 13.14 12.33 15.01 12.17 C17.03 12.01 19.06 12.03 20.95 11.94 M5.88 6.18 C7.35 7.57 8.86 8.87 10.35 10.21 C11.68 11.61 12.8 12.94 13.92 14.12 C15.24 15.22 16.68 16.4 17.98 17.72 M17.91 5.72 C16.59 7.16 15.27 8.77 14.08 10.36 C12.9 11.71 11.56 12.85 10.08 14 C8.65 15.35 7.34 16.84 6.02 18.18"
+          android:strokeColor="#FF000000"
+          android:strokeWidth="2"
+          android:strokeLineCap="round"
+          android:strokeLineJoin="round" />
+</vector>

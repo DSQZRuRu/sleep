@@ -1,5 +1,6 @@
 package com.somnia.ui.alarm
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -61,15 +62,18 @@ fun AlarmScreen(
     )
     // Couper le réveil pour de bon demande une confirmation : un geste endormi ne doit pas suffire.
     var confirm by remember { mutableStateOf(false) }
-    Box(
-        Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(Color(0xFF0D1230), Color(0xFF3A2F6B), Color(0xFF9A5C86), Color(0xFFF0A27A))),
-        ),
-    ) {
+    val line = SomniaColors.Line
+    Box(Modifier.fillMaxSize().background(Color(0xFF274845))) {
         Canvas(Modifier.fillMaxSize()) {
-            val c = Offset(size.width / 2, size.height * 0.52f)
-            val r = size.width * 0.75f * glow
-            drawCircle(Brush.radialGradient(listOf(Color(0x99FFE3A6), Color(0x33FFC27A), Color.Transparent), c, r), r, c)
+            // Colline du matin, derrière les boutons.
+            val y = size.height - 290.dp.toPx()
+            val hill = androidx.compose.ui.graphics.Path().apply {
+                moveTo(-20f, y + 26.dp.toPx())
+                cubicTo(size.width * 0.3f, y - 26.dp.toPx(), size.width * 0.6f, y + 40.dp.toPx(), size.width + 20f, y)
+                lineTo(size.width + 20f, size.height + 20f); lineTo(-20f, size.height + 20f); close()
+            }
+            drawPath(hill, Color(0xFFE3B06C))
+            drawPath(hill, line, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
         }
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 28.dp, vertical = 20.dp),
@@ -79,7 +83,7 @@ fun AlarmScreen(
                 Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
             ) {
-                Text(if (test) "ESSAI DU RÉVEIL" else date, style = MaterialTheme.typography.titleMedium, color = Color(0xFFE4DDF7))
+                Text(if (test) "ESSAI DU RÉVEIL" else date, style = MaterialTheme.typography.titleMedium, color = Color(0xFFF2E6C8))
                 Text(time, style = MaterialTheme.typography.displayLarge, color = Color.White)
                 Text(
                     when {
@@ -87,10 +91,16 @@ fun AlarmScreen(
                         nap -> "Fin de la sieste, tout en douceur."
                         else -> "Bonjour ! Une nouvelle journée commence."
                     },
-                    style = MaterialTheme.typography.bodyLarge, color = Color(0xFFE4DDF7), textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodyLarge, color = Color(0xFFF2E6C8), textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(24.dp))
-                CompanionView(stage, CompanionMood.RADIANT, Modifier.size(if (com.somnia.ui.components.isCompact()) 120.dp else 180.dp))
+                Spacer(Modifier.height(36.dp))
+                CompanionView(stage, CompanionMood.RADIANT, Modifier.size(if (com.somnia.ui.components.isCompact()) 120.dp else 180.dp).drawBehind {
+                    // Soleil levant à l'encre, qui respire doucement.
+                    val c = Offset(size.width / 2, size.height * 0.52f)
+                    val r = size.width * 0.56f * glow
+                    drawCircle(Color(0xFFF2B945), r, c)
+                    drawCircle(line, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
+                })
             }
             if (test) {
                 GameButton("Ça marche, arrêter", onClick = onUp, leading = "✓", color = SomniaColors.Gold, height = 72.dp,
@@ -105,7 +115,7 @@ fun AlarmScreen(
                 TextButton(onClick = { if (confirm) onBackToSleep() else confirm = true }, modifier = Modifier.heightIn(min = 52.dp)) {
                     Text(
                         if (confirm) "Toucher encore : plus aucune sonnerie ce matin" else "Je me rendors sans réveil",
-                        color = Color(0xFF2A1B3D), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
+                        color = SomniaColors.Ink, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center,
                     )
                 }
             }

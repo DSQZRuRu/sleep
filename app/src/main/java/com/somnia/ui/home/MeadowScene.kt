@@ -1,5 +1,8 @@
 package com.somnia.ui.home
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import com.somnia.ui.components.InkShape
+import com.somnia.ui.components.inked
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
@@ -107,9 +110,16 @@ internal fun MeadowScene(
         Box(Modifier.offset(y = ground - brumi * 0.40f).size(1.dp).onGloballyPositioned { onShore(it.positionInRoot().y) })
         // Coussin de Brumi, assorti au paysage
         Canvas(Modifier.size(brumi * 1.15f, brumi * 0.30f).offset(x = (w - brumi * 1.15f) / 2, y = ground - brumi * 0.17f)) {
-            drawOval(Color(0x33101840), Offset(0f, size.height * 0.16f), Size(size.width, size.height * 0.84f))
-            drawOval(Color(if (SomniaColors.light) landscape.nest.first else landscape.nest.second), Offset.Zero, Size(size.width, size.height * 0.86f))
-            drawOval(Color(if (SomniaColors.light) landscape.nestTop.first else landscape.nestTop.second), Offset(size.width * 0.05f, size.height * 0.04f), Size(size.width * 0.90f, size.height * 0.62f))
+            val ink = Stroke(2.5.dp.toPx())
+            val base = Color(if (SomniaColors.light) landscape.nest.first else landscape.nest.second)
+            val top = Color(if (SomniaColors.light) landscape.nestTop.first else landscape.nestTop.second)
+            // La nuit, une tache de lumière chaude autour de Brumi.
+            if (!SomniaColors.light) drawOval(Color(0x3DF0C870), Offset(-size.width * 0.16f, -size.height * 0.10f), Size(size.width * 1.32f, size.height * 1.35f))
+            val s1 = Size(size.width, size.height * 0.86f)
+            drawOval(base, Offset.Zero, s1); drawOval(SomniaColors.Line, Offset.Zero, s1, style = ink)
+            val o2 = Offset(size.width * 0.05f, size.height * 0.04f)
+            val s2 = Size(size.width * 0.90f, size.height * 0.62f)
+            drawOval(top, o2, s2); drawOval(SomniaColors.Line, o2, s2, style = Stroke(1.6.dp.toPx()))
         }
         // Les amis se promènent autour de lui ; les boutons du bas limitent la balade si la scène est basse.
         val friend = brumi * 0.50f
@@ -125,9 +135,9 @@ internal fun MeadowScene(
         }
         val empty = (0 until minOf(3, slotsUnlocked)).firstOrNull { i -> friends.none { it.slot == i } }
         if (empty != null) Box(Modifier.offset(x = w - edge - 20.dp, y = ground - 34.dp).size(40.dp).pressable(onClick = onFriends)
-            .background(Color.White.copy(alpha = 0.28f), CircleShape).border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+            .inked(SomniaColors.PanelTop, 20.dp, border = 2.dp)
             .semantics { contentDescription = "Inviter une créature" }, contentAlignment = Alignment.Center) {
-            Text("+", style = MaterialTheme.typography.titleLarge, color = Color.White)
+            Text("+", style = MaterialTheme.typography.titleLarge, color = SomniaColors.Moon)
         }
         Box(
             Modifier.zIndex(1f).size(brumi).offset(x = (w - brumi) / 2, y = ground - brumi * 0.87f)
@@ -151,19 +161,24 @@ internal fun MeadowScene(
 
 @Composable
 private fun SpeechBubble(text: String, maxWidth: androidx.compose.ui.unit.Dp) {
-    val fill = SomniaColors.PanelTop
+    // Toujours claire, même la nuit, comme une bulle de bande dessinée.
+    val fill = if (SomniaColors.light) SomniaColors.PanelTop else Color(0xFFF0E3C4)
+    val line = SomniaColors.Line
     Text(
         text,
         Modifier.widthIn(max = maxWidth).padding(bottom = 9.dp)
+            .inked(fill, 20.dp)
             .drawBehind {
                 val c = size.width / 2
-                drawPath(androidx.compose.ui.graphics.Path().apply {
-                    moveTo(c - 10.dp.toPx(), size.height - 1f); lineTo(c + 10.dp.toPx(), size.height - 1f); lineTo(c, size.height + 9.dp.toPx()); close()
-                }, fill)
+                val y = size.height - 2.5.dp.toPx()
+                val tail = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(c - 9.dp.toPx(), y); lineTo(c + 2.dp.toPx(), size.height + 9.dp.toPx()); lineTo(c + 9.dp.toPx(), y)
+                }
+                drawPath(tail, fill)
+                drawPath(tail, line, style = Stroke(2.5.dp.toPx(), join = androidx.compose.ui.graphics.StrokeJoin.Round))
             }
-            .background(fill, RoundedCornerShape(20.dp)).border(1.5.dp, SomniaColors.tint(if (SomniaColors.light) 0f else 0.16f), RoundedCornerShape(20.dp))
             .padding(horizontal = 14.dp, vertical = 10.dp),
-        style = MaterialTheme.typography.titleSmall, color = SomniaColors.Moon, textAlign = TextAlign.Center,
+        style = MaterialTheme.typography.titleSmall, color = SomniaColors.Ink, textAlign = TextAlign.Center,
     )
 }
 
@@ -173,20 +188,17 @@ private fun ActionColumn(actions: List<RoundAction>, modifier: Modifier) {
         actions.forEach { a ->
             Column(Modifier.widthIn(min = 64.dp).pressable(onClick = a.onClick), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box {
-                    val lip = if (SomniaColors.light) Color(0xFFB9B4E0) else Color(0xFF12143A)
                     Box(
-                        Modifier.size(52.dp).drawBehind { drawCircle(lip, center = center + Offset(0f, 3.dp.toPx())) }
-                            .background(Brush.verticalGradient(listOf(SomniaColors.PanelTop, SomniaColors.SurfaceHigh)), CircleShape)
-                            .border(2.dp, if (SomniaColors.light) Color.White else SomniaColors.tint(0.2f), CircleShape),
+                        Modifier.size(52.dp).inked(SomniaColors.PanelTop, 22.dp, shadow = 3.dp),
                         contentAlignment = Alignment.Center,
-                    ) { Text(a.icon, style = MaterialTheme.typography.headlineSmall) }
+                    ) { com.somnia.ui.components.InkSymbol(a.icon, SomniaColors.Moon, 28.dp) }
                     a.badge?.let {
                         Text(it, Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-4).dp)
-                            .background(Color(0xFFE5486B), RoundedCornerShape(50)).border(1.5.dp, Color.White, RoundedCornerShape(50))
+                            .inked(Color(0xFFB8402B), 11.dp, border = 2.dp)
                             .padding(horizontal = 6.dp, vertical = 1.dp), style = MaterialTheme.typography.labelMedium, color = Color.White)
                     }
                 }
-                Text(a.label, Modifier.padding(top = 5.dp).background(SomniaColors.Panel.copy(alpha = 0.85f), RoundedCornerShape(50))
+                Text(a.label, Modifier.padding(top = 5.dp).background(SomniaColors.Panel.copy(alpha = 0.92f), InkShape(9.dp))
                     .padding(horizontal = 7.dp, vertical = 1.dp), style = MaterialTheme.typography.labelMedium, color = SomniaColors.Moon, maxLines = 1)
             }
         }

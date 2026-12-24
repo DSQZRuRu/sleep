@@ -73,10 +73,10 @@ import com.somnia.update.UpdateBanner
 import com.somnia.update.UpdateViewModel
 
 private enum class Tab(val route: String, val label: String, val icon: Int) {
-    NIGHT("night", "Nuit", R.drawable.ic_moon),
-    HISTORY("history", "Stats", R.drawable.ic_nav_stats),
-    JOURNAL("journal", "Carnet", R.drawable.ic_nav_journal),
-    TIPS("tips", "Coach", R.drawable.ic_nav_coach),
+    NIGHT("night", "Nuit", R.drawable.ic_ink_moon),
+    HISTORY("history", "Stats", R.drawable.ic_ink_stats),
+    JOURNAL("journal", "Carnet", R.drawable.ic_ink_book),
+    TIPS("tips", "Coach", R.drawable.ic_ink_chat),
 }
 
 /**

@@ -1,5 +1,6 @@
 package com.somnia.ui.game
 
+import com.somnia.ui.components.InkShape
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -98,9 +99,10 @@ fun MoonView(fraction: Double, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val r = size.minDimension / 2 * 0.62f
         val c = Offset(size.width / 2, size.height / 2)
-        val moonColor = Color(0xFFFFE6A8)
-        drawCircle(Brush.radialGradient(listOf(Color(0x55FFF4D6), Color.Transparent), c, r * 2.2f), r * 2.2f, c)
-        drawCircle(Color(0xFF232A5E), r, c) // face non éclairée
+        val moonColor = Color(0xFFF0D9A0)
+        val line = Color(0xFF0B1716)
+        drawCircle(Color(0xFF16302E), r, c) // face non éclairée
+        drawCircle(line, r, c, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 0.09f))
         val illum = MoonPhase.illumination(fraction)
         if (illum < 0.02) return@Canvas
         val waxing = fraction < 0.5
@@ -116,6 +118,7 @@ fun MoonView(fraction: Double, modifier: Modifier = Modifier) {
             op(half, ellipse, if (k > 0) PathOperation.Difference else PathOperation.Union)
         }
         drawPath(lit, moonColor)
+        drawPath(lit, line, style = androidx.compose.ui.graphics.drawscope.Stroke(r * 0.09f, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     }
 }
 
@@ -149,7 +152,7 @@ fun RoomScene(
         delay(3200)
         bubble = null
     }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = InkShape(28.dp)
     // Horloge de la scène, rafraîchie chaque minute pour faire glisser le ciel.
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -165,7 +168,7 @@ fun RoomScene(
     val sceneMood = if (night >= 0.5f) CompanionMood.SLEEPY else mood
     BoxWithConstraints(
         modifier.fillMaxWidth().aspectRatio(360f / 240f).clip(shape)
-            .border(1.5.dp, Brush.verticalGradient(listOf(SomniaColors.Lavender.copy(alpha = 0.7f), Color.Transparent)), shape)
+            .border(3.dp, SomniaColors.Line, shape)
             .let { if (onClick != null) it.clickable(onClick = onClick) else it },
     ) {
         val w = maxWidth
@@ -211,7 +214,7 @@ fun RoomScene(
         bubble?.let { text ->
             Box(
                 Modifier.offset(x = w * 0.04f, y = h * 0.04f).widthIn(max = w * 0.62f)
-                    .background(Color(0xF2FFFFFF), RoundedCornerShape(16.dp))
+                    .background(Color(0xFFF7ECD2), InkShape(16.dp))
                     .padding(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Text(text, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Ink)

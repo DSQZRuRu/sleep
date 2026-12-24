@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Généré par tools/art/svg2vd.py depuis art/svg : ne pas modifier à la main. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M3.83 11.02 C5.98 10.92 8.34 10.98 10.86 10.87 C9.84 12.28 8.84 13.56 7.7 14.73 C6.43 15.96 5.21 17.38 4.06 18.99 C6.54 18.75 9.02 18.73 11.27 18.62 M13.99 4.17 C16.09 4.39 18.01 4.33 19.85 4.32 C18.75 5.46 17.79 6.55 16.86 7.64 C15.87 8.78 14.85 9.95 13.9 11.1 C15.75 11.19 17.63 11.05 19.69 11.03"
+          android:strokeColor="#FF000000"
+          android:strokeWidth="2"
+          android:strokeLineCap="round"
+          android:strokeLineJoin="round" />
+</vector>

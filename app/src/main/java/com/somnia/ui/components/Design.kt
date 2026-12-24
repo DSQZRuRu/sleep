@@ -210,26 +210,39 @@ fun ChipButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     )
 }
 
-/** Note du ressenti en 5 émojis ronds ; le choix s'agrandit et s'illumine. */
+/** Note du ressenti : 5 visages dessinés ; le choix s'agrandit et se colore. */
 @Composable
 fun EmojiRating(selected: Int?, onRate: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val faces = listOf("😫", "😕", "😐", "🙂", "😄")
     val names = listOf("Très mal", "Plutôt mal", "Moyen", "Bien", "Très bien")
-    val colors = listOf(SomniaColors.Awake, Color(0xFFF2C07B), SomniaColors.Muted, SomniaColors.Teal, SomniaColors.Gold)
+    val colors = listOf(SomniaColors.Awake, SomniaColors.Lavender, SomniaColors.Muted, SomniaColors.Teal, SomniaColors.Gold)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-        faces.forEachIndexed { i, emoji ->
+        names.forEachIndexed { i, name ->
             val value = i + 1
             val on = selected == value
             val s by animateFloatAsState(if (on) 1.15f else 1f, label = "rate")
             Box(
-                Modifier.size(50.dp).scale(s).clip(CircleShape)
-                    .background(if (on) colors[i].copy(alpha = 0.3f) else SomniaColors.tint(0.13f))
-                    .border(if (on) 2.dp else 1.dp, if (on) colors[i] else SomniaColors.tint(0.2f), CircleShape)
+                Modifier.size(50.dp).scale(s).inked(if (on) SomniaColors.fill(colors[i]) else SomniaColors.PanelTop, 25.dp)
                     .selectable(on, role = Role.RadioButton) { onRate(value) }
-                    .semantics { contentDescription = names[i] },
+                    .semantics { contentDescription = name },
                 contentAlignment = Alignment.Center,
-            ) { Text(emoji, style = MaterialTheme.typography.titleLarge) }
+            ) { FaceSketch(i, if (on) SomniaColors.Ink else SomniaColors.Moon, Modifier.size(50.dp)) }
         }
+    }
+}
+
+/** Visage au trait, de très triste (0) à ravi (4). */
+@Composable
+private fun FaceSketch(mood: Int, ink: Color, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val u = size.minDimension
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(u * 0.055f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        for (x in listOf(0.35f, 0.65f)) drawOval(ink, androidx.compose.ui.geometry.Offset(u * (x - 0.035f), u * 0.36f), androidx.compose.ui.geometry.Size(u * 0.07f, u * 0.10f))
+        val bend = (mood - 2) * 0.09f
+        drawPath(androidx.compose.ui.graphics.Path().apply {
+            moveTo(u * 0.33f, u * (0.65f - bend * 0.5f)); quadraticTo(u * 0.5f, u * (0.65f + bend * 1.4f), u * 0.67f, u * (0.65f - bend * 0.5f))
+        }, ink, style = stroke)
+        if (mood == 0) for (d in listOf(-1f, 1f)) drawLine(ink, androidx.compose.ui.geometry.Offset(u * (0.5f + d * 0.08f), u * 0.30f),
+            androidx.compose.ui.geometry.Offset(u * (0.5f + d * 0.20f), u * 0.25f), u * 0.045f, androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

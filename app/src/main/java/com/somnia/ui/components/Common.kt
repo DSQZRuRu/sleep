@@ -26,21 +26,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
 import com.somnia.ui.theme.SomniaColors
 
-/** Panneau de jeu : crème le jour, indigo doux la nuit, posé sur une tranche colorée. */
+/** Panneau de jeu : feuille cernée à l'encre, posée sur son ombre nette. */
 @Composable
 fun SomniaCard(modifier: Modifier = Modifier, accent: Color = SomniaColors.Lavender, padding: androidx.compose.ui.unit.Dp = 20.dp, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
-    val lip = lerp(accent, if (SomniaColors.light) Color(0xFFCFC8E6) else Color(0xFF12143A), if (SomniaColors.light) 0.72f else 0.7f)
     Column(
         modifier.fillMaxWidth()
-            // Tranche colorée sous le panneau : un objet posé dans le décor plutôt qu'une carte plate.
-            .drawBehind {
-                val r = CornerRadius(28.dp.toPx())
-                drawRoundRect(lip, Offset(0f, 4.dp.toPx()), size, r)
-            }
-            .background(Brush.verticalGradient(listOf(SomniaColors.PanelTop, SomniaColors.Panel)), shape)
-            .border(2.dp, if (SomniaColors.light) Color.White else SomniaColors.tint(0.10f), shape)
-            .clip(shape)
+            .inked(SomniaColors.Panel, 26.dp, shadow = 4.dp)
+            .clip(InkShape(26.dp))
             .padding(padding),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         content = content,

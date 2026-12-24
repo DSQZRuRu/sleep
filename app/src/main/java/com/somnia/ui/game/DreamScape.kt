@@ -1,5 +1,8 @@
 package com.somnia.ui.game
 
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -22,7 +25,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
@@ -51,25 +53,41 @@ private class Tones(val dawn: Long, val day: Long, val dusk: Long, val night: Lo
     }
 }
 
-private val SkyTop = Tones(0xFF93AEEF, 0xFF7CC0FF, 0xFF45438F, 0xFF11153C)
-private val SkyMid = Tones(0xFFF3C4D8, 0xFFBDE2FF, 0xFFA76DB4, 0xFF2A2C6B)
-private val SkyLow = Tones(0xFFFFE2BC, 0xFFFFF4DF, 0xFFFFB48C, 0xFF5C4D96)
-private val Far = Tones(0xFFBDB4E2, 0xFFA7CFEA, 0xFF7C68AE, 0xFF34387A)
-private val Mid = Tones(0xFFA3C5B9, 0xFF8ACFA9, 0xFF63779F, 0xFF274172)
-private val Tree = Tones(0xFF86B3A4, 0xFF63BC8E, 0xFF4C6590, 0xFF1D3462)
-private val MeadowTop = Tones(0xFFC1E2A6, 0xFFB0E592, 0xFF83AC8F, 0xFF2F6074)
-private val MeadowLow = Tones(0xFF7DBE8B, 0xFF6AC47C, 0xFF477C74, 0xFF1A3856)
-private val Grass = Tones(0xFF8ECB8C, 0xFF7FD07E, 0xFF5C9280, 0xFF27516A)
+private val Sky = Tones(0xFFE9C9A6, 0xFFCFE3D6, 0xFFC9805A, 0xFF1D3836)
+private val SkyLow = Tones(0xFFF5DFBB, 0xFFE3EFDC, 0xFFE2A66E, 0xFF274845)
+private val Far = Tones(0xFFC2B998, 0xFFA9CBB0, 0xFF8A6B57, 0xFF28493F)
+private val Mid = Tones(0xFFA0B58C, 0xFF8DBA8C, 0xFF6E6A4E, 0xFF365C48)
+private val Tree = Tones(0xFF7A9A72, 0xFF5F9468, 0xFF4B5842, 0xFF213F37)
+private val Meadow = Tones(0xFFB9BE73, 0xFFA7C46F, 0xFF8B8A50, 0xFF44704F)
+private val Grass = Tones(0xFF7F8F4A, 0xFF6F9448, 0xFF5F6238, 0xFF2C5040)
+private val Cloud = Tones(0xFFFBEBD4, 0xFFFBF6E6, 0xFFE8BC92, 0xFF2C4F4B)
 
-private val petals = listOf(Color(0xFFFFFFFF), Color(0xFFFFC7DE), Color(0xFFFFE28A), Color(0xFFD5CBFF))
+private val petals = listOf(Color(0xFFFFFAF0), Color(0xFFE58A45), Color(0xFFF2C45E), Color(0xFFD9685A))
 private val treeSpots = listOf(0.05f to 1f, 0.17f to 0.7f, 0.30f to 0.5f, 0.71f to 0.55f, 0.83f to 0.85f, 0.96f to 1.1f)
+
+/** Trait d'encre des décors, un peu plus sombre la nuit. */
+private fun inkLine(dark: Float) = lerp(Color(0xFF2C2A24), Color(0xFF0B1716), dark)
+
+/** Forme pleine cernée à l'encre. */
+private fun DrawScope.inkFill(path: Path, fill: Color, line: Color, width: Float) {
+    drawPath(path, fill)
+    drawPath(path, line, style = Stroke(width, join = StrokeJoin.Round))
+}
+
+/** Colline pleine avec sa crête à l'encre. */
+private class Ridge(val body: Path, val crest: Path)
+private fun ridge(size: Size, y: Float, amp: Float, phase: Float) = Ridge(hillPath(size, y, amp, phase), hillPath(size, y, amp, phase, open = true))
+private fun DrawScope.drawRidge(h: Ridge, fill: Color, line: Color, width: Float) {
+    drawPath(h.body, fill)
+    drawPath(h.crest, line, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
 
 /** Paysages de l'accueil ; [nest] et [nestTop] colorent le coussin de Brumi (jour puis nuit). */
 enum class Landscape(val id: String, val nest: Pair<Long, Long>, val nestTop: Pair<Long, Long>) {
-    MEADOW("scape_meadow", 0xFF5FB374 to 0xFF2C6470, 0xFF92DB8F to 0xFF3F8080),
-    BEACH("scape_beach", 0xFFE58F7B to 0xFF7A5480, 0xFFFFC2AE to 0xFF9C74A0),
-    FOREST("scape_forest", 0xFF4E8F62 to 0xFF24505A, 0xFF7DBB78 to 0xFF357070),
-    SNOW("scape_snow", 0xFF8FA8E6 to 0xFF46518F, 0xFFC3D3FA to 0xFF6877BA);
+    MEADOW("scape_meadow", 0xFFD07C3E to 0xFFA85A2C, 0xFFF0B070 to 0xFFD08A50),
+    BEACH("scape_beach", 0xFF4F8F96 to 0xFF35666B, 0xFF8FC0BC to 0xFF5A9094),
+    FOREST("scape_forest", 0xFFB9503F to 0xFF8A3C30, 0xFFE08A78 to 0xFFB5604F),
+    SNOW("scape_snow", 0xFFD9982E to 0xFFA87424, 0xFFF4CB74 to 0xFFD0A04A);
 
     companion object { fun of(id: String?) = entries.firstOrNull { it.id == id } ?: MEADOW }
 }
@@ -93,8 +111,9 @@ fun DreamScape(weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Mo
     }
     BoxWithConstraints(modifier) {
         Box(Modifier.fillMaxSize().drawWithCache {
-            val sky = Brush.verticalGradient(listOf(SkyTop.at(weights), SkyMid.at(weights), SkyLow.at(weights)), 0f, size.height * 0.54f)
-            onDrawBehind { drawRect(sky); drawStars(dark); drawSun(dawn, day, dusk, lift(size.height)) }
+            val sky = Sky.at(weights); val low = SkyLow.at(weights)
+            val haze = hillPath(size, 0.35f, 0.05f, 0.8f)
+            onDrawBehind { drawRect(sky); drawPath(haze, low); drawStars(dark); drawSun(dawn, day, dusk, lift(size.height), inkLine(dark)) }
         })
         val moonSize = maxWidth * 0.23f
         if (night > 0.02f) MoonView(MoonPhase.fraction(System.currentTimeMillis()),
@@ -102,17 +121,17 @@ fun DreamScape(weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Mo
                 .graphicsLayer { alpha = night; compositingStrategy = CompositingStrategy.ModulateAlpha })
         Box(Modifier.fillMaxSize().drawWithCache {
             val clouds = listOf(0.05f, 0.42f, 0.74f).mapIndexed { i, x -> Triple(x, 0.17f + 0.075f * i, cloudPath(size.width * (0.15f - 0.02f * i))) }
-            val cloudColor = Color.White.copy(alpha = 0.85f * (day + dawn * 0.8f) + 0.35f * dusk + 0.10f * night)
+            val cloudColor = Cloud.at(weights); val line = inkLine(dark)
             onDrawBehind {
                 if (landscape == Landscape.SNOW && night > 0.05f) aurora(night, t.value)
                 for ((x, y, path) in clouds) {
                     val px = ((x + t.value) % 1f) * 1.4f - 0.2f
-                    translate(px * size.width, y * size.height) { drawPath(path, cloudColor) }
+                    translate(px * size.width, y * size.height) { inkFill(path, cloudColor, line, 2.2.dp.toPx()) }
                 }
             }
         })
         val low = when (landscape) {
-            Landscape.MEADOW -> MeadowLow; Landscape.BEACH -> SandLow; Landscape.FOREST -> MossLow; Landscape.SNOW -> SnowLow
+            Landscape.MEADOW -> Meadow; Landscape.BEACH -> Sand; Landscape.FOREST -> Moss; Landscape.SNOW -> Snow
         }.at(weights)
         // Bas du sol découvert quand le paysage remonte.
         Box(Modifier.fillMaxSize().drawBehind { val d = lift(size.height); if (d > 0f) drawRect(low, Offset(0f, size.height - d - 1f), Size(size.width, d + 1f)) })
@@ -121,57 +140,58 @@ fun DreamScape(weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Mo
                 Landscape.MEADOW -> meadow(weights, dark, t)
                 Landscape.BEACH -> beach(weights, dark, t)
                 Landscape.FOREST -> forest(weights, dark, t)
-                Landscape.SNOW -> snow(weights, t)
+                Landscape.SNOW -> snow(weights, dark, t)
             }
         })
     }
 }
 
 private fun CacheDrawScope.meadow(w: Map<DayPhase, Float>, dark: Float, t: State<Float>): DrawResult {
-    val far = hillPath(size, 0.44f, 0.05f, 0.1f)
-    val mid = hillPath(size, 0.485f, 0.035f, 0.55f)
-    val meadow = hillPath(size, 0.53f, 0.022f, 0.3f)
-    val ground = Brush.verticalGradient(listOf(MeadowTop.at(w), MeadowLow.at(w)), size.height * 0.52f, size.height)
+    val far = ridge(size, 0.44f, 0.05f, 0.1f)
+    val mid = ridge(size, 0.485f, 0.035f, 0.55f)
+    val meadow = ridge(size, 0.53f, 0.022f, 0.3f)
+    val ground = Meadow.at(w); val line = inkLine(dark)
     val rnd = Random(11)
     val tufts = List(46) { Offset(rnd.nextFloat(), 0.565f + 0.43f * rnd.nextFloat()) }
     val flowers = List(34) { Triple(rnd.nextFloat(), 0.56f + 0.42f * rnd.nextFloat(), rnd.nextInt(petals.size)) }
     val crown = cloudPath(size.width * 0.085f)
     val farColor = Far.at(w); val midColor = Mid.at(w); val treeColor = Tree.at(w); val grass = Grass.at(w)
     return onDrawBehind {
-        drawPath(far, farColor)
-        for ((x, k) in treeSpots) drawTree(x, hillY(x, 0.485f, 0.035f, 0.55f), k, crown, treeColor)
-        drawPath(mid, midColor)
-        drawPath(meadow, ground)
+        drawRidge(far, farColor, line, 2.dp.toPx())
+        for ((x, k) in treeSpots) drawTree(x, hillY(x, 0.485f, 0.035f, 0.55f), k, crown, treeColor, line)
+        drawRidge(mid, midColor, line, 2.4.dp.toPx())
+        drawRidge(meadow, ground, line, 3.dp.toPx())
         // Plus c'est proche, plus c'est grand : la prairie prend de la profondeur.
         for (o in tufts) tuft(o.x * size.width, o.y * size.height, near(o.y, 0.5f, 2.2f) * 9.dp.toPx(), grass)
-        for ((x, y, c) in flowers) flower(x * size.width, y * size.height, near(y, 0.6f, 2f) * 5.dp.toPx(), petals[c], 1f - 0.55f * dark)
+        for ((x, y, c) in flowers) flower(x * size.width, y * size.height, near(y, 0.6f, 2f) * 5.dp.toPx(), petals[c], 1f - 0.45f * dark, line)
         fireflies(dark, t.value)
     }
 }
 
-private val SeaTop = Tones(0xFF9FC4E8, 0xFF5DC3E8, 0xFF7A66AE, 0xFF1F2C68)
-private val SeaLow = Tones(0xFFC6E3EA, 0xFF9BE6E6, 0xFFC78FB0, 0xFF31538A)
-private val SandTop = Tones(0xFFFFE6C4, 0xFFFFEBBE, 0xFFE3B79C, 0xFF6A6698)
-private val SandLow = Tones(0xFFF2C79C, 0xFFF7D08C, 0xFFB98689, 0xFF464878)
-private val SandWet = Tones(0xFFE3BE9C, 0xFFE8C68C, 0xFFB08A92, 0xFF50527F)
-private val Palm = Tones(0xFF7DB89A, 0xFF4FBF85, 0xFF4C6E8A, 0xFF1F3F66)
-private val PalmTrunk = Tones(0xFFB08C7A, 0xFFB98B63, 0xFF6F5A78, 0xFF2E315E)
+private val Sea = Tones(0xFF8FB4B0, 0xFF7FB8B8, 0xFF7F7472, 0xFF24504F)
+private val Sand = Tones(0xFFEBCF9E, 0xFFF0DCA4, 0xFFCFA071, 0xFF6B6A50)
+private val SandWet = Tones(0xFFD3B380, 0xFFD9BF82, 0xFFAE8158, 0xFF55583F)
+private val Palm = Tones(0xFF6F9A68, 0xFF5F9E62, 0xFF55603F, 0xFF234A3B)
+private val PalmTrunk = Tones(0xFFA5794E, 0xFFB0814F, 0xFF7A5238, 0xFF3F3A2A)
 
 private fun CacheDrawScope.beach(w: Map<DayPhase, Float>, dark: Float, t: State<Float>): DrawResult {
     val horizon = size.height * 0.45f
-    val sea = Brush.verticalGradient(listOf(SeaTop.at(w), SeaLow.at(w)), horizon, size.height * 0.56f)
+    val sea = Sea.at(w); val line = inkLine(dark)
+    val shoreLine = hillPath(size, 0.55f, 0.022f, 0.3f, open = true)
     val shore = hillPath(size, 0.55f, 0.022f, 0.3f)
-    val sand = Brush.verticalGradient(listOf(SandTop.at(w), SandLow.at(w)), size.height * 0.55f, size.height)
+    val sand = Sand.at(w)
     val wet = SandWet.at(w); val palm = Palm.at(w); val trunk = PalmTrunk.at(w); val isle = Far.at(w)
-    val foam = Color.White.copy(alpha = 0.85f - 0.45f * dark)
+    val foam = lerp(Color(0xFFFFFAF0), Color(0xFF86A79C), dark)
     val rnd = Random(21)
     val glints = List(26) { Triple(rnd.nextFloat(), 0.46f + 0.075f * rnd.nextFloat(), rnd.nextFloat()) }
     val shells = List(16) { Triple(rnd.nextFloat(), 0.60f + 0.38f * rnd.nextFloat(), rnd.nextInt(3)) }
     val grains = List(70) { Offset(rnd.nextFloat(), 0.585f + 0.41f * rnd.nextFloat()) }
     return onDrawBehind {
         drawOval(isle, Offset(size.width * 0.16f, horizon - size.height * 0.022f), Size(size.width * 0.26f, size.height * 0.05f))
+        drawOval(line, Offset(size.width * 0.16f, horizon - size.height * 0.022f), Size(size.width * 0.26f, size.height * 0.05f), style = Stroke(2.dp.toPx()))
         drawOval(isle, Offset(size.width * 0.30f, horizon - size.height * 0.013f), Size(size.width * 0.20f, size.height * 0.03f))
         drawRect(sea, Offset(0f, horizon), Size(size.width, size.height - horizon))
+        drawLine(line, Offset(0f, horizon), Offset(size.width, horizon), 2.dp.toPx())
         for ((x, y, p) in glints) {
             val a = 0.5f + 0.5f * sin((t.value * 30f + p) * 6.283f)
             val len = (6f + 22f * (y - 0.45f) * 10f) * density
@@ -184,27 +204,29 @@ private fun CacheDrawScope.beach(w: Map<DayPhase, Float>, dark: Float, t: State<
         translate(0f, -(4.dp.toPx() + 13.dp.toPx() * (1f - tide))) { drawPath(shore, foam) }
         translate(0f, -(13.dp.toPx() * (1f - tide))) { drawPath(shore, wet) }
         drawPath(shore, sand)
-        palmTree(0.07f, 0.575f, 1f, 0.10f, palm, trunk)
-        palmTree(0.95f, 0.565f, 0.8f, -0.09f, palm, trunk)
+        drawPath(shoreLine, line, style = Stroke(2.6.dp.toPx(), cap = StrokeCap.Round))
+        palmTree(0.07f, 0.575f, 1f, 0.10f, palm, trunk, line)
+        palmTree(0.95f, 0.565f, 0.8f, -0.09f, palm, trunk, line)
         for (g in grains) drawCircle(wet.copy(alpha = 0.6f), near(g.y, 0.6f, 1.6f) * 1.3.dp.toPx(), Offset(g.x * size.width, g.y * size.height))
-        for ((x, y, kind) in shells) shell(x * size.width, y * size.height, near(y, 0.7f, 1.6f) * 6.dp.toPx(), kind, 1f - 0.5f * dark)
+        for ((x, y, kind) in shells) shell(x * size.width, y * size.height, near(y, 0.7f, 1.6f) * 6.dp.toPx(), kind, 1f - 0.4f * dark, line)
     }
 }
 
-private val PineFar = Tones(0xFFA6C2C2, 0xFF93CDB8, 0xFF7A78A8, 0xFF2C3D74)
-private val PineMid = Tones(0xFF82AD9E, 0xFF5DB08A, 0xFF566A93, 0xFF203560)
-private val PineNear = Tones(0xFF5F9480, 0xFF3C936E, 0xFF3D557E, 0xFF152850)
-private val MossTop = Tones(0xFFA9CB98, 0xFF8CCB85, 0xFF66907F, 0xFF28505F)
-private val MossLow = Tones(0xFF6CA17A, 0xFF4FA36D, 0xFF3A6467, 0xFF152F49)
+private val PineFar = Tones(0xFFB0BC9A, 0xFFA3C4A4, 0xFF8A7355, 0xFF2C5045)
+private val PineMid = Tones(0xFF87A27C, 0xFF74A57C, 0xFF6B6447, 0xFF23433A)
+private val PineNear = Tones(0xFF5C7F60, 0xFF4B8560, 0xFF4A4E39, 0xFF193530)
+private val Moss = Tones(0xFFA2AE68, 0xFF93B465, 0xFF7D7C48, 0xFF3B6448)
+private val Fern = Tones(0xFF6E7F42, 0xFF648A48, 0xFF58592F, 0xFF24463A)
 
 private fun CacheDrawScope.forest(w: Map<DayPhase, Float>, dark: Float, t: State<Float>): DrawResult {
     val pine = pinePath(size.width * 0.10f)
-    val moss = hillPath(size, 0.53f, 0.022f, 0.3f)
+    val line = inkLine(dark)
+    val moss = ridge(size, 0.53f, 0.022f, 0.3f)
     // Sous-bois plein derrière chaque rangée : le ciel ne perce pas entre les troncs.
     val back = hillPath(size, 0.435f, 0.02f, 0.7f)
     val under = hillPath(size, 0.488f, 0.015f, 0.2f)
-    val ground = Brush.verticalGradient(listOf(MossTop.at(w), MossLow.at(w)), size.height * 0.52f, size.height)
-    val c1 = PineFar.at(w); val c2 = PineMid.at(w); val c3 = PineNear.at(w); val fern = MossLow.at(w)
+    val ground = Moss.at(w)
+    val c1 = PineFar.at(w); val c2 = PineMid.at(w); val c3 = PineNear.at(w); val fern = Fern.at(w)
     val rnd = Random(31)
     val row1 = List(13) { (it + rnd.nextFloat() * 0.6f) / 12.5f to 0.8f + 0.4f * rnd.nextFloat() }
     val row2 = List(9) { (it + rnd.nextFloat() * 0.5f) / 8.5f to 1.0f + 0.5f * rnd.nextFloat() }
@@ -214,26 +236,26 @@ private fun CacheDrawScope.forest(w: Map<DayPhase, Float>, dark: Float, t: State
     val tufts = List(50) { Offset(rnd.nextFloat(), 0.565f + 0.43f * rnd.nextFloat()) }
     return onDrawBehind {
         fun pines(row: List<Pair<Float, Float>>, y: Float, c: Color) = row.forEach { (x, k) ->
-            translate(x * size.width, y * size.height) { scale(k, k, Offset.Zero) { drawPath(pine, c) } }
+            translate(x * size.width, y * size.height) { scale(k, k, Offset.Zero) { inkFill(pine, c, line, 2.2.dp.toPx() / k) } }
         }
         pines(row1, 0.475f, c1); drawPath(back, c1)
         pines(row2, 0.515f, c2); drawPath(under, c2)
         pines(row3, 0.555f, c3)
-        drawPath(moss, ground)
-        for (o in tufts) tuft(o.x * size.width, o.y * size.height, near(o.y, 0.5f, 2.2f) * 11.dp.toPx(), fern.copy(alpha = 0.7f))
-        for ((x, y, k) in shrooms) mushroom(x * size.width, y * size.height, near(y, 0.6f, 1.8f) * 9.dp.toPx(), k == 0, dark, t.value)
+        drawRidge(moss, ground, line, 3.dp.toPx())
+        for (o in tufts) tuft(o.x * size.width, o.y * size.height, near(o.y, 0.5f, 2.2f) * 11.dp.toPx(), fern)
+        for ((x, y, k) in shrooms) mushroom(x * size.width, y * size.height, near(y, 0.6f, 1.8f) * 9.dp.toPx(), k == 0, line)
         fireflies(dark, t.value)
     }
 }
 
-private val Peak = Tones(0xFFAFA9DC, 0xFF9DBBEA, 0xFF7A6BB2, 0xFF353C80)
-private val PeakSnow = Tones(0xFFFFE9EC, 0xFFFFFFFF, 0xFFE9C8DE, 0xFF8C97D4)
-private val SnowHill = Tones(0xFFE3DAF2, 0xFFDCEBFC, 0xFFB7A3D2, 0xFF5562A6)
-private val SnowTop = Tones(0xFFFFF4F2, 0xFFFFFFFF, 0xFFDDCBE6, 0xFF7E8BCB)
-private val SnowLow = Tones(0xFFDCD6F0, 0xFFD3E4F8, 0xFFA496CB, 0xFF434F94)
-private val SnowPine = Tones(0xFF8FA9BE, 0xFF7BB5B8, 0xFF66699F, 0xFF27366E)
+private val Peak = Tones(0xFFC0B59C, 0xFFA9C0BE, 0xFF8E7062, 0xFF2F4F50)
+private val PeakSnow = Tones(0xFFFBF0DC, 0xFFFFFAF0, 0xFFEBD0AE, 0xFFA9BDB0)
+private val SnowHill = Tones(0xFFE9DCC4, 0xFFDCE8DF, 0xFFC9A485, 0xFF4F7270)
+private val Snow = Tones(0xFFF7ECD8, 0xFFF7F5E8, 0xFFDDBE9C, 0xFF7C9C95)
+private val SnowShade = Tones(0xFFDDCDB0, 0xFFD3DED3, 0xFFBE9A7A, 0xFF62847E)
+private val SnowPine = Tones(0xFF7C9882, 0xFF6E9E86, 0xFF6A6850, 0xFF20413C)
 
-private fun CacheDrawScope.snow(w: Map<DayPhase, Float>, t: State<Float>): DrawResult {
+private fun CacheDrawScope.snow(w: Map<DayPhase, Float>, dark: Float, t: State<Float>): DrawResult {
     val peaks = listOf(Triple(0.18f, 0.32f, 0.34f), Triple(0.80f, 0.30f, 0.38f), Triple(0.50f, 0.37f, 0.30f)).map { (x, top, half) ->
         fun tri(k: Float) = Path().apply {
             val px = x * size.width; val py = top * size.height; val h = (0.52f - top) * size.height * k; val hw = half * size.width * k
@@ -243,29 +265,29 @@ private fun CacheDrawScope.snow(w: Map<DayPhase, Float>, t: State<Float>): DrawR
         }
         tri(1f) to tri(0.34f)
     }
-    val back = hillPath(size, 0.485f, 0.035f, 0.55f)
-    val front = hillPath(size, 0.53f, 0.022f, 0.3f)
-    val ground = Brush.verticalGradient(listOf(SnowTop.at(w), SnowLow.at(w)), size.height * 0.52f, size.height)
+    val back = ridge(size, 0.485f, 0.035f, 0.55f)
+    val front = ridge(size, 0.53f, 0.022f, 0.3f)
+    val ground = Snow.at(w); val line = inkLine(dark)
     val pine = pinePath(size.width * 0.085f)
-    val peak = Peak.at(w); val cap = PeakSnow.at(w); val hill = SnowHill.at(w); val tree = SnowPine.at(w); val shade = SnowLow.at(w)
+    val peak = Peak.at(w); val cap = PeakSnow.at(w); val hill = SnowHill.at(w); val tree = SnowPine.at(w); val shade = SnowShade.at(w)
     val rnd = Random(41)
     val flakes = List(60) { floatArrayOf(rnd.nextFloat(), rnd.nextFloat(), 0.6f + rnd.nextFloat() * 1.4f, (6 + rnd.nextInt(7)).toFloat()) }
     val mounds = List(14) { Triple(rnd.nextFloat(), 0.60f + 0.38f * rnd.nextFloat(), 0.7f + rnd.nextFloat()) }
     return onDrawBehind {
-        for ((rock, white) in peaks) { drawPath(rock, peak); drawPath(white, cap) }
+        for ((rock, white) in peaks) { inkFill(rock, peak, line, 2.2.dp.toPx()); inkFill(white, cap, line, 2.dp.toPx()) }
         for ((x, k) in treeSpots) translate(x * size.width, (hillY(x, 0.485f, 0.035f, 0.55f) + 0.01f) * size.height) {
-            scale(k * 1.15f, k * 1.15f, Offset.Zero) { drawPath(pine, tree) }
+            scale(k * 1.15f, k * 1.15f, Offset.Zero) { inkFill(pine, tree, line, 2.dp.toPx() / k) }
             // Un peu de neige sur la cime
             scale(k * 0.42f, k * 0.42f, Offset(0f, -size.width * 0.085f * 2.9f * k * 1.15f)) { translate(0f, -size.width * 0.085f * 0.1f) { drawPath(pine, cap) } }
         }
-        drawPath(back, hill)
-        drawPath(front, ground)
-        for ((x, y, k) in mounds) drawOval(shade.copy(alpha = 0.55f), Offset(x * size.width - 16.dp.toPx() * k, y * size.height), Size(32.dp.toPx() * k, 7.dp.toPx() * k))
+        drawRidge(back, hill, line, 2.4.dp.toPx())
+        drawRidge(front, ground, line, 3.dp.toPx())
+        for ((x, y, k) in mounds) drawOval(shade, Offset(x * size.width - 16.dp.toPx() * k, y * size.height), Size(32.dp.toPx() * k, 7.dp.toPx() * k))
         for ((x, y, r, v) in flakes) {
             // Vitesse entière sur la boucle : pas de saut quand l'animation recommence.
             val fy = (y + t.value * v) % 1f
             val fx = x + 0.02f * sin((t.value * v * 2f + x) * 6.283f)
-            drawCircle(Color.White.copy(alpha = 0.85f), r * density * 1.3f, Offset(fx * size.width, fy * size.height))
+            drawCircle(Color(0xFFFFFAF0), r * density * 1.3f, Offset(fx * size.width, fy * size.height))
         }
     }
 }
@@ -295,91 +317,108 @@ private fun DrawScope.fireflies(dark: Float, t: Float) {
     for ((x, y, p) in flySpots) {
         val a = dark * (0.5f + 0.5f * sin((t * 40f + p) * 6.283f))
         val c = Offset((x + 0.012f * sin((t * 12f + p) * 6.283f)) * size.width, y * size.height)
-        drawCircle(Color(0xFFFFE9A0).copy(alpha = 0.22f * a), 7.dp.toPx(), c)
-        drawCircle(Color(0xFFFFF4C8).copy(alpha = a), 1.8.dp.toPx(), c)
+        drawCircle(Color(0xFFF2C45E).copy(alpha = a), 2.4.dp.toPx(), c)
     }
 }
 
-private fun DrawScope.palmTree(x: Float, y: Float, k: Float, lean: Float, leaf: Color, trunk: Color) {
+private fun DrawScope.palmTree(x: Float, y: Float, k: Float, lean: Float, leaf: Color, trunk: Color, line: Color) {
     val u = size.width * 0.30f * k
     val foot = Offset(x * size.width, y * size.height)
     val top = Offset(foot.x + lean * size.width, foot.y - u * 1.15f)
-    drawPath(Path().apply {
+    inkFill(Path().apply {
         moveTo(foot.x - u * 0.07f, foot.y); quadraticTo(foot.x, foot.y - u * 0.7f, top.x - u * 0.03f, top.y)
         lineTo(top.x + u * 0.03f, top.y); quadraticTo(foot.x + u * 0.12f, foot.y - u * 0.7f, foot.x + u * 0.07f, foot.y); close()
-    }, trunk)
+    }, trunk, line, 2.2.dp.toPx())
     for ((dx, dy) in listOf(-0.62f to 0.10f, -0.50f to -0.24f, 0.0f to -0.42f, 0.50f to -0.24f, 0.62f to 0.10f)) {
         val end = Offset(top.x + dx * u, top.y + dy * u)
         val bend = Offset(top.x + dx * u * 0.5f, top.y + dy * u * 0.5f - u * 0.20f)
         val under = Offset(bend.x + if (dx == 0f) u * 0.12f else 0f, bend.y + u * 0.17f)
-        drawPath(Path().apply { moveTo(top.x, top.y); quadraticTo(bend.x, bend.y, end.x, end.y); quadraticTo(under.x, under.y, top.x, top.y); close() }, leaf)
+        inkFill(Path().apply { moveTo(top.x, top.y); quadraticTo(bend.x, bend.y, end.x, end.y); quadraticTo(under.x, under.y, top.x, top.y); close() }, leaf, line, 2.2.dp.toPx())
     }
 }
 
-private fun DrawScope.shell(x: Float, y: Float, r: Float, kind: Int, alpha: Float) {
+private fun DrawScope.shell(x: Float, y: Float, r: Float, kind: Int, alpha: Float, line: Color) {
     when (kind) {
         0 -> { // étoile de mer
-            val c = Color(0xFFFF9C82).copy(alpha = alpha)
+            val c = Color(0xFFE0785A).copy(alpha = alpha)
+            for (i in 0 until 5) drawLine(line, Offset(x, y), Offset(x + r * sin(i * 1.2566f), y - r * kotlin.math.cos(i * 1.2566f)), r * 0.55f + 3.dp.toPx(), StrokeCap.Round)
             for (i in 0 until 5) drawLine(c, Offset(x, y), Offset(x + r * sin(i * 1.2566f), y - r * kotlin.math.cos(i * 1.2566f)), r * 0.55f, StrokeCap.Round)
         }
         1 -> { // coquillage
-            drawArc(Color(0xFFFFF3EE).copy(alpha = alpha), 180f, 180f, true, Offset(x - r, y - r), Size(2 * r, 2 * r))
-            for (d in listOf(-0.5f, 0f, 0.5f)) drawLine(Color(0xFFE9B3BC).copy(alpha = alpha), Offset(x, y), Offset(x + d * r, y - r * 0.75f), r * 0.12f)
+            drawArc(lerp(line, Color(0xFFFBEBD4), alpha), 180f, 180f, true, Offset(x - r, y - r), Size(2 * r, 2 * r))
+            drawArc(line, 180f, 180f, true, Offset(x - r, y - r), Size(2 * r, 2 * r), style = Stroke(1.6.dp.toPx(), join = StrokeJoin.Round))
+            for (d in listOf(-0.5f, 0f, 0.5f)) drawLine(line, Offset(x, y), Offset(x + d * r, y - r * 0.75f), r * 0.12f)
         }
-        else -> drawOval(Color(0xFFB9AEC4).copy(alpha = alpha), Offset(x - r * 0.8f, y - r * 0.5f), Size(r * 1.6f, r))
+        else -> drawOval(Color(0xFF9AA398).copy(alpha = alpha), Offset(x - r * 0.8f, y - r * 0.5f), Size(r * 1.6f, r))
     }
 }
 
-private fun DrawScope.mushroom(x: Float, y: Float, r: Float, red: Boolean, dark: Float, t: Float) {
-    val glow = if (red) Color(0xFFFF9FB6) else Color(0xFF8FF0E0)
-    if (dark > 0.05f) {
-        val a = dark * (0.30f + 0.12f * sin((t * 16f + x) * 6.283f))
-        drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = a), Color.Transparent), Offset(x, y - r), r * 3f), r * 3f, Offset(x, y - r))
-    }
-    drawRoundRect(Color(0xFFFFF1DC), Offset(x - r * 0.25f, y - r * 0.9f), Size(r * 0.5f, r), CornerRadius(r * 0.2f))
-    drawArc(if (red) Color(0xFFEF7D8E) else Color(0xFF69CFC2), 180f, 180f, true, Offset(x - r, y - r * 1.7f), Size(r * 2f, r * 1.8f))
-    drawCircle(Color.White.copy(alpha = 0.85f), r * 0.17f, Offset(x - r * 0.35f, y - r * 1.15f))
-    drawCircle(Color.White.copy(alpha = 0.85f), r * 0.13f, Offset(x + r * 0.3f, y - r * 1.3f))
+private fun DrawScope.mushroom(x: Float, y: Float, r: Float, red: Boolean, line: Color) {
+    val stroke = Stroke(1.8.dp.toPx(), join = StrokeJoin.Round)
+    val foot = Offset(x - r * 0.28f, y - r * 0.9f); val footSize = Size(r * 0.56f, r)
+    drawRoundRect(Color(0xFFF7ECD2), foot, footSize, CornerRadius(r * 0.2f))
+    drawRoundRect(line, foot, footSize, CornerRadius(r * 0.2f), style = stroke)
+    val cap = Offset(x - r, y - r * 1.7f); val capSize = Size(r * 2f, r * 1.8f)
+    drawArc(if (red) Color(0xFFD9583F) else Color(0xFFE0A63C), 180f, 180f, true, cap, capSize)
+    drawArc(line, 180f, 180f, true, cap, capSize, style = stroke)
+    drawCircle(Color(0xFFFFFAF0), r * 0.17f, Offset(x - r * 0.35f, y - r * 1.15f))
+    drawCircle(Color(0xFFFFFAF0), r * 0.13f, Offset(x + r * 0.3f, y - r * 1.3f))
 }
 
 private fun DrawScope.aurora(night: Float, t: Float) {
-    for ((i, c) in listOf(Color(0xFF6FF0C8), Color(0xFF9A8CFF)).withIndex()) {
+    for ((i, c) in listOf(Color(0xFF8FC9A0), Color(0xFFE0B060)).withIndex()) {
         val band = Path()
         val n = 20
         fun y(x: Float) = (0.20f + 0.05f * i + 0.025f * sin((x * 1.4f + t * 3f + i * 0.4f) * 6.283f)) * size.height
         for (k in 0..n) { val x = k / n.toFloat(); if (k == 0) band.moveTo(0f, y(0f)) else band.lineTo(x * size.width, y(x)) }
-        for (k in n downTo 0) { val x = k / n.toFloat(); band.lineTo(x * size.width, y(x) + size.height * 0.13f) }
+        for (k in n downTo 0) { val x = k / n.toFloat(); band.lineTo(x * size.width, y(x) + size.height * (0.05f + 0.02f * sin(x * 9f))) }
         band.close()
-        drawPath(band, Brush.verticalGradient(listOf(Color.Transparent, c.copy(alpha = 0.30f * night), Color.Transparent), size.height * 0.17f, size.height * 0.40f))
+        drawPath(band, c.copy(alpha = 0.20f * night))
     }
 }
 
 private val flySpots = Random(12).let { r -> List(16) { Triple(r.nextFloat(), 0.46f + 0.26f * r.nextFloat(), r.nextFloat()) } }
-private val starSpots = Random(5).let { r -> List(60) { Triple(r.nextFloat(), r.nextFloat() * 0.42f, 0.5f + r.nextFloat()) } }
+private val starSpots = Random(5).let { r -> List(34) { Triple(r.nextFloat(), r.nextFloat() * 0.42f, 0.5f + r.nextFloat()) } }
 
 private fun DrawScope.drawStars(dark: Float) {
     if (dark < 0.05f) return
-    for ((x, y, r) in starSpots) drawCircle(Color.White.copy(alpha = dark * (0.3f + 0.4f * (r - 0.5f))), r * density, Offset(x * size.width, y * size.height))
+    // Petites croix tracées à la plume et quelques points.
+    for ((i, s) in starSpots.withIndex()) {
+        val c = Offset(s.first * size.width, s.second * size.height)
+        val col = Color(0xFFE9DCB8).copy(alpha = dark * (0.45f + 0.4f * (s.third - 0.5f)))
+        val d = s.third * 3.dp.toPx()
+        if (i % 3 == 0) {
+            drawLine(col, c - Offset(d, 0f), c + Offset(d, 0f), 1.6.dp.toPx(), StrokeCap.Round)
+            drawLine(col, c - Offset(0f, d), c + Offset(0f, d), 1.6.dp.toPx(), StrokeCap.Round)
+        } else drawCircle(col, s.third * 1.2f * density, c)
+    }
 }
 
-private fun DrawScope.drawSun(dawn: Float, day: Float, dusk: Float, lift: Float) {
+private fun DrawScope.drawSun(dawn: Float, day: Float, dusk: Float, lift: Float, line: Color) {
     fun sun(k: Float, x: Float, y: Float, core: Color) {
         if (k < 0.02f) return
         val c = Offset(x * size.width, y * size.height)
         val r = size.width * 0.075f
-        drawCircle(Brush.radialGradient(listOf(core.copy(alpha = 0.55f * k), Color.Transparent), c, r * 4f), r * 4f, c)
+        for (i in 0 until 12) {
+            val a = i * 0.5236f + 0.2f
+            val dir = Offset(sin(a), kotlin.math.cos(a))
+            drawLine(line.copy(alpha = k), c + dir * (r * 1.22f), c + dir * (r * if (i % 2 == 0) 1.5f else 1.38f), 2.4.dp.toPx(), StrokeCap.Round)
+        }
         drawCircle(core.copy(alpha = k), r, c)
+        drawCircle(line.copy(alpha = k), r, c, style = Stroke(2.6.dp.toPx()))
     }
-    sun(dawn, 0.30f, 0.40f - lift / size.height, Color(0xFFFFE7B0))
-    sun(day, 0.60f, 0.24f, Color(0xFFFFF0B8))
-    sun(dusk, 0.32f, 0.41f - lift / size.height, Color(0xFFFFCF9A))
+    sun(dawn, 0.30f, 0.40f - lift / size.height, Color(0xFFF6CC78))
+    sun(day, 0.60f, 0.24f, Color(0xFFF2B945))
+    sun(dusk, 0.32f, 0.41f - lift / size.height, Color(0xFFF0B25A))
 }
 
-private fun DrawScope.drawTree(x: Float, y: Float, k: Float, crown: androidx.compose.ui.graphics.Path, color: Color) {
+private fun DrawScope.drawTree(x: Float, y: Float, k: Float, crown: Path, color: Color, line: Color) {
     val w = size.width * 0.085f * k
     val px = x * size.width; val py = y * size.height
-    drawRoundRect(color, Offset(px - w * 0.09f, py - w * 0.9f), Size(w * 0.18f, w * 1.3f), CornerRadius(w * 0.08f))
-    translate(px, py - w * 1.05f) { scale(k, k, Offset.Zero) { drawPath(crown, color) } }
+    val foot = Offset(px - w * 0.09f, py - w * 0.9f); val trunk = Size(w * 0.18f, w * 1.3f)
+    drawRoundRect(color, foot, trunk, CornerRadius(w * 0.08f))
+    drawRoundRect(line, foot, trunk, CornerRadius(w * 0.08f), style = Stroke(1.8.dp.toPx()))
+    translate(px, py - w * 1.05f) { scale(k, k, Offset.Zero) { inkFill(crown, color, line, 2.dp.toPx() / k) } }
 }
 
 private fun DrawScope.tuft(x: Float, y: Float, h: Float, color: Color) {
@@ -388,10 +427,12 @@ private fun DrawScope.tuft(x: Float, y: Float, h: Float, color: Color) {
         stroke, androidx.compose.ui.graphics.StrokeCap.Round)
 }
 
-private fun DrawScope.flower(x: Float, y: Float, r: Float, petal: Color, alpha: Float) {
-    for (i in 0 until 5) {
+private fun DrawScope.flower(x: Float, y: Float, r: Float, petal: Color, alpha: Float, line: Color) {
+    val col = lerp(line, petal, alpha)
+    fun petals(extra: Float, c: Color) = repeat(5) { i ->
         val a = i * 1.2566f
-        drawCircle(petal.copy(alpha = alpha), r * 0.52f, Offset(x + r * 0.55f * sin(a), y - r * 0.55f * kotlin.math.cos(a)))
+        drawCircle(c, r * 0.52f + extra, Offset(x + r * 0.6f * sin(a), y - r * 0.6f * kotlin.math.cos(a)))
     }
-    drawCircle(Color(0xFFFFC24D).copy(alpha = alpha), r * 0.36f, Offset(x, y))
+    petals(1.4.dp.toPx(), line); petals(0f, col)
+    drawCircle(line, r * 0.26f, Offset(x, y))
 }

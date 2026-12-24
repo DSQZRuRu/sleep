@@ -1,5 +1,6 @@
 package com.somnia.ui.game
 
+import com.somnia.ui.components.inked
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,21 +48,19 @@ fun GameHud(
 ) {
     val compact = com.somnia.ui.components.isCompact()
     val streaks: @Composable () -> Unit = {
-        ResourceChip("🔥", "$streak", Color(0xFFFF9A5C))
+        ResourceChip("🔥", "$streak", SomniaColors.Awake)
         trackingStreak?.let { ResourceChip("📅", "$it", SomniaColors.Teal) }
     }
     Column(
         modifier.fillMaxWidth()
-            .background(Brush.horizontalGradient(listOf(SomniaColors.PanelTop, SomniaColors.Panel)), RoundedCornerShape(24.dp))
-            .border(2.dp, if (SomniaColors.light) Color.White else SomniaColors.tint(0.1f), RoundedCornerShape(24.dp))
+            .inked(SomniaColors.Panel, 22.dp, shadow = 3.dp)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box {
             Box(
-                Modifier.size(52.dp).background(Brush.radialGradient(listOf(SomniaColors.PanelTop, SomniaColors.Night)), CircleShape)
-                    .border(2.dp, SomniaColors.Lavender.copy(alpha = 0.7f), CircleShape),
+                Modifier.size(52.dp).inked(SomniaColors.SurfaceHigh, 26.dp, border = 2.dp),
                 contentAlignment = Alignment.Center,
             ) { CompanionView(stage, mood, Modifier.size(46.dp), outfit = outfit) }
             LevelBadge(level.level, Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 4.dp), size = 24.dp)
@@ -83,7 +82,7 @@ fun GameHud(
             Box(
                 Modifier.padding(start = 6.dp).size(36.dp).background(SomniaColors.tint(0.2f), CircleShape).clickable(onClick = it),
                 contentAlignment = Alignment.Center,
-            ) { Icon(Icons.Filled.Settings, "Réglages", tint = SomniaColors.Moon, modifier = Modifier.size(20.dp)) }
+            ) { Icon(androidx.compose.ui.res.painterResource(com.somnia.R.drawable.ic_ink_sliders), "Réglages", tint = SomniaColors.Moon, modifier = Modifier.size(20.dp)) }
         }
     }
     if (compact) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

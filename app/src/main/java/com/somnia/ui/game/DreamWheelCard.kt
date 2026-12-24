@@ -38,7 +38,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val segmentColors = listOf(
-    Color(0xFF2C3570), Color(0xFF3F3A7A), Color(0xFF26507A), Color(0xFF4A3470),
+    Color(0xFF24494A), Color(0xFF6B3A24), Color(0xFF2F5A3F), Color(0xFF4A4A28),
 )
 
 /** Roue des rêves : un tour par matin après une nuit enregistrée. */
@@ -63,9 +63,9 @@ fun DreamWheelCard(available: Boolean, onSpin: () -> Int?) {
                     DreamWheel.prizes.forEachIndexed { i, p ->
                         val start = -90f + i * seg
                         val big = p.stardust >= 60 || p.xp >= 50
-                        drawArc(if (big) Color(0xFF8A6A2A) else segmentColors[i % segmentColors.size], start, seg, true,
+                        drawArc(if (big) Color(0xFF8F5312) else segmentColors[i % segmentColors.size], start, seg, true,
                             Offset(c.x - r, c.y - r), Size(r * 2, r * 2))
-                        drawArc(Color(0x55FFFFFF), start, seg, true, Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(2f))
+                        drawArc(SomniaColors.Line, start, seg, true, Offset(c.x - r, c.y - r), Size(r * 2, r * 2), style = Stroke(5f))
                         val mid = Math.toRadians((start + seg / 2).toDouble())
                         val lr = r * 0.66f
                         val layout = tm.measure(p.label, TextStyle(color = if (p.stardust > 0) SomniaColors.GoldBright else SomniaColors.LavenderBright,
@@ -76,14 +76,15 @@ fun DreamWheelCard(available: Boolean, onSpin: () -> Int?) {
                         }
                     }
                 }
-                drawCircle(Color(0xFF141A36), r * 0.18f, c)
+                drawCircle(Color(0xFF172B2A), r * 0.18f, c)
                 drawCircle(SomniaColors.GoldBright, r * 0.18f, c, style = Stroke(4f))
-                drawCircle(SomniaColors.GoldBright.copy(alpha = 0.6f), r, c, style = Stroke(5f))
+                drawCircle(SomniaColors.Line, r - 4f, c, style = Stroke(8f))
                 // Pointeur
                 val tip = Path().apply {
                     moveTo(c.x - 14f, 0f); lineTo(c.x + 14f, 0f); lineTo(c.x, 30f); close()
                 }
                 drawPath(tip, SomniaColors.fill(SomniaColors.Gold))
+                drawPath(tip, SomniaColors.Line, style = Stroke(5f))
             }
         }
         val res = result

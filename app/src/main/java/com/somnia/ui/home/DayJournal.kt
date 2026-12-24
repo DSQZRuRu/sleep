@@ -1,5 +1,6 @@
 package com.somnia.ui.home
 
+import com.somnia.ui.components.InkShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -134,7 +135,7 @@ internal fun QuestsCard(
         q.rows.forEach { r ->
             Row(
                 Modifier.fillMaxWidth()
-                    .background(if (r.done && !r.claimed) SomniaColors.Gold.copy(alpha = 0.10f) else SomniaColors.tint(0.08f), RoundedCornerShape(16.dp))
+                    .background(if (r.done && !r.claimed) SomniaColors.Gold.copy(alpha = 0.10f) else SomniaColors.tint(0.08f), InkShape(16.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

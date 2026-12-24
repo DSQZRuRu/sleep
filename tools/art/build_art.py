@@ -9,10 +9,11 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+from ink import icon, ink  # noqa: E402
 from svg2vd import convert  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-INK = "#23264A"
+INK = "#1F1D1A"
 WHITE = "#FFFFFF"
 BLUSH = "#FF9EC4"
 GOLD = "#FFD98A"
@@ -61,28 +62,33 @@ def sparkle(cx, cy, r, fill=GOLD, op=1):
     return path(d, fill, op=op)
 
 
+def pen(c):
+    """Les traits du visage sont à l'encre, sauf les traits clairs sur un visage sombre."""
+    return c if int(c[1:3], 16) + int(c[3:5], 16) + int(c[5:7], 16) > 450 else INK
+
+
 def eyes_open(cx, cy, dx, rx=10, ry=12, ink=INK, shine=WHITE):
-    out = ""
-    for x in (cx - dx, cx + dx):
-        out += ellipse(x, cy, rx, ry, ink)
-        out += circle(x + rx * 0.35, cy - ry * 0.4, rx * 0.42, shine)
-        out += circle(x - rx * 0.35, cy + ry * 0.38, rx * 0.2, shine, 0.8)
-    return out
+    return "".join(ellipse(x, cy, rx * 0.56, ry * 0.62, pen(ink)) for x in (cx - dx * 1.08, cx + dx * 1.08))
 
 
 def eyes_closed(cx, cy, dx, w=11, ink=INK, width=5):
     out = ""
-    for x in (cx - dx, cx + dx):
-        out += path("M%s %s Q%s %s %s %s" % (x - w, cy - 2, x, cy + w * 0.8, x + w, cy - 2), stroke=ink, width=width)
+    for x in (cx - dx * 1.08, cx + dx * 1.08):
+        out += path("M%s %s Q%s %s %s %s" % (x - w, cy - 2, x, cy + w * 0.8, x + w, cy - 2), stroke=pen(ink), width=width)
     return out
 
 
 def blush(cx, cy, dx, rx=11, ry=7, c=BLUSH, op=0.5):
-    return ellipse(cx - dx, cy, rx, ry, c, op) + ellipse(cx + dx, cy, rx, ry, c, op)
+    return ""
 
 
 def smile(cx, cy, w=8, ink=INK, width=4):
-    return path("M%s %s Q%s %s %s %s" % (cx - w, cy, cx, cy + w * 0.9, cx + w, cy), stroke=ink, width=width)
+    """Petit museau : une truffe et une bouche en « w »."""
+    c = pen(ink)
+    y = cy - 5
+    return (path("M%s %s L%s %s L%s %s Z" % (cx - 5, y - 4, cx + 5, y - 4, cx, y + 2), c, c, 2)
+            + path("M%s %s Q%s %s %s %s Q%s %s %s %s" % (cx - w * 1.3, y + 5, cx - w * 0.7, y + 13, cx, y + 3, cx + w * 0.7, y + 13, cx + w * 1.3, y + 5),
+                   stroke=c, width=width))
 
 
 def ring(cx, cy, rx, ry, n, r, fill, a0=0, a1=360):
@@ -114,90 +120,65 @@ def brumi_egg():
     return svg(body, defs)
 
 
-def brumi_body(cx, cy, rx, ry, top, bottom, gid="mist", y_pad=0):
-    return mist_gradient(gid, top, bottom, cy - ry, cy + ry + 24 + y_pad)
+PAPER = "#EDE5D0"      # pelage de Brumi
+PAPER_DARK = "#CBC3AA"  # queue, dessous
+BRUMI_BODY = ("M44 178 C22 176 20 158 32 148 C24 116 28 84 50 66 C42 44 52 30 66 36 C74 39 78 46 80 54 C94 49 112 49 122 54 "
+              "C126 40 138 32 150 38 C162 45 160 60 152 70 C172 90 176 122 166 148 C182 158 176 178 158 177 C150 188 134 187 127 178 "
+              "C118 188 100 188 92 178 C82 189 62 188 44 178 Z")
+
+
+def brumi_face(closed, y=104):
+    eyes = (path("M66 %s q8 7 17 1 M118 %s q9 6 17 -1" % (y + 2, y + 3), stroke=INK, width=4.2) if closed
+            else ellipse(75, y, 4.8, 6.4, INK) + ellipse(127, y + 1, 4.8, 6.4, INK))
+    nose = path("M95 {a} L102 {a} L98.5 {b} Z".format(a=y + 9, b=y + 14), INK, INK, 3)
+    mouth = path("M98 {a} c-1 6 -8 7 -11 3 M98 {a} c1 6 8 6 11 2".format(a=y + 15), stroke=INK, width=3.8)
+    return eyes + nose + mouth
+
+
+def brumi_curl(fill=INK):
+    return path("M100 52 C94 30 104 18 114 24 C122 30 114 40 107 34", stroke=fill, width=4.6)
+
+
+ARMS = path("M50 136 c4 8 10 10 16 8 M152 134 c-4 8 -9 11 -15 9", stroke=INK, width=3.8)
+TAIL = path("M158 152 C192 154 202 126 186 106 C184 126 176 134 160 132 Z", PAPER_DARK)
+
+
+def brumi_wrap(body, k=1.2, dx=8, dy=1):
+    return svg(ellipse(128, 226, 62 * k / 1.2, 9, "#000000", 0.17) + '<g transform="translate(%s %s) scale(%s)">%s</g>' % (dx, dy, k, body))
 
 
 def brumi_sprout(closed=False):
-    gdef, g = glow("g", 128, 150, 104, "#A9B4FF")
-    defs = gdef + mist_gradient("mist", "#F6F7FF", "#A9B4FF", 96, 214)
-    body = g + ellipse(128, 222, 46, 7, "#000000", 0.16)
-    body += ring(128, 196, 40, 8, 5, 16, "url(#mist)", 0, 180)
-    body += path("M128 102 C124 82 138 70 150 76 C160 82 154 94 145 90", stroke="#E7EAFF", width=7)
-    body += sparkle(150, 74, 9)
-    body += ellipse(128, 152, 58, 52, "url(#mist)")
-    body += ellipse(106, 122, 14, 8, WHITE, 0.55, rot=-28)
-    body += ellipse(128, 172, 28, 18, WHITE, 0.3)
-    body += (eyes_closed(128, 150, 22, w=10) if closed else eyes_open(128, 148, 22, rx=11, ry=13))
-    body += blush(128, 168, 36, 10, 6)
-    body += smile(128, 168, 6)
-    return svg(body, defs)
+    """Tout petit : une boule sans oreilles, une mèche trop grande pour lui."""
+    b = path("M52 178 C28 176 28 158 38 150 C28 112 54 78 100 78 C146 78 172 112 162 150 C174 158 172 178 150 177 "
+             "C142 187 128 187 120 178 C112 188 92 188 84 178 C76 187 62 187 52 178 Z", PAPER)
+    b += path("M98 78 C90 48 106 30 120 40 C130 50 118 62 109 54", stroke=INK, width=5.4)
+    return brumi_wrap(b + brumi_face(closed, 120), 0.96, 32, 45)
 
 
 def brumi_young(closed=False):
-    gdef, g = glow("g", 128, 140, 112, "#A9B4FF")
-    defs = gdef + mist_gradient("mist", "#F4F5FF", "#A2AEFA", 70, 214)
-    body = g + ellipse(128, 224, 58, 8, "#000000", 0.16)
-    body += path("M168 186 C200 196 222 180 214 152 C210 170 196 178 178 172 Z", "#B3BDFF")
-    body += circle(86, 88, 22, "url(#mist)") + circle(170, 88, 22, "url(#mist)")
-    body += circle(86, 88, 10, "#DDE2FF") + circle(170, 88, 10, "#DDE2FF")
-    body += ring(128, 196, 52, 8, 6, 18, "url(#mist)", 0, 180)
-    body += path("M128 80 C124 58 142 48 154 56 C164 64 156 76 146 72", stroke="#E9ECFF", width=8)
-    body += ellipse(128, 140, 72, 64, "url(#mist)")
-    body += ellipse(98, 104, 18, 9, WHITE, 0.55, rot=-28)
-    body += ellipse(128, 166, 36, 24, WHITE, 0.28)
-    body += (eyes_closed(128, 138, 27) if closed else eyes_open(128, 136, 27))
-    body += blush(128, 158, 44)
-    body += smile(128, 158, 7)
-    return svg(body, defs)
+    return brumi_wrap(TAIL + path(BRUMI_BODY, PAPER) + brumi_curl() + ARMS + brumi_face(closed), 1.1, 18, 20)
 
 
 def brumi_grown(closed=False):
-    gdef, g = glow("g", 128, 136, 120, "#8FA4FF")
-    defs = gdef + mist_gradient("mist", "#EEF0FF", "#8E9BF2", 60, 220, "#C5CCFF")
-    defs += lin("mane", 128, 40, 128, 160, [(0, "#FFFFFF", 1), (1, "#C9D0FF", 1)])
-    body = g + ellipse(128, 228, 66, 9, "#000000", 0.16)
-    body += path("M170 190 C214 204 240 172 226 136 C220 164 204 176 182 172 Z", "#A7B2FA")
-    body += circle(226, 136, 9, "#D6DBFF")
-    body += ring(128, 120, 78, 66, 9, 24, "url(#mane)", 190, 350)
-    body += ring(128, 202, 60, 8, 7, 19, "url(#mist)", 0, 180)
-    body += ellipse(128, 138, 80, 72, "url(#mist)")
-    body += ellipse(96, 98, 20, 10, WHITE, 0.5, rot=-28)
-    body += ellipse(128, 168, 42, 28, WHITE, 0.25)
-    body += path("M128 74 C118 78 116 94 128 98 C122 92 122 82 128 74 Z", GOLD)
-    body += (eyes_closed(128, 134, 30) if closed else eyes_open(128, 132, 30, rx=11, ry=13))
-    body += blush(128, 156, 48)
-    body += smile(128, 156, 8)
-    body += ellipse(102, 206, 15, 10, "#E6E9FF") + ellipse(154, 206, 15, 10, "#E6E9FF")
-    return svg(body, defs)
+    """Adulte : même silhouette, avec un col de fourrure et un croissant doré sur le front."""
+    ruff = path("M40 124 C48 142 56 130 62 144 C70 156 78 140 86 152 C94 164 104 164 112 152 C120 140 128 156 136 144 "
+                "C142 130 152 142 158 122", stroke=INK, width=3.8)
+    moon = path("M105 60 C90 62 88 82 104 85 C97 78 97 67 105 60 Z", GOLD_DEEP)
+    return brumi_wrap(TAIL + path(BRUMI_BODY, PAPER) + brumi_curl() + ruff + moon + brumi_face(closed))
 
 
 def brumi_astral(closed=False):
-    gdef, g = glow("g", 128, 132, 124, "#B79CFF", 0.55)
-    defs = gdef + mist_gradient("mist", "#C9BCFF", "#4E3FB8", 60, 222, "#8A78F0")
-    defs += lin("wing", 128, 60, 128, 200, [(0, "#FFF4D6", 0.95), (1, "#FFD98A", 0.25)])
-    body = g + ellipse(128, 228, 66, 9, "#000000", 0.2)
+    """Astral : ailes de papillon de nuit, étoiles dans le pelage, petite couronne."""
+    wings = ""
     for sx in (-1, 1):
-        x0 = 128 + sx * 52
-        body += path("M{a} 120 C{b} 74 {c} 62 {d} 80 C{e} 100 {f} 124 {a} 150 Z".format(
-            a=x0, b=x0 + sx * 26, c=x0 + sx * 60, d=x0 + sx * 66, e=x0 + sx * 60, f=x0 + sx * 40), "url(#wing)")
-        body += path("M{a} 150 C{b} 142 {c} 152 {d} 168 C{e} 176 {f} 172 {a} 166 Z".format(
-            a=x0, b=x0 + sx * 30, c=x0 + sx * 50, d=x0 + sx * 54, e=x0 + sx * 40, f=x0 + sx * 20), "url(#wing)")
-    body += path("M168 190 C210 204 238 172 224 136 C218 164 202 176 180 172 Z", "#6E5FD6")
-    body += ring(128, 202, 60, 8, 7, 19, "url(#mist)", 0, 180)
-    body += ellipse(128, 138, 80, 72, "url(#mist)")
-    for (x, y, r) in [(92, 160, 2.5), (170, 120, 3), (150, 178, 2), (100, 112, 2), (178, 160, 2.5), (120, 186, 2)]:
-        body += circle(x, y, r, WHITE, 0.8)
-    body += ellipse(96, 98, 20, 10, WHITE, 0.4, rot=-28)
-    body += path("M104 58 C112 40 144 40 152 58 C140 50 116 50 104 58 Z", GOLD)
-    body += path("M110 62 L118 46 L128 60 L138 46 L146 62 Z", GOLD_DEEP)
-    body += sparkle(128, 40, 9, "#FFF4D6")
-    body += (eyes_closed(128, 134, 30, ink="#1A1440") if closed else eyes_open(128, 132, 30, rx=11, ry=13, ink="#1A1440", shine="#FFF4D6"))
-    body += blush(128, 156, 48, c="#FFB3D9", op=0.45)
-    body += smile(128, 156, 8, ink="#1A1440")
-    for (x, y, r) in [(34, 70, 10), (222, 60, 12), (30, 190, 8), (230, 200, 9), (60, 30, 6)]:
-        body += sparkle(x, y, r, "#FFF4D6", 0.9)
-    return svg(body, defs)
+        x = 98 + sx * 56
+        wings += path("M{a} 112 C{b} 70 {c} 56 {d} 74 C{e} 94 {f} 116 {a} 138 Z".format(
+            a=x, b=x + sx * 18, c=x + sx * 38, d=x + sx * 42, e=x + sx * 40, f=x + sx * 28), "#E6B455")
+        wings += path("M%s 104 Q%s 88 %s 82" % (x + sx * 8, x + sx * 18, x + sx * 32), stroke=INK, width=3)
+    stars = "".join(path("M%s %s h8 M%s %s v8" % (x - 4, y, x, y - 4), stroke="#B4772A", width=3.4)
+                    for x, y in ((56, 128), (140, 136), (112, 160), (74, 158), (148, 92)))
+    crown = path("M78 54 L74 34 L88 44 L99 24 L110 44 L125 34 L121 54 Q99 48 78 54 Z", "#E6B455")
+    return brumi_wrap(wings + TAIL + path(BRUMI_BODY, PAPER) + stars + crown + brumi_face(closed))
 
 
 # ---------- Créatures ----------
@@ -928,6 +909,49 @@ ART.update({"art_decor_" + k: v for k, v in decor_layers().items()})
 ART.update(ambience_layers())
 ART.update(accessories())
 
+# Réglages par famille : Brumi a un trait fin, les créatures (affichées plus petites) un trait plus épais.
+BRUMI = {c: c for c in (PAPER, PAPER_DARK, "#E6B455", "#B4772A", GOLD_DEEP)}
+BRUMI["@SHELL"] = PAPER
+ROOM_DARK = (0x22, 0x3C, 0x39)
+
+
+def inked(name, s, i):
+    if name.startswith("art_room_light"):
+        return s  # simple voile de lumière
+    if "brumi_" in name:
+        return ink(s, i, line_w=5, colors=BRUMI, min_size=20)
+    if name.startswith("art_acc"):
+        return ink(s, i, amp=1.4, line_w=3.6, hatch=False, min_size=8)
+    if name.startswith("art_room") or name.startswith("art_decor"):
+        return ink(s, i, amp=1.0, line_w=1.7, hatch=False, min_size=7.5, dark=ROOM_DARK)
+    return ink(s, i, amp=2.3, line_w=6.2)
+
+
+ART = {n: inked(n, s, i) for i, (n, s) in enumerate(ART.items())}
+
+ICONS = {
+    "scroll": ("M6 4 H17 V17 A3 3 0 0 0 20 20 H8 A3 3 0 0 1 5 17 V5.5 M9 8 H13.5 M9 12 H13.5", ""),
+    "mail": ("M3 6 H21 V18.5 H3 Z M3.5 7 L12 13.5 L20.5 7", ""),
+    "hill": ("M2 19.5 L9 8 L14 15.5 L17 11.5 L22 19.5 Z", "M16 5.5 a1.6 1.6 0 1 0 3.2 0 a1.6 1.6 0 1 0 -3.2 0 Z"),
+    "moon": ("M19.5 14.5 A8.5 8.5 0 1 1 10 4 A7 7 0 0 0 19.5 14.5 Z", ""),
+    "sun": ("M8 12 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 Z M12 2.5 V4.5 M12 19.5 V21.5 M2.5 12 H4.5 M19.5 12 H21.5 M5.2 5.2 L6.7 6.7 "
+            "M17.3 17.3 L18.8 18.8 M18.8 5.2 L17.3 6.7 M6.7 17.3 L5.2 18.8", ""),
+    "eye": ("M2 12 C6 5.5 18 5.5 22 12 C18 18.5 6 18.5 2 12 Z", "M9.2 12 a2.8 2.8 0 1 0 5.6 0 a2.8 2.8 0 1 0 -5.6 0 Z"),
+    "stats": ("M5 20 V14 M12 20 V5 M19 20 V10", ""),
+    "book": ("M5 4 H16.5 A2.5 2.5 0 0 1 19 6.5 V20 H7 A2 2 0 0 1 5 18 Z M9 8.5 H15 M5.5 17 H18.5", ""),
+    "chat": ("M4 5 H20 V16 H11.5 L7.5 20 V16 H4 Z M8 9 H16 M8 12 H13", ""),
+    "sliders": ("M4 7.5 H12 M17 7.5 H20 M4 16.5 H7 M12 16.5 H20 M12.2 7.5 a2.4 2.4 0 1 0 4.8 0 a2.4 2.4 0 1 0 -4.8 0 "
+                "M7.2 16.5 a2.4 2.4 0 1 0 4.8 0 a2.4 2.4 0 1 0 -4.8 0", ""),
+    "flame": ("M12 3 C13 7 18 9.5 18 15 A6 6 0 0 1 6 15 C6 12 8 11 8.5 8.5 C10 9.5 10.5 10.5 10.5 11.5 C12 9 12.5 6 12 3 Z", ""),
+    "calendar": ("M4 6 H20 V20 H4 Z M4 10.5 H20 M8.5 3.5 V7 M15.5 3.5 V7", "M8 14 H12 V17 H8 Z"),
+    "dust": ("M12 3 C12.8 9 15 11.2 21 12 C15 12.8 12.8 15 12 21 C11.2 15 9 12.8 3 12 C9 11.2 11.2 9 12 3 Z", ""),
+    "wheel": ("M3.5 12 a8.5 8.5 0 1 0 17 0 a8.5 8.5 0 1 0 -17 0 Z M12 3.5 V20.5 M3.5 12 H20.5 M6 6 L18 18 M18 6 L6 18", ""),
+    "face": ("M3.5 12 a8.5 8.5 0 1 0 17 0 a8.5 8.5 0 1 0 -17 0 Z M8.5 14.5 Q12 18 15.5 14.5 M9 9 V10.5 M15 9 V10.5", ""),
+    "alarm": ("M5 13 a7 7 0 1 0 14 0 a7 7 0 1 0 -14 0 Z M12 9 V13 L15 15 M3 7 L6.5 3.8 M21 7 L17.5 3.8", ""),
+    "bell_off": ("M6 17 C7.5 15 7 12 7.5 9.5 A4.6 4.6 0 0 1 16.5 9.5 C17 12 16.5 15 18 17 Z M10.5 20 H13.5 M4 4 L20 20", ""),
+    "zzz": ("M4 11 H11 L4 19 H11 M14 4 H20 L14 11 H20", ""),
+}
+
 if __name__ == "__main__":
     svg_dir = os.path.join(ROOT, "art", "svg")
     res_dir = os.path.join(ROOT, "app", "src", "main", "res", "drawable")
@@ -937,9 +961,14 @@ if __name__ == "__main__":
         open(os.path.join(svg_dir, name + ".svg"), "w", encoding="utf-8").write(s)
         open(os.path.join(res_dir, name + ".xml"), "w", encoding="utf-8").write(convert(s))
         cards.append('<figure><img src="svg/%s.svg"><figcaption>%s</figcaption></figure>' % (name, name[4:]))
+    for i, (name, (d, solid)) in enumerate(ICONS.items()):
+        s = icon(d, i + 3, solid)
+        open(os.path.join(svg_dir, "ic_ink_%s.svg" % name), "w", encoding="utf-8").write(s)
+        open(os.path.join(res_dir, "ic_ink_%s.xml" % name), "w", encoding="utf-8").write(convert(s))
+        cards.append('<figure style="background:#FBF3DF"><img src="svg/ic_ink_%s.svg" style="width:90px;height:90px"></figure>' % name)
     open(os.path.join(ROOT, "art", "preview.html"), "w", encoding="utf-8").write(
-        "<!doctype html><meta charset=utf-8><style>body{background:#0B1026;color:#AEB4D6;font:13px sans-serif;"
-        "display:flex;flex-wrap:wrap;gap:12px;padding:16px;margin:0}figure{margin:0;background:#141A36;"
+        "<!doctype html><meta charset=utf-8><style>body{background:#44704F;color:#F2E6C8;font:13px sans-serif;"
+        "display:flex;flex-wrap:wrap;gap:12px;padding:16px;margin:0}figure{margin:0;"
         "border-radius:20px;padding:8px;text-align:center}img{width:200px;height:200px;display:block}"
         "img[src*=room]{width:420px;height:280px}</style>"
         + "".join(cards))

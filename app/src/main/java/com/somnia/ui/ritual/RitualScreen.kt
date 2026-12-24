@@ -1,5 +1,6 @@
 package com.somnia.ui.ritual
 
+import com.somnia.ui.components.InkShape
 import android.content.Context
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -187,7 +188,7 @@ private fun Prepare(stage: CompanionStage, outfit: String?, checked: Int, onTogg
         Headline("On prépare la chambre", "Touchez ce qui est fait. Rien n'est obligatoire.")
         ROOM.forEachIndexed { i, item ->
             val on = checked and (1 shl i) != 0
-            val shape = RoundedCornerShape(24.dp)
+            val shape = InkShape(24.dp)
             val bg by animateColorAsState(if (on) SomniaColors.SurfaceHigh else SomniaColors.Panel, label = "tuile")
             Row(
                 Modifier.fillMaxWidth().clip(shape).background(bg).border(2.dp, if (on) SomniaColors.Teal else SomniaColors.tint(0.13f), shape)

@@ -47,7 +47,7 @@ fun SoundscapePicker(modifier: Modifier = Modifier, dim: Boolean = false) {
                 minutes = m
                 state.playing?.let { Soundscape.play(it, m) }
             },
-            accent = if (dim) Color(0xFF2E3566) else SomniaColors.Lavender,
+            accent = if (dim) Color(0xFF2A4744) else SomniaColors.Lavender,
             selectedText = if (dim) com.somnia.ui.theme.NightColors.Moon else SomniaColors.OnAccent,
         )
         state.endsAt?.let {

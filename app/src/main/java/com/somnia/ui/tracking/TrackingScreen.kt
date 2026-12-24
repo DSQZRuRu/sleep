@@ -67,22 +67,22 @@ fun TrackingScreen(status: TrackingStatus, stage: CompanionStage) {
         Spacer(Modifier.height(24.dp))
         Text(TimeMath.format(Clock.minuteOfDay(now)), style = MaterialTheme.typography.displayLarge, color = SomniaColors.Muted)
         status.startedAt?.let {
-            Text("Nuit commencée il y a ${TimeMath.formatDuration(((now - it) / 60_000L).toInt())}", color = Color(0xFF8A90B4))
+            Text("Nuit commencée il y a ${TimeMath.formatDuration(((now - it) / 60_000L).toInt())}", color = Color(0xFFA3AE95))
         }
         status.alarmAt?.let {
             Text(
                 if (status.napMinutes != null) "Sieste de ${status.napMinutes} min · réveil au plus tard à ${TimeMath.format(Clock.minuteOfDay(it))}"
                 else "Réveil au plus tard à ${TimeMath.format(Clock.minuteOfDay(it))}",
-                color = Color(0xFF8A90B4),
+                color = Color(0xFFA3AE95),
             )
         }
         if (status.alarmAt != null) {
             com.somnia.ui.components.AlarmHealthPanel(Modifier.padding(top = 16.dp), showOk = false)
         }
-        if (status.micActive) Text("Niveau sonore analysé localement, sans enregistrement", style = MaterialTheme.typography.bodySmall, color = Color(0xFF6E7499))
+        if (status.micActive) Text("Niveau sonore analysé localement, sans enregistrement", style = MaterialTheme.typography.bodySmall, color = Color(0xFF7F8A74))
         Spacer(Modifier.height(32.dp))
         Text("Vous pouvez éteindre l'écran.\nBrumi veille avec vous. Bonne nuit ✦",
-            color = Color(0xFF8A90B4), style = MaterialTheme.typography.bodyMedium,
+            color = Color(0xFFA3AE95), style = MaterialTheme.typography.bodyMedium,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Spacer(Modifier.height(24.dp))
         com.somnia.sound.SoundscapePicker(dim = true)

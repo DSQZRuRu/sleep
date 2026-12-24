@@ -1,5 +1,6 @@
 package com.somnia.ui.room
 
+import com.somnia.ui.components.InkShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,7 +71,7 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
             ResourceChip("✦", "${ui.stardust}", SomniaColors.Gold)
         }
         if (slot == DecorSlot.LANDSCAPE) androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxWidth().aspectRatio(1.2f).clip(RoundedCornerShape(28.dp)).border(2.dp, SomniaColors.tint(0.2f), RoundedCornerShape(28.dp)),
+            Modifier.fillMaxWidth().aspectRatio(1.2f).clip(InkShape(28.dp)).border(2.dp, SomniaColors.tint(0.2f), InkShape(28.dp)),
             contentAlignment = Alignment.BottomCenter,
         ) {
             com.somnia.ui.game.DreamScape(
@@ -99,8 +100,8 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
         if (!ui.room.owns(deal)) {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(Brush.horizontalGradient(listOf(Color(0x66FFD98A), SomniaColors.PanelTop)), RoundedCornerShape(22.dp))
-                    .border(2.dp, SomniaColors.Gold, RoundedCornerShape(22.dp))
+                    .background(Brush.horizontalGradient(listOf(Color(0x66FFD98A), SomniaColors.PanelTop)), InkShape(22.dp))
+                    .border(2.dp, SomniaColors.Gold, InkShape(22.dp))
                     .clickable { vm.selectSlot(deal.slot); vm.preview(deal) }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -128,7 +129,7 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
             val installed = ui.room.layout[item.slot]?.id == item.id
             val selected = preview?.id == item.id
             val price = com.somnia.domain.game.DailyDeal.price(item, today)
-            val shape = RoundedCornerShape(22.dp)
+            val shape = InkShape(22.dp)
             Column(
                 Modifier.fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(SomniaColors.PanelTop, SomniaColors.Panel)), shape)

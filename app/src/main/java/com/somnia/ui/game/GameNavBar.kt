@@ -1,5 +1,6 @@
 package com.somnia.ui.game
 
+import com.somnia.ui.components.inked
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -35,19 +36,18 @@ import com.somnia.ui.theme.SomniaColors
 
 data class NavItem(val label: String, val icon: Painter, val selected: Boolean, val onClick: () -> Unit)
 
-/** Barre d'onglets flottante : pilule lumineuse derrière l'onglet actif. */
+/** Barre d'onglets dessinée : tache de couleur cernée derrière l'onglet actif. */
 @Composable
 fun GameNavBar(items: List<NavItem>, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp)
-            .background(Brush.verticalGradient(listOf(SomniaColors.PanelTop, SomniaColors.Panel)), RoundedCornerShape(30.dp))
-            .border(2.dp, if (SomniaColors.light) Color.White else SomniaColors.tint(0.12f), RoundedCornerShape(30.dp))
+            .inked(SomniaColors.Panel, 26.dp, shadow = 3.dp)
             .padding(horizontal = 6.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceAround,
     ) {
         items.forEach { item ->
             val pill by animateColorAsState(if (item.selected) SomniaColors.fill(SomniaColors.Lavender) else Color.Transparent, label = "bg")
-            val tint by animateColorAsState(if (item.selected) SomniaColors.OnAccent else SomniaColors.Muted, label = "tint")
+            val tint by animateColorAsState(if (item.selected) SomniaColors.Ink else SomniaColors.Muted, label = "tint")
             val labelColor by animateColorAsState(if (item.selected) SomniaColors.Lavender else SomniaColors.Muted, label = "label")
             val width by androidx.compose.animation.core.animateDpAsState(if (item.selected) 58.dp else 40.dp, label = "w")
             Column(
@@ -57,7 +57,7 @@ fun GameNavBar(items: List<NavItem>, modifier: Modifier = Modifier) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
-                    Modifier.width(width).height(32.dp).background(pill, RoundedCornerShape(16.dp)),
+                    Modifier.width(width).height(32.dp).inked(pill, 15.dp, border = 2.dp, line = if (item.selected) SomniaColors.Line else Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(item.icon, null, tint = tint, modifier = Modifier.size(22.dp))

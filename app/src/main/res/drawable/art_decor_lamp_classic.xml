@@ -4,19 +4,16 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="360dp" android:height="240dp"
     android:viewportWidth="360" android:viewportHeight="240">
-    <path android:pathData="M-8,92 a60,60 0 1,0 120,0 a60,60 0 1,0 -120,0 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="radial" android:centerX="52" android:centerY="92" android:gradientRadius="60">
-                <item android:offset="0" android:color="#8CFFD98A" />
-                <item android:offset="0.5" android:color="#26FFD98A" />
-                <item android:offset="1" android:color="#00FFD98A" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path android:pathData="M40 112 L44 94 H60 L64 112 Z"
-          android:fillColor="#FFFFD98A" />
-    <path android:pathData="M50 94 V84"
-          android:strokeColor="#FFE7A94A"
+    <path android:pathData="M40.17 111.27 C41.45 105.25 42.81 99.35 44.12 93.52 C49.57 93.63 55.06 93.72 60.57 93.71 C62.02 99.53 63.37 105.34 64.76 111.19 C60.73 111.26 56.65 111.3 52.54 111.3 C48.42 111.28 44.29 111.26 40.17 111.27 Z"
+          android:fillColor="#FF1F1D1A"
+          android:strokeColor="#FF1F1D1A"
+          android:strokeWidth="3.4"
+          android:strokeLineCap="round"
+          android:strokeLineJoin="round" />
+    <path android:pathData="M40.17 111.27 C41.45 105.25 42.81 99.35 44.12 93.52 C49.57 93.63 55.06 93.72 60.57 93.71 C62.02 99.53 63.37 105.34 64.76 111.19 C60.73 111.26 56.65 111.3 52.54 111.3 C48.42 111.28 44.29 111.26 40.17 111.27 Z"
+          android:fillColor="#FFFFD277" />
+    <path android:pathData="M50.25 93.65 C50.13 90.41 49.95 87.17 49.71 83.92"
+          android:strokeColor="#FFE7A340"
           android:strokeWidth="3"
           android:strokeLineCap="round"
           android:strokeLineJoin="round" />

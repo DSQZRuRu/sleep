@@ -1,5 +1,6 @@
 package com.somnia.ui.home
 
+import com.somnia.ui.components.InkShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -79,11 +80,12 @@ internal fun SleepPanel(
     var editWake by remember { mutableStateOf(false) }
     SomniaCard(accent = SomniaColors.Lavender, padding = 12.dp) {
         val bedTile: @Composable (Modifier) -> Unit = { m ->
-            TimeTile("☾ Coucher · $cycles cycles", TimeMath.format(ui.idealBed), countdown(nowMin, ui.idealBed), SomniaColors.Lavender, m)
+            TimeTile("☾", "Coucher · $cycles cycles", TimeMath.format(ui.idealBed), countdown(nowMin, ui.idealBed), SomniaColors.Lavender, m)
         }
         val wakeTile: @Composable (Modifier) -> Unit = { m ->
             TimeTile(
-                if (ui.alarmTonight) "⏰ Réveil $wakeDay" else "🔕 Réveil",
+                if (ui.alarmTonight) "⏰" else "🔕",
+                if (ui.alarmTonight) "Réveil $wakeDay" else "Réveil",
                 if (ui.alarmTonight) TimeMath.format(wake) else "Libre",
                 when {
                     !ui.alarmTonight -> "aucune alarme $wakeDay"
@@ -122,13 +124,16 @@ internal fun SleepPanel(
 
 @Composable
 private fun TimeTile(
-    label: String, value: String, hint: String, color: Color, modifier: Modifier = Modifier,
+    icon: String, label: String, value: String, hint: String, color: Color, modifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null,
 ) {
-    Column(modifier.background(SomniaColors.SurfaceHigh, RoundedCornerShape(20.dp)).padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
+    Column(modifier.background(SomniaColors.SurfaceHigh, InkShape(20.dp)).padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    com.somnia.ui.components.InkSymbol(icon, SomniaColors.Muted, 15.dp)
+                    Text(label, Modifier.padding(start = 4.dp), style = MaterialTheme.typography.labelMedium, color = SomniaColors.Muted)
+                }
                 Text(value, style = MaterialTheme.typography.headlineMedium, color = color, maxLines = 1)
             }
             trailing?.invoke()
@@ -150,8 +155,8 @@ internal fun NapSheet(onDismiss: () -> Unit, onStart: (Int) -> Unit) {
             listOf(20 to "Flash · remet d'aplomb", 30 to "Récupération · idéal après une nuit courte").forEach { (m, desc) ->
                 Row(
                     Modifier.fillMaxWidth().pressable { onStart(m) }
-                        .background(SomniaColors.Gold.copy(alpha = 0.12f), RoundedCornerShape(20.dp))
-                        .border(1.dp, SomniaColors.Gold.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+                        .background(SomniaColors.Gold.copy(alpha = 0.12f), InkShape(20.dp))
+                        .border(1.dp, SomniaColors.Gold.copy(alpha = 0.4f), InkShape(20.dp))
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

@@ -52,7 +52,7 @@ fun AlarmHealthPanel(modifier: Modifier = Modifier, showOk: Boolean = true, max:
                 })
             }
             Row(
-                Modifier.fillMaxWidth().background(SomniaColors.Awake.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+                Modifier.fillMaxWidth().background(SomniaColors.Awake.copy(alpha = 0.12f), InkShape(16.dp))
                     .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

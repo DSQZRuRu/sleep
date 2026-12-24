@@ -1,5 +1,6 @@
 package com.somnia.ui.home
 
+import com.somnia.ui.components.inked
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -103,7 +104,7 @@ fun HomeScreen(
     val right = listOf(
         RoundAction("🌙", "Rituel", onClick = onOpenRitual),
         RoundAction("☀️", "Sieste") { sheet = Sheet.NAP },
-        RoundAction("✨", "Je veille", if (excTonight) "ON" else null) { if (excTonight) vm.setExceptionalTonight(false) else confirmExc = true },
+        RoundAction("👁", "Je veille", if (excTonight) "ON" else null) { if (excTonight) vm.setExceptionalTonight(false) else confirmExc = true },
     )
 
     Column(Modifier.fillMaxSize()) {
@@ -159,7 +160,7 @@ fun HomeScreen(
         when {
             trackingLive.running -> "Afficher l'écran de nuit"
             // Petit écran : le panneau du réveil peut être sous le pli, l'heure reste visible ici.
-            compact && ui.alarmTonight -> "Dormir · ⏰ ${TimeMath.format(ui.profile.targetWakeMin)}"
+            compact && ui.alarmTonight -> "Dormir · réveil ${TimeMath.format(ui.profile.targetWakeMin)}"
             else -> "Dormir"
         },
         onClick = { SleepTrackingService.start(context, vm.nextAlarmAt()) },
@@ -222,13 +223,11 @@ private fun HomeStage(viewport: Dp, top: @Composable () -> Unit, scene: @Composa
 
 @Composable
 private fun Ribbon(icon: String, text: String, color: Color, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(50)
     Row(
-        Modifier.fillMaxWidth().pressable(onClick = onClick).background(SomniaColors.Panel, shape)
-            .border(2.dp, color.copy(alpha = 0.55f), shape).padding(horizontal = 16.dp, vertical = 9.dp),
+        Modifier.fillMaxWidth().pressable(onClick = onClick).inked(SomniaColors.PanelTop, 18.dp, shadow = 3.dp).padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(icon, style = MaterialTheme.typography.titleMedium)
+        com.somnia.ui.components.InkSymbol(icon, color, 22.dp)
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = color)
         Text("›", style = MaterialTheme.typography.titleLarge, color = color)
     }

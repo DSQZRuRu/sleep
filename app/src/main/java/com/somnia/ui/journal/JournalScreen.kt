@@ -1,5 +1,6 @@
 package com.somnia.ui.journal
 
+import com.somnia.ui.components.InkShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -281,7 +282,7 @@ fun JournalScreen(vm: JournalViewModel) {
                     else Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         candidates.forEach { o ->
                             Row(
-                                Modifier.fillMaxWidth().background(SomniaColors.SurfaceHigh, RoundedCornerShape(16.dp))
+                                Modifier.fillMaxWidth().background(SomniaColors.SurfaceHigh, InkShape(16.dp))
                                     .clickable { vm.equip(o.creature.id, slot); pickSlot = null }.padding(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -307,8 +308,8 @@ private const val REPLACE = -100
 private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
-            .background(Brush.verticalGradient(listOf(SomniaColors.SurfaceHigh, SomniaColors.Panel)), RoundedCornerShape(20.dp))
-            .border(1.dp, if (owned != null) SomniaColors.Lavender.copy(alpha = 0.6f) else SomniaColors.tint(0.2f), RoundedCornerShape(20.dp))
+            .background(Brush.verticalGradient(listOf(SomniaColors.SurfaceHigh, SomniaColors.Panel)), InkShape(20.dp))
+            .border(1.dp, if (owned != null) SomniaColors.Lavender.copy(alpha = 0.6f) else SomniaColors.tint(0.2f), InkShape(20.dp))
             .clickable(enabled = unlocked, onClick = onClick)
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -343,7 +344,7 @@ private fun BedSlot(owned: OwnedCreature?, unlocked: Boolean, lockLevel: Int, mo
 private fun CreatureTile(e: CreatureEntry, onClick: () -> Unit) {
     val found = e.count > 0
     val frame = if (found) rarityColor(e.creature.rarity) else SomniaColors.Disabled
-    val shape = RoundedCornerShape(18.dp)
+    val shape = InkShape(18.dp)
     Column(
         Modifier
             .background(Brush.verticalGradient(listOf(frame.copy(alpha = if (found) 0.28f else 0.08f), SomniaColors.Panel)), shape)
@@ -492,8 +493,8 @@ private fun EventCard(ui: JournalUi) {
         val accent = Color(active.accent)
         Column(
             Modifier.fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.35f), SomniaColors.Surface)), RoundedCornerShape(24.dp))
-                .border(1.dp, accent.copy(alpha = 0.7f), RoundedCornerShape(24.dp))
+                .background(Brush.horizontalGradient(listOf(accent.copy(alpha = 0.35f), SomniaColors.Surface)), InkShape(24.dp))
+                .border(1.dp, accent.copy(alpha = 0.7f), InkShape(24.dp))
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {

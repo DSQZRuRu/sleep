@@ -1,5 +1,6 @@
 package com.somnia.ui.history
 
+import com.somnia.ui.components.InkShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -160,7 +161,7 @@ private fun HeroCard(ui: HistoryUi, st: com.somnia.domain.sleep.SleepStatsResult
             }
             com.somnia.ui.components.CompanionView(ui.stage, ui.mood, Modifier.size(104.dp), outfit = ui.outfit)
         }
-        if (title != null) Row(Modifier.fillMaxWidth().background(SomniaColors.Well, RoundedCornerShape(18.dp)).padding(start = 12.dp, end = 6.dp),
+        if (title != null) Row(Modifier.fillMaxWidth().background(SomniaColors.Well, InkShape(18.dp)).padding(start = 12.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Text("${title.emoji} ${title.name}", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = SomniaColors.Gold)
             TextButton(onClick = {
@@ -198,7 +199,7 @@ private fun PickedNight(sessions: List<SleepSessionEntity>, p: com.somnia.domain
     val short = DateTimeFormatter.ofPattern(if (weekly) "d MMMM" else "EEE d MMM", Locale.FRENCH)
     val night = if (p == null || weekly) null else sessions.filter { Clock.nightDay(it.startTime) == p.startDay }.maxByOrNull { it.score }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SomniaColors.Well)
+        Modifier.fillMaxWidth().clip(InkShape(18.dp)).background(SomniaColors.Well)
             .then(if (night != null) Modifier.clickable { onOpen(night.id) } else Modifier).heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -312,7 +313,7 @@ private fun EmptyCard() {
 @Composable
 private fun NightRow(s: SleepSessionEntity, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(SomniaColors.Panel).clickable(onClick = onClick).padding(12.dp),
+        Modifier.fillMaxWidth().clip(InkShape(22.dp)).background(SomniaColors.Panel).clickable(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(46.dp).background(SomniaColors.Well, CircleShape), contentAlignment = Alignment.Center) {

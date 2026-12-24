@@ -1,5 +1,6 @@
 package com.somnia.ui.coach
 
+import com.somnia.ui.components.InkShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -155,7 +156,7 @@ private fun PlanCard(plan: List<PlanItem>, at: CoachPlan.Now, open: String?, onT
             steps.forEachIndexed { i, step ->
                 val done = step in at.done
                 val isNext = step == at.next
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(16.dp)).clickable { onToggle(step.title) }) {
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(InkShape(16.dp)).clickable { onToggle(step.title) }) {
                     // Fil vertical continu, avec une perle par étape
                     val line = if (done) SomniaColors.BarGood else SomniaColors.tint(0.25f)
                     val above = if (done || isNext && i > 0) SomniaColors.BarGood else SomniaColors.tint(0.25f)
@@ -182,7 +183,7 @@ private fun PlanCard(plan: List<PlanItem>, at: CoachPlan.Now, open: String?, onT
             }
         }
         plan.filter { it.timeMin == null }.forEach { tip ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SomniaColors.Well).clickable { onToggle(tip.title) }.padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(InkShape(18.dp)).background(SomniaColors.Well).clickable { onToggle(tip.title) }.padding(12.dp)) {
                 Text("${tip.emoji} ${tip.title}", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Moon)
                 AnimatedVisibility(open == tip.title) {
                     Text(tip.reason, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
@@ -258,7 +259,7 @@ private fun ActiveProgram(ui: CoachUi, program: CoachProgram, progress: ProgramP
         Text("${progress.successes} réussite${if (progress.successes > 1) "s" else ""} sur ${program.required} · récompense ✦ ${program.rewardStardust}",
             style = MaterialTheme.typography.titleSmall, color = SomniaColors.Muted)
         if (!progress.finished && !progress.succeeded) Column(
-            Modifier.fillMaxWidth().background(SomniaColors.Well, RoundedCornerShape(20.dp)).padding(14.dp),
+            Modifier.fillMaxWidth().background(SomniaColors.Well, InkShape(20.dp)).padding(14.dp),
         ) {
             Text("Mission de ce soir", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
             Text(progress.days[progress.todayIndex].mission, style = MaterialTheme.typography.titleMedium, color = SomniaColors.Gold)

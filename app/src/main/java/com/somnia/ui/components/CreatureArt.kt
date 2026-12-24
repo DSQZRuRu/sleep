@@ -130,20 +130,14 @@ private fun EvolutionAura(creature: DreamCreature, level: Int, modifier: Modifie
         0f, 360f, infiniteRepeatable(tween(9000, easing = androidx.compose.animation.core.LinearEasing)), label = "spin",
     )
     val color = Color(creature.look.glow)
-    val gold = Color(0xFFFFD98A)
+    val gold = Color(0xFFF2C45E)
     val astral = level >= com.somnia.domain.game.CreatureProgression.MAX_LEVEL
     androidx.compose.foundation.Canvas(modifier) {
         val c = center
         val r = size.minDimension * 0.42f
-        drawCircle(
-            androidx.compose.ui.graphics.Brush.radialGradient(
-                listOf((if (astral) gold else color).copy(alpha = 0.55f), Color.Transparent), c, r * 1.15f,
-            ), r * 1.15f, c,
-        )
-        drawCircle(
-            (if (astral) gold else color).copy(alpha = 0.7f), r, c,
-            style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.012f),
-        )
+        drawCircle((if (astral) gold else color).copy(alpha = 0.18f), r, c)
+        drawCircle((if (astral) gold else color).copy(alpha = 0.8f), r, c,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = size.minDimension * 0.014f))
         val n = if (astral) 5 else 3
         for (i in 0 until n) {
             val a = Math.toRadians((spin + i * 360f / n).toDouble())
@@ -167,10 +161,10 @@ object BrumiOutfit {
     /** (sommet de la tête en fraction de hauteur, largeur de la tenue en fraction) ; null = pas de tenue (œuf). */
     fun placement(stage: CompanionStage): Pair<Float, Float>? = when (stage) {
         CompanionStage.EGG -> null
-        CompanionStage.SPROUT -> 0.40f to 0.42f
-        CompanionStage.YOUNG -> 0.32f to 0.55f
-        CompanionStage.GROWN -> 0.27f to 0.58f
-        CompanionStage.ASTRAL -> 0.25f to 0.52f
+        CompanionStage.SPROUT -> 0.50f to 0.44f
+        CompanionStage.YOUNG -> 0.33f to 0.50f
+        CompanionStage.GROWN -> 0.28f to 0.54f
+        CompanionStage.ASTRAL -> 0.28f to 0.54f
     }
 }
 

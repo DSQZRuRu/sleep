@@ -1,5 +1,6 @@
 package com.somnia.ui.theme
 
+import com.somnia.ui.components.paperGrain
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import com.somnia.ui.game.DreamSky
@@ -27,7 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.somnia.domain.sleep.SleepStage
 
 /**
- * Deux ambiances : claire et ensoleillée la journée, crépusculaire à l'approche du coucher
+ * Deux ambiances : papier clair et prairie la journée, sous-bois chaud à l'approche du coucher
  * (pas d'écran éblouissant au lit). Les couleurs se lisent au moment du dessin : tout l'écran suit.
  */
 object SomniaColors : Palette() {
@@ -45,42 +46,45 @@ abstract class Palette {
     private fun pick(day: Long, night: Long) = Color(if (light) day else night)
 
     // Fonds
-    val Night get() = pick(0xFFCFE3FF, 0xFF1A1D45)
-    val Surface get() = pick(0xFFFFFBF3, 0xFF282C60)
-    val SurfaceHigh get() = pick(0xFFEFECFB, 0xFF353A75)
-    val Panel get() = pick(0xFFFFFBF3, 0xFF262A5C)
-    val PanelTop get() = pick(0xFFFFFFFF, 0xFF2F346C)
-    val Dawn get() = pick(0xFFFFDDC2, 0xFF4B3A72)
+    val Night get() = pick(0xFFCFE3D6, 0xFF1D3836)
+    val Surface get() = pick(0xFFFBF3DF, 0xFF1A302E)
+    val SurfaceHigh get() = pick(0xFFF1E5C8, 0xFF27443F)
+    val Panel get() = pick(0xFFFBF3DF, 0xFF172B2A)
+    val PanelTop get() = pick(0xFFFFFAF0, 0xFF213B38)
+    val Dawn get() = pick(0xFFF6D9B0, 0xFF5A4030)
     /** Creux (rails, jauges) et éléments inactifs. */
-    val Well get() = pick(0x1F4A4380, 0x40000000)
-    val Disabled get() = pick(0xFFC9C5DD, 0xFF4A5088)
+    val Well get() = pick(0x242C2A24, 0x59000000)
+    val Disabled get() = pick(0xFFC9C2AC, 0xFF46605A)
+
+    /** Trait d'encre des cadres et des ombres nettes. */
+    val Line get() = pick(0xFF2C2A24, 0xFF0B1716)
 
     // Textes et accents (assez contrastés pour être lus sur les panneaux)
-    val Moon get() = pick(0xFF3A3463, 0xFFF1F1FC)
-    val Muted get() = pick(0xFF6C668E, 0xFFBCC1E4)
-    val Lavender get() = pick(0xFF5A5FD0, 0xFFB6BEFF)
-    val Teal get() = pick(0xFF0B8372, 0xFF86DDCE)
-    val Gold get() = pick(0xFFA96400, 0xFFFFD98A)
-    val Awake get() = pick(0xFFBF5227, 0xFFF7AC88)
-    val Light get() = pick(0xFF6F83F2, 0xFF93A7FF)
-    val Deep get() = pick(0xFF3D4BB8, 0xFF5C6BDD)
+    val Moon get() = pick(0xFF2C2A24, 0xFFF2E6C8)
+    val Muted get() = pick(0xFF5F5A49, 0xFFB8C4A9)
+    val Lavender get() = pick(0xFFA0481A, 0xFFF0A066) // accent principal : terre cuite
+    val Teal get() = pick(0xFF2A6A49, 0xFF9CCB9A)
+    val Gold get() = pick(0xFF835B00, 0xFFF0C25E)
+    val Awake get() = pick(0xFFAB3B27, 0xFFF08E74)
+    val Light get() = pick(0xFF4F86A8, 0xFF86B6D0)
+    val Deep get() = pick(0xFF2B5470, 0xFF4F86A8)
 
     /** Texte posé sur un aplat d'accent. */
-    val OnAccent get() = pick(0xFFFFFFFF, 0xFF17193D)
-    /** Encre fixe, pour les surfaces toujours claires (bulles, médailles). */
-    val Ink = Color(0xFF241F4A)
-    val GoldBright = Color(0xFFFFD98A)
-    val LavenderBright = Color(0xFFC3C9FF)
+    val OnAccent get() = pick(0xFFFFFAF0, 0xFF1B1712)
+    /** Encre fixe, pour les surfaces toujours claires (bulles, médailles, gros boutons). */
+    val Ink = Color(0xFF241D14)
+    val GoldBright = Color(0xFFF2C45E)
+    val LavenderBright = Color(0xFFF7D3AE)
 
     /** Voile discret : clair sur la nuit, encre sur le jour. */
-    fun tint(alpha: Float): Color = if (light) Color(0xFF4A4380).copy(alpha = alpha * 0.8f) else Color.White.copy(alpha = alpha)
+    fun tint(alpha: Float): Color = if (light) Color(0xFF2C2A24).copy(alpha = alpha * 0.9f) else Color(0xFFF2E6C8).copy(alpha = alpha)
 
     /** Couleur vive des gros boutons : l'accent « texte » du mode clair serait trop sombre en aplat. */
-    fun fill(accent: Color): Color = if (!light) accent else when (accent) {
-        Gold -> Color(0xFFFFCF5C)
-        Teal -> Color(0xFF6BD6C3)
-        Lavender -> Color(0xFF7279EE)
-        Awake -> Color(0xFFFF9F78)
+    fun fill(accent: Color): Color = when (accent) {
+        Lavender -> if (light) Color(0xFFE58A45) else Color(0xFFDD8344)
+        Gold -> Color(0xFFF2B945)
+        Teal -> Color(0xFF86B98A)
+        Awake -> Color(0xFFE8785A)
         else -> accent
     }
 
@@ -90,12 +94,12 @@ abstract class Palette {
     val AwakeFill get() = fill(Awake)
 
     // Barres de durée : bonne zone / à côté / trop court. Contrastées et distinctes pour les daltoniens.
-    val BarGood get() = pick(0xFF1FA592, 0xFF2FAE9A)
-    val BarMid get() = pick(0xFF6F83F2, 0xFF7D8FF5)
-    val BarLow get() = pick(0xFFE5703F, 0xFFE07F52)
+    val BarGood get() = pick(0xFF1F8A5B, 0xFF46A880)
+    val BarMid get() = pick(0xFF3F74B8, 0xFF5B8FE0)
+    val BarLow get() = pick(0xFFC8552B, 0xFFDB6A42)
 
     /** Rend lisible, sur panneau clair, une couleur pastel venue du catalogue (événements, régions…). */
-    fun readable(c: Color): Color = if (light && c.luminance() > 0.22f) lerp(c, Color(0xFF2B2450), 0.55f) else c
+    fun readable(c: Color): Color = if (light && c.luminance() > 0.22f) lerp(c, Color(0xFF2C2010), 0.6f) else c
 
     fun stage(stage: SleepStage) = when (stage) {
         SleepStage.AWAKE -> Awake
@@ -117,11 +121,11 @@ private fun scheme(c: Palette): ColorScheme {
     )
 }
 
-/** Police ronde et chaleureuse (Fredoka, SIL OFL 1.1 — licences/Fredoka-OFL.txt) pour les titres et chiffres. */
+/** Police écrite à la main (Grandstander, SIL OFL 1.1 — licenses/Grandstander-OFL.txt) pour les titres et chiffres. */
 val GameFont = FontFamily(
-    Font(R.font.fredoka_500, FontWeight.Medium),
-    Font(R.font.fredoka_600, FontWeight.SemiBold),
-    Font(R.font.fredoka_700, FontWeight.Bold),
+    Font(R.font.grandstander_500, FontWeight.Medium),
+    Font(R.font.grandstander_600, FontWeight.SemiBold),
+    Font(R.font.grandstander_700, FontWeight.Bold),
 )
 
 private val base = Typography()
@@ -148,7 +152,8 @@ fun SomniaTheme(night: Boolean = false, content: @Composable () -> Unit) {
         // Surface racine : fixe la couleur de contenu par défaut. Sans elle, tout Text sans couleur
         // explicite était noir, donc illisible la nuit.
         Surface(modifier = Modifier.fillMaxSize(), color = c.Night, contentColor = c.Moon) {
-            Box(Modifier.fillMaxSize()) {
+            // Pas de grain la nuit : l'écran de suivi reste d'un noir pur.
+            Box(if (night) Modifier.fillMaxSize() else Modifier.fillMaxSize().paperGrain()) {
                 if (!night) DreamSky(Modifier.fillMaxSize())
                 content()
             }

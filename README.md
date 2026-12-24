@@ -71,7 +71,7 @@ Les mises à jour s'installent par-dessus l'app sans rien effacer : il n'est pas
 - **Barre de statut** : avatar de Brumi, niveau, jauge d'XP, série et poussière d'étoiles.
 - **Habillage** : panneaux en verre sombre au liseré lumineux, boutons 3D qui s'enfoncent, barre d'onglets flottante, cartes de créatures encadrées de la couleur de leur rareté.
 - **Gerbes d'étoiles** à la révélation du score et des grandes récompenses.
-- Police **Fredoka** (SIL Open Font License 1.1, voir `licenses/Fredoka-OFL.txt`) pour les titres et les chiffres.
+- Police **Grandstander** (SIL Open Font License 1.1, voir `licenses/Grandstander-OFL.txt`) pour les titres et les chiffres.
 
 ### Illustrations
 

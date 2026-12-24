@@ -26,7 +26,7 @@ import com.somnia.ui.theme.SomniaColors
 @Composable
 fun TimeStepper(minutes: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier, step: Int = 15, title: String = "Choisir l'heure") {
     var picking by rememberSaveable { mutableStateOf(false) }
-    val shape = RoundedCornerShape(20.dp)
+    val shape = InkShape(20.dp)
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         FilledTonalIconButton(onClick = { onChange(TimeMath.normalize(minutes - step)) },
             modifier = Modifier.semantics { contentDescription = "$step minutes plus tôt" }) { Text("−") }
