@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -129,7 +130,7 @@ internal fun WanderingFriend(
         hello = true
         jump.animateTo(1f, tween(160))
         jump.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = 500f))
-        delay(1600)
+        delay(if (touches % 4 == 1) 1600 else 2600) // une phrase demande plus de temps qu'un nom
         hello = false
     }
     val inFront by remember { derivedStateOf { walker.pos.value.y > 0f } }
@@ -150,8 +151,17 @@ internal fun WanderingFriend(
             rotationZ = walker.lean
             translationY = -this.size.height * (0.07f * walker.hop + 0.35f * jump.value)
         }, level = owned.level, asleep = night && !hello) // somnambule, réveillé par un bonjour
-        AnimatedVisibility(hello, Modifier.align(Alignment.TopCenter).wrapContentSize(unbounded = true).offset(y = (-26).dp), enter = fadeIn(), exit = fadeOut()) {
-            Text("${owned.creature.name} ♥", Modifier.background(SomniaColors.PanelTop, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
+        AnimatedVisibility(hello, Modifier.align(Alignment.TopCenter).wrapContentSize(unbounded = true).offset(y = (-26).dp)
+            .layout { m, c ->
+                // Au bord de l'image, la bulle se décale pour rester lisible.
+                val b = m.measure(c)
+                val x = walker.pos.value.x.dp.roundToPx()
+                val half = b.width / 2
+                val room = (field.center * 2).dp.roundToPx() - 6.dp.roundToPx()
+                val shift = if (x - half < 6.dp.roundToPx()) 6.dp.roundToPx() - (x - half) else minOf(0, room - (x + half))
+                layout(b.width, b.height) { b.place(shift, 0) }
+            }, enter = fadeIn(), exit = fadeOut()) {
+            Text(com.somnia.domain.game.CreatureTalk.line(owned.creature, touches), Modifier.background(SomniaColors.PanelTop, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
                 style = MaterialTheme.typography.labelMedium, color = SomniaColors.Moon, maxLines = 1)
         }
     }

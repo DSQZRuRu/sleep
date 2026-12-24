@@ -42,7 +42,7 @@ object DreamCreatureCatalog {
             "Elle naît du froissement des draps et disparaît au premier rayon du matin.",
             CreatureLook(0xFFA6E3E9, 0xFFDDF7F9, 0xFF6CC5CF, setOf(Feature.ANTENNA), 0.9f), bonus = BonusKind.WAKE_ON_TIME),
         DreamCreature("veilleuse", "Veilleuse", SleepType.LIGHT, Rarity.COMMON,
-            "Une lucciole timide qui garde une petite lumière pour les rêveurs.",
+            "Une luciole timide qui garde une petite lumière pour les rêveurs.",
             CreatureLook(0xFFFFE29A, 0xFFFFF3CF, 0xFFFFC94D, setOf(Feature.ANTENNA, Feature.WINGS), 1.1f, 1), bonus = BonusKind.STARDUST),
         DreamCreature("brumelot", "Brumelot", SleepType.LIGHT, Rarity.RARE,
             "Fait de brume d'aube, il glisse entre deux rêves sans jamais se poser.",
