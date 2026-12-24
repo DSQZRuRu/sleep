@@ -46,3 +46,5 @@ fun SleepSessionEntity.toSummary(): NightSummary = NightSummary(
     targetWakeMin = targetWakeMin,
     exceptional = exceptional,
 )
+
+fun com.somnia.data.db.EpochEntity.toInput() = com.somnia.domain.sleep.EpochInput(timestamp, motionCount, loudEvents, phoneUsed)

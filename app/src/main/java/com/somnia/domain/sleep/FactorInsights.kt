@@ -67,4 +67,12 @@ object FactorInsights {
         val moving = motionPerMinute.count { it > 3f }
         return moving < 5
     }
+
+    /**
+     * Même question, sans se laisser tromper par la main : on ignore les minutes où le téléphone est utilisé
+     * et leurs voisines (le prendre et le reposer secoue le capteur, même sur une table de nuit).
+     */
+    fun phoneOffBed(epochs: List<EpochInput>): Boolean = phoneProbablyNotOnBed(
+        epochs.filterIndexed { i, _ -> (i - 1..i + 1).none { epochs.getOrNull(it)?.phoneUsed == true } }.map { it.motionCount }
+    )
 }

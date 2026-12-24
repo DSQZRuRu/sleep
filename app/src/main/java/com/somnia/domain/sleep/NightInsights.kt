@@ -61,10 +61,10 @@ object NightInsights {
     }
 
     /** [spanMin] : durée de la nuit ; des minutes manquantes signifient que le téléphone a coupé le suivi. */
-    fun reliability(motion: List<Float>, spanMin: Int): Reliability {
-        val coverage = if (spanMin <= 0) 0f else motion.size / spanMin.toFloat()
+    fun reliability(epochs: List<EpochInput>, spanMin: Int): Reliability {
+        val coverage = if (spanMin <= 0) 0f else epochs.size / spanMin.toFloat()
         return when {
-            FactorInsights.phoneProbablyNotOnBed(motion) || coverage < 0.6f -> Reliability.POOR
+            FactorInsights.phoneOffBed(epochs) || coverage < 0.6f -> Reliability.POOR
             coverage < 0.93f -> Reliability.PARTIAL
             else -> Reliability.GOOD
         }

@@ -38,11 +38,17 @@ class NightInsightsTest {
     }
 
     @Test fun reliability() {
-        val moving = List(400) { if (it % 20 == 0) 10f else 0f }
+        val moving = List(400) { EpochInput(it * 60_000L, if (it % 20 == 0) 10f else 0f) }
         assertEquals(Reliability.GOOD, NightInsights.reliability(moving, 405))
         assertEquals(Reliability.PARTIAL, NightInsights.reliability(moving, 480))
         assertEquals(Reliability.POOR, NightInsights.reliability(moving, 900))
-        assertEquals(Reliability.POOR, NightInsights.reliability(List(400) { 0f }, 400))
+        assertEquals(Reliability.POOR, NightInsights.reliability(List(400) { EpochInput(it * 60_000L, 0f) }, 400))
+    }
+
+    @Test fun handlingThePhoneDoesNotProveItIsOnTheBed() {
+        // Table de nuit : 12 minutes d'usage, secousses avant, pendant et après, puis plus rien.
+        val night = List(400) { EpochInput(it * 60_000L, if (it in 0..11 || it == 12 || it in 199..202) 30f else 0f, phoneUsed = it in 0..11 || it in 200..201) }
+        assertEquals(Reliability.POOR, NightInsights.reliability(night, 400))
     }
 
     @Test fun retimeTrimsAndExtends() {

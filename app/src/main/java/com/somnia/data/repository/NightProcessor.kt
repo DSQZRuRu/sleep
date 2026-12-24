@@ -27,7 +27,6 @@ import com.somnia.domain.game.RewardEngine
 import com.somnia.domain.game.StreakState
 import com.somnia.domain.game.WeekKey
 import com.somnia.domain.sleep.AdaptiveParams
-import com.somnia.domain.sleep.EpochInput
 import com.somnia.domain.sleep.NightAnalysis
 import com.somnia.domain.sleep.ProfileAdjuster
 import com.somnia.domain.sleep.RegularityCalculator
@@ -251,7 +250,7 @@ class NightProcessor(
         var session = session0
         if (session.autoStarted) {
             // Suivi automatique : la nuit commence au dernier usage du téléphone avant l'endormissement.
-            val first = SleepStageClassifier.classify(epochs.map { EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) })
+            val first = SleepStageClassifier.classify(epochs.map { it.toInput() })
             val onset = first.sleepOnsetIndex
             if (onset == null || first.totalSleepMin < AUTO_MIN_SLEEP) {
                 // Pas de vraie nuit (soirée sans dormir) : on jette la session en silence.
@@ -267,11 +266,11 @@ class NightProcessor(
             }
         }
         val sensed = SleepStageClassifier.classify(
-            epochs.map { EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) }
+            epochs.map { it.toInput() }
         )
         // Téléphone posé ailleurs que sur le lit : nuit estimée (durée seulement), sans phases ni apprentissage.
         val offBed = !session.isNap && sensed.totalSleepMin > 0 &&
-            com.somnia.domain.sleep.FactorInsights.phoneProbablyNotOnBed(epochs.map { it.motionCount })
+            com.somnia.domain.sleep.FactorInsights.phoneOffBed(epochs.map { it.toInput() })
         val analysis = if (!offBed) sensed else NightMerger.statsOf(
             com.somnia.domain.sleep.NightInsights.withoutPhases(sensed.stages, (profileDao.get()?.latencyMin ?: 15).coerceIn(5, 30))
         )

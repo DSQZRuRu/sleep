@@ -189,7 +189,7 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit) {
             }
             AnimatedVisibility(phase >= 4, enter = fadeIn() + slideInVertically { it / 3 }) {
                 SomniaCard(accent = SomniaColors.Gold) {
-                    SectionLabel("Cap de la semaine prochaine")
+                    SectionLabel("Cap pour la suite")
                     Text("🧭 ${r.goal}", style = MaterialTheme.typography.titleMedium)
                 }
             }

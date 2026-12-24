@@ -184,7 +184,7 @@ class ScreenshotTest {
         seed()
         compose.mainClock.autoAdvance = false
         compose.setContent { SomniaTheme { com.somnia.ui.recap.RecapScreen(androidx.compose.runtime.remember { com.somnia.ui.recap.RecapViewModel(app.container, 0) }) {} } }
-        waitFor("Cap de la semaine prochaine"); settle(3000); shot("recap")
+        waitFor("Cap pour la suite"); settle(3000); shot("recap")
     }
 
     /** Journal des rêves. */

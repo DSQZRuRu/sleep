@@ -8,6 +8,7 @@ import com.somnia.data.db.SleepSessionEntity
 import com.somnia.data.repository.StoredRewards
 import com.somnia.domain.game.CompanionLogic
 import com.somnia.domain.game.CompanionMood
+import com.somnia.data.repository.toInput
 import com.somnia.data.repository.toSummary
 import com.somnia.domain.sleep.FactorInsights
 import com.somnia.domain.sleep.SleepFactor
@@ -54,7 +55,6 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
             val rewards = c.gameRepository.reward(sessionId)
             val recent = c.sleepRepository.history.first().take(3).map { it.score }.reversed()
             val epochs = c.sleepRepository.epochs(sessionId)
-            val motion = epochs.map { it.motionCount }
             val layout = c.gameRepository.room.first().layout
             val care = c.gameRepository.state.first().companionCare
             val album = c.gameRepository.sketches.first()
@@ -70,7 +70,7 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
                 unlock = if (nights.firstOrNull()?.id == sessionId && session?.startCandidate == null) com.somnia.domain.game.Unlock.justOpened(nights.size) else null,
                 track = followed?.let { f -> f to (rewards?.creatures.orEmpty().any { it.id == f.id }) },
                 story = if (session == null || session.isNap) emptyList() else com.somnia.domain.sleep.NightStory.of(
-                    epochs.map { com.somnia.domain.sleep.EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) },
+                    epochs.map { it.toInput() },
                     epochs.map { com.somnia.domain.sleep.SleepStage.fromCode(it.stage) },
                     rewards?.creatures.orEmpty().map { it.id }.distinct(),
                     measured = session.source == com.somnia.data.db.SessionSource.SENSORS,
@@ -78,7 +78,7 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
                 sketches = sketches,
                 session = session, rewards = rewards, mood = CompanionLogic.mood(recent), rating = session?.morningRating,
                 factors = SleepFactor.parse(session?.factors.orEmpty()),
-                phoneNotOnBed = FactorInsights.phoneProbablyNotOnBed(motion),
+                phoneNotOnBed = FactorInsights.phoneOffBed(epochs.map { it.toInput() }),
                 fragment = session?.takeIf { it.totalSleepMin >= 180 }?.let {
                     com.somnia.domain.game.DreamFragments.forNight(it.id, com.somnia.domain.game.RewardEngine.sleepType(it.toSummary()))
                 },

@@ -6,6 +6,7 @@ import com.somnia.AppContainer
 import com.somnia.data.db.SleepSessionEntity
 import com.somnia.data.repository.Clock
 import com.somnia.data.repository.hasStages
+import com.somnia.data.repository.toInput
 import com.somnia.data.repository.wakeTime
 import com.somnia.domain.sleep.SleepStage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -153,12 +154,12 @@ class NightDetailViewModel(private val c: AppContainer, private val id: Long) : 
             val measured = epochs.isNotEmpty()
             _ui.value = NightDetailUi(
                 awakenings = if (!measured) emptyList() else com.somnia.domain.sleep.NightInsights.awakenings(
-                    epochs.map { com.somnia.domain.sleep.EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) }, stages),
+                    epochs.map { it.toInput() }, stages),
                 longestMin = com.somnia.domain.sleep.NightInsights.longestStretch(stages),
                 reliability = if (!measured) null else com.somnia.domain.sleep.NightInsights.reliability(
-                    epochs.map { it.motionCount }, (((s?.endTime ?: s?.wakeTime ?: 0) - (s?.startTime ?: 0)) / 60_000L).toInt()),
+                    epochs.map { it.toInput() }, (((s?.endTime ?: s?.wakeTime ?: 0) - (s?.startTime ?: 0)) / 60_000L).toInt()),
                 session = s, stages = epochs.map { SleepStage.fromCode(it.stage) }, noise = epochs.map { it.noiseDb }, rewards = c.gameRepository.reward(id),
-                phoneNotOnBed = com.somnia.domain.sleep.FactorInsights.phoneProbablyNotOnBed(epochs.map { it.motionCount }),
+                phoneNotOnBed = com.somnia.domain.sleep.FactorInsights.phoneOffBed(epochs.map { it.toInput() }),
                 sibling = s?.let { me ->
                     c.sleepRepository.history.first().firstOrNull {
                         it.id != me.id && Clock.nightDay(it.startTime) == Clock.nightDay(me.startTime)
