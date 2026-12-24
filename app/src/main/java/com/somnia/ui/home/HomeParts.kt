@@ -105,16 +105,18 @@ internal fun SleepPanel(
             editWake = false
             onWakeChange(it)
         }
-        if (trackingLive.running && trackingLive.napMinutes == null) {
-            val at = trackingLive.alarmAt
-            Text(
-                if (at == null) "🔕 Suivi en cours : aucun réveil programmé cette nuit."
-                else "⏰ Suivi en cours : réveil programmé à ${TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(at))}" +
-                    if (ui.profile.smartAlarmEnabled) " (jusqu'à ${ui.profile.smartWindowMin} min avant, en sommeil léger)." else ".",
-                style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold,
-            )
+        val following = trackingLive.running && trackingLive.napMinutes == null
+        if (following) Row(verticalAlignment = Alignment.CenterVertically) {
+            // Heure réellement programmée par le suivi, pas celle du profil.
+            val at = trackingLive.alarmAt?.let { "réveil à ${TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(it))}" } ?: "sans réveil"
+            Column(Modifier.weight(1f).padding(start = 6.dp)) {
+                Text(if (trackingLive.auto) "☾ Suivi auto · $at" else "☾ Suivi en cours · $at", style = MaterialTheme.typography.titleSmall, color = SomniaColors.Teal)
+                if (trackingLive.auto) Text("Commence quand vous posez le téléphone", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+            }
+            if (trackingLive.auto) com.somnia.ui.components.ChipButton("Pas ce soir", color = SomniaColors.Muted,
+                onClick = { context.startService(com.somnia.tracking.SleepTrackingService.cancelIntent(context)) })
         }
-        if (ui.alarmTonight) com.somnia.ui.components.AlarmHealthPanel(max = 1)
+        if (ui.alarmTonight) com.somnia.ui.components.AlarmHealthPanel(max = 1, showOk = !following)
     }
 }
 

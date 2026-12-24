@@ -26,8 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +48,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.zIndex
+import com.somnia.ui.game.Landscape
 import com.somnia.data.repository.OwnedCreature
 import com.somnia.domain.game.BrumiTalk
 import com.somnia.domain.game.CompanionMood
@@ -54,7 +58,6 @@ import com.somnia.domain.sleep.DayCycle
 import com.somnia.domain.sleep.DayPhase
 import com.somnia.domain.sleep.TimeMath
 import com.somnia.ui.components.CompanionView
-import com.somnia.ui.components.CreatureView
 import com.somnia.ui.components.pressable
 import com.somnia.ui.theme.SomniaColors
 import kotlinx.coroutines.delay
@@ -74,6 +77,7 @@ internal fun MeadowScene(
     bedMin: Int,
     debtMin: Int,
     greeting: String,
+    landscape: Landscape,
     left: List<RoundAction>,
     right: List<RoundAction>,
     onFriends: () -> Unit,
@@ -94,34 +98,34 @@ internal fun MeadowScene(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val w = maxWidth
         val h = maxHeight
-        val brumi = min(w * 0.50f, h * 0.50f)
+        val brumi = min(w * 0.45f, h * 0.47f)
         val ground = h - 34.dp // où les pattes touchent l'herbe
-        // Nid de mousse sous Brumi
+        // Coussin de Brumi, assorti au paysage
         Canvas(Modifier.size(brumi * 1.15f, brumi * 0.30f).offset(x = (w - brumi * 1.15f) / 2, y = ground - brumi * 0.17f)) {
             drawOval(Color(0x33101840), Offset(0f, size.height * 0.16f), Size(size.width, size.height * 0.84f))
-            drawOval(if (SomniaColors.light) Color(0xFF5FB374) else Color(0xFF2C6470), Offset.Zero, Size(size.width, size.height * 0.86f))
-            drawOval(if (SomniaColors.light) Color(0xFF92DB8F) else Color(0xFF3F8080), Offset(size.width * 0.05f, size.height * 0.04f), Size(size.width * 0.90f, size.height * 0.62f))
+            drawOval(Color(if (SomniaColors.light) landscape.nest.first else landscape.nest.second), Offset.Zero, Size(size.width, size.height * 0.86f))
+            drawOval(Color(if (SomniaColors.light) landscape.nestTop.first else landscape.nestTop.second), Offset(size.width * 0.05f, size.height * 0.04f), Size(size.width * 0.90f, size.height * 0.62f))
         }
-        // Les amis : de part et d'autre, un peu en retrait, le troisième devant.
-        val friend = brumi * 0.46f
-        val spots = listOf(-0.68f to 0.02f, 0.68f to 0.0f, 0.44f to 0.13f)
-        for (i in 0 until 3) {
-            val (dx, dy) = spots[i]
-            val spot = Modifier.size(friend).offset(x = w / 2 + brumi * dx - friend / 2, y = ground + brumi * dy - friend * 0.87f)
-            val owned = friends.firstOrNull { it.slot == i }
-            if (owned != null) Box(spot.clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClick = onFriends)
-                .semantics { contentDescription = "${owned.creature.name}, ouvrir le carnet" }) {
-                CreatureView(owned.creature, Modifier.fillMaxSize(), level = owned.level)
-            } else if (i < slotsUnlocked) Box(spot, contentAlignment = Alignment.BottomCenter) {
-                Box(Modifier.padding(bottom = 6.dp).size(40.dp).pressable(onClick = onFriends)
-                    .background(Color.White.copy(alpha = 0.28f), CircleShape).border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape)
-                    .semantics { contentDescription = "Inviter une créature" }, contentAlignment = Alignment.Center) {
-                    Text("+", style = MaterialTheme.typography.titleLarge, color = Color.White)
-                }
+        // Les amis se promènent autour de lui ; les boutons du bas limitent la balade si la scène est basse.
+        val friend = brumi * 0.50f
+        val edge = if (h > 375.dp) friend * 0.55f else 74.dp + friend * 0.2f
+        val field = WalkField(center = w.value / 2, edge = edge.value, brumi = brumi.value, back = -brumi.value * 0.20f, front = 22f)
+        val walkers = remember { mutableMapOf<String, Walker>() }
+        friends.filter { it.slot != null }.take(3).forEach { owned ->
+            key(owned.creature.id) {
+                val walker = remember { walkers.getOrPut(owned.creature.id) { Walker(field.home(owned.slot ?: 0)) } }
+                DisposableEffect(Unit) { onDispose { walkers.remove(owned.creature.id) } }
+                WanderingFriend(owned, walker, { walkers.values.filter { it !== walker }.map { it.pos.value } }, field, friend, ground, phase == DayPhase.NIGHT)
             }
         }
+        val empty = (0 until minOf(3, slotsUnlocked)).firstOrNull { i -> friends.none { it.slot == i } }
+        if (empty != null) Box(Modifier.offset(x = w - edge - 20.dp, y = ground - 34.dp).size(40.dp).pressable(onClick = onFriends)
+            .background(Color.White.copy(alpha = 0.28f), CircleShape).border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+            .semantics { contentDescription = "Inviter une créature" }, contentAlignment = Alignment.Center) {
+            Text("+", style = MaterialTheme.typography.titleLarge, color = Color.White)
+        }
         Box(
-            Modifier.size(brumi).offset(x = (w - brumi) / 2, y = ground - brumi * 0.87f)
+            Modifier.zIndex(1f).size(brumi).offset(x = (w - brumi) / 2, y = ground - brumi * 0.87f)
                 .graphicsLayer { translationY = -size.height * 0.16f * jump.value }
                 .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Parler à Brumi") {
                     val toBed = TimeMath.normalize(bedMin - nowMin).takeIf { it in 1..180 }
@@ -133,10 +137,10 @@ internal fun MeadowScene(
 
         AnimatedContent(line ?: greeting, transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(120)) }, label = "bulle",
             contentAlignment = Alignment.BottomCenter,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 34.dp + brumi * 0.92f)) { SpeechBubble(it, w - 176.dp) }
+            modifier = Modifier.zIndex(3f).align(Alignment.BottomCenter).padding(bottom = 34.dp + brumi * 0.92f)) { SpeechBubble(it, w - 176.dp) }
 
-        ActionColumn(left, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 12.dp))
-        ActionColumn(right, Modifier.align(Alignment.TopEnd).padding(end = 10.dp, top = 12.dp))
+        ActionColumn(left, Modifier.zIndex(4f).align(Alignment.TopStart).padding(start = 10.dp, top = 12.dp))
+        ActionColumn(right, Modifier.zIndex(4f).align(Alignment.TopEnd).padding(end = 10.dp, top = 12.dp))
     }
 }
 

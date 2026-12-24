@@ -48,7 +48,7 @@ class RoomViewModel(private val c: AppContainer) : ViewModel() {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RoomUi())
 
-    private val _slot = MutableStateFlow(DecorSlot.QUILT)
+    private val _slot = MutableStateFlow(DecorSlot.LANDSCAPE)
     val slot: StateFlow<DecorSlot> = _slot.asStateFlow()
     private val _preview = MutableStateFlow<DecorItem?>(null)
     val preview: StateFlow<DecorItem?> = _preview.asStateFlow()

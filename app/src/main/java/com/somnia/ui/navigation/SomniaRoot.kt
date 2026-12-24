@@ -92,10 +92,8 @@ fun SomniaRoot(container: AppContainer) {
     val pending by container.sleepRepository.pendingReveal.collectAsStateWithLifecycle(null)
     val game by container.gameRepository.state.collectAsStateWithLifecycle(GameStateEntity())
 
-    var showNight by remember { mutableStateOf(false) }
-    LaunchedEffect(tracking.running) { if (!tracking.running) showNight = false }
     val p = profile
-    val onNight = tracking.running && (!tracking.auto || showNight)
+    val onNight = tracking.running && !tracking.auto
     val clock = rememberDayClock(p)
     ApplyAmbiance(light = !onNight && clock.light)
     when {
@@ -104,19 +102,19 @@ fun SomniaRoot(container: AppContainer) {
             val vm = containerViewModel { OnboardingViewModel(container.profileRepository, container.backupManager, container.appContext) }
             OnboardingScreen(vm, onDone = {})
         }
-        // Suivi automatique : l'app reste utilisable ; l'écran de nuit s'affiche sur demande.
+        // Suivi automatique : l'app reste utilisable ; l'écran de nuit s'ouvre depuis le bouton de l'accueil.
         onNight -> com.somnia.ui.theme.SomniaTheme(night = true) { TrackingScreen(tracking, CompanionStage.forCare(game.companionCare)) }
         pending != null -> {
             val id = pending!!.id
             val vm = containerViewModel(key = "morning-$id") { MorningViewModel(container, id) }
             MorningScreen(vm, onDone = {})
         }
-        else -> MainNavigation(container, clock, autoTracking = tracking.running && tracking.auto, onShowNight = { showNight = true })
+        else -> MainNavigation(container, clock)
     }
 }
 
 @Composable
-private fun MainNavigation(container: AppContainer, clock: DayClock, autoTracking: Boolean = false, onShowNight: () -> Unit = {}) {
+private fun MainNavigation(container: AppContainer, clock: DayClock) {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
@@ -146,7 +144,9 @@ private fun MainNavigation(container: AppContainer, clock: DayClock, autoTrackin
     val scape by androidx.compose.animation.core.animateFloatAsState(if (route == null || route == Tab.NIGHT.route) 1f else 0f,
         androidx.compose.animation.core.tween(420), label = "paysage")
     Box(Modifier.fillMaxSize()) {
-    if (scape > 0f) com.somnia.ui.game.DreamScape(clock.weights, Modifier.fillMaxSize().alpha(scape))
+    val room by container.gameRepository.room.collectAsStateWithLifecycle(null)
+    val place = room?.layout?.get(com.somnia.domain.game.DecorSlot.LANDSCAPE)?.id
+    if (scape > 0f && place != null) com.somnia.ui.game.DreamScape(clock.weights, com.somnia.ui.game.Landscape.of(place), Modifier.fillMaxSize().alpha(scape))
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
@@ -154,7 +154,6 @@ private fun MainNavigation(container: AppContainer, clock: DayClock, autoTrackin
             // reste sous l'heure, les notifications et la batterie.
             androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().statusBarsPadding()) {
                 UpdateBanner(updates)
-                if (autoTracking) AutoTrackingBanner(onShowNight)
             }
         },
         bottomBar = {
@@ -265,28 +264,6 @@ private fun ApplyAmbiance(light: Boolean) {
                 isAppearanceLightStatusBars = light
                 isAppearanceLightNavigationBars = light
             }
-        }
-    }
-}
-
-
-/** Bandeau du suivi automatique : la nuit commencera quand le téléphone sera lâché. */
-@Composable
-private fun AutoTrackingBanner(onShowNight: () -> Unit) {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.foundation.layout.Column(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)
-            .background(SomniaColors.SurfaceHigh, androidx.compose.foundation.shape.RoundedCornerShape(16.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-    ) {
-        Text("☾ Suivi automatique actif", style = androidx.compose.material3.MaterialTheme.typography.titleSmall)
-        Text("La nuit commencera quand vous lâcherez le téléphone. Utilisez-le librement en attendant.",
-            style = androidx.compose.material3.MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-        androidx.compose.foundation.layout.Row {
-            androidx.compose.material3.TextButton(onClick = onShowNight) { Text("Écran de nuit") }
-            androidx.compose.material3.TextButton(onClick = {
-                context.startService(com.somnia.tracking.SleepTrackingService.cancelIntent(context))
-            }) { Text("Pas ce soir") }
         }
     }
 }

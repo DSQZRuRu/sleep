@@ -2,6 +2,8 @@ package com.somnia.domain.game
 
 /** Emplacements de la chambre, dans l'ordre d'affichage (du fond vers l'avant). */
 enum class DecorSlot(val label: String) {
+    /** Le décor de l'accueil. */
+    LANDSCAPE("Paysage"),
     WALL("Mur"), CURTAINS("Rideaux"), RUG("Tapis"), LAMP("Veilleuse"), PLANT("Plante"), QUILT("Couette"), MOBILE("Mobile"),
     /** Tenue de Brumi (cosmétique). */
     BRUMI("Tenue de Brumi"),
@@ -25,6 +27,11 @@ data class DecorItem(
 
 object DecorCatalog {
     val all = listOf(
+        // Paysages de l'accueil
+        DecorItem("scape_meadow", "Pré des songes", DecorSlot.LANDSCAPE, 0, "La prairie d'origine, ses fleurs et ses lucioles."),
+        DecorItem("scape_beach", "Plage des marées", DecorSlot.LANDSCAPE, 300, "Le va-et-vient des vagues, des palmiers et du sable tiède."),
+        DecorItem("scape_forest", "Forêt des murmures", DecorSlot.LANDSCAPE, 300, "De grands sapins, et des champignons qui luisent la nuit."),
+        DecorItem("scape_snow", "Vallée des flocons", DecorSlot.LANDSCAPE, 400, "La neige tombe sans bruit. Certaines nuits, une aurore danse."),
         // Couettes
         DecorItem("quilt_moons", "Couette des lunes", DecorSlot.QUILT, 0, "La couette d'origine, semée de petits croissants."),
         DecorItem("quilt_dawn", "Couette aurore", DecorSlot.QUILT, 180, "Rose et lilas, comme le ciel juste avant le réveil.", BonusKind.WAKE_ON_TIME, 2),

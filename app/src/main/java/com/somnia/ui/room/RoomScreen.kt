@@ -25,6 +25,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -47,7 +49,7 @@ fun decorBonusText(item: DecorItem): String? {
     else "${b.symbol} +${item.bonusPct} % d'Éclat ${b.condition}"
 }
 
-/** « Ma chambre » : décorer la chambre de Brumi avec la poussière d'étoiles. */
+/** Décorer le paysage de l'accueil et la chambre de Brumi avec la poussière d'étoiles. */
 @Composable
 fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
@@ -64,10 +66,20 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") }
-            Text("Ma chambre", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+            Text("Décoration", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
             ResourceChip("✦", "${ui.stardust}", SomniaColors.Gold)
         }
-        RoomScene(ui.stage, ui.mood, ui.bed, ui.slotsUnlocked, layout = layout, wakeMin = ui.wakeMin, bedMin = ui.bedMin)
+        if (slot == DecorSlot.LANDSCAPE) androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxWidth().aspectRatio(1.2f).clip(RoundedCornerShape(28.dp)).border(2.dp, SomniaColors.tint(0.2f), RoundedCornerShape(28.dp)),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            com.somnia.ui.game.DreamScape(
+                com.somnia.domain.sleep.DayCycle.weights(com.somnia.data.repository.Clock.minuteOfDay(now), ui.wakeMin, ui.bedMin),
+                com.somnia.ui.game.Landscape.of(layout[DecorSlot.LANDSCAPE]?.id), Modifier.matchParentSize(),
+            )
+            com.somnia.ui.components.CompanionView(ui.stage, ui.mood, Modifier.padding(bottom = 16.dp).fillMaxWidth(0.36f).aspectRatio(1f),
+                outfit = layout[DecorSlot.BRUMI]?.id)
+        } else RoomScene(ui.stage, ui.mood, ui.bed, ui.slotsUnlocked, layout = layout, wakeMin = ui.wakeMin, bedMin = ui.bedMin)
         val phase = com.somnia.domain.sleep.DayCycle.phase(com.somnia.data.repository.Clock.minuteOfDay(now), ui.wakeMin, ui.bedMin)
         Text(
             "${phase.label} dans la chambre · ${MoonPhase.name(moon)} ce soir" + (MoonPhase.daysToFullMoon(now).let { d ->

@@ -106,7 +106,7 @@ class ScreenshotTest {
         if (prefix == "tall") {
             // Écran haut seulement : sur l'écran de téléphone, défiler jusqu'à la tuile bloquait le test.
             tab("Nuit")
-            compose.onAllNodesWithText("Chambre")[0].performClick(); settle(); shot("${prefix}_5_room")
+            compose.onAllNodesWithText("Décor")[0].performClick(); settle(); shot("${prefix}_5_room")
         }
     }
 
@@ -174,11 +174,12 @@ class ScreenshotTest {
         }
     }
 
-    private fun homeAt(name: String, minutesToBed: Int, scale: Float = 1f) {
+    private fun homeAt(name: String, minutesToBed: Int, scale: Float = 1f, scape: String? = null, later: Boolean = false) {
         seed(nights = 8)
         clockAt(minutesToBed)
         runBlocking {
             app.container.gameRepository.owned.first().take(3).forEachIndexed { i, c -> app.container.gameRepository.equip(c.creature.id, i) }
+            scape?.let { org.junit.Assert.assertNull(app.container.gameRepository.buyAndPlace(it)) }
         }
         compose.mainClock.autoAdvance = false
         compose.setContent {
@@ -189,6 +190,31 @@ class ScreenshotTest {
         }
         settle(3000)
         shot(name)
+        if (later) { compose.mainClock.advanceTimeBy(9_000); shot("${name}_later") }
+    }
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun beach() = homeAt("scape_beach", minutesToBed = 600, scape = "scape_beach", later = true)
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun beachDusk() = homeAt("scape_beach_dusk", minutesToBed = 60, scape = "scape_beach")
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun forest() = homeAt("scape_forest", minutesToBed = 600, scape = "scape_forest")
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun forestNight() = homeAt("scape_forest_night", minutesToBed = -60, scape = "scape_forest")
+
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun snow() = homeAt("scape_snow", minutesToBed = 600, scape = "scape_snow")
+
+    /** Suivi automatique en attente, la nuit, sous l'aurore. */
+    @Test @Config(qualifiers = "w400dp-h860dp-xhdpi")
+    fun autoSnowNight() {
+        val now = System.currentTimeMillis()
+        com.somnia.tracking.TrackingState.set(com.somnia.tracking.TrackingStatus(running = true, auto = true, startedAt = now, alarmAt = now + 7 * 3_600_000L))
+        try { homeAt("scape_snow_auto", minutesToBed = -60, scape = "scape_snow") }
+        finally { com.somnia.tracking.TrackingState.set(com.somnia.tracking.TrackingStatus()) }
     }
 
     /** Contenu des feuilles de l'accueil (la feuille elle-même est une autre fenêtre, hors capture). */

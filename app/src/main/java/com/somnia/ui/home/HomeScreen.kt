@@ -97,7 +97,7 @@ fun HomeScreen(
     val left = listOf(
         RoundAction("📜", "Quêtes", questsReady.badge()) { sheet = Sheet.QUESTS },
         RoundAction("💌", "Pour vous", notes.badge()) { sheet = Sheet.JOURNAL },
-        RoundAction("🛏️", "Chambre", onClick = onOpenRoom),
+        RoundAction("🏞️", "Décor", onClick = onOpenRoom),
     )
     val right = listOf(
         RoundAction("🌙", "Rituel", onClick = onOpenRitual),
@@ -135,6 +135,7 @@ fun HomeScreen(
                         outfit = room?.layout?.get(DecorSlot.BRUMI)?.id,
                         nowMin = nowMin, wakeMin = ui.profile.targetWakeMin, bedMin = ui.idealBed, debtMin = ui.debt?.debtMin ?: 0,
                         greeting = if (compact) "${greeting()} !" else "${greeting()} ! ${CompanionLogic.message(ui.mood)}",
+                        landscape = com.somnia.ui.game.Landscape.of(room?.layout?.get(DecorSlot.LANDSCAPE)?.id),
                         left = left, right = right, onFriends = onOpenJournal, onBrumiTouched = vm::brumiTouched,
                     )
                 },
