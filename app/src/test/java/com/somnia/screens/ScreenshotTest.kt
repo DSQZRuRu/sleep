@@ -139,6 +139,9 @@ class ScreenshotTest {
             // Écran haut seulement : sur l'écran de téléphone, défiler jusqu'à la tuile bloquait le test.
             tab("Nuit")
             compose.onAllNodesWithText("Décor")[0].performClick(); settle(); shot("${prefix}_5_room")
+            for ((i, s) in listOf("Couette", "Veilleuse", "Tapis", "Tenue de Brumi").withIndex()) {
+                compose.onAllNodesWithText(s)[0].performClick(); settle(); shot("${prefix}_5${'b' + i}_decor")
+            }
         }
     }
 

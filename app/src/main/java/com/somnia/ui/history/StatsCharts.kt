@@ -52,7 +52,7 @@ import java.time.format.TextStyle as JTextStyle
 import java.util.Locale
 
 private val Grid get() = SomniaColors.tint(0.12f)
-private val LabelStyle get() = TextStyle(color = SomniaColors.Muted, fontSize = 10.sp)
+private val LabelStyle get() = TextStyle(fontFamily = com.somnia.ui.theme.GameFont, color = SomniaColors.Muted, fontSize = 10.sp)
 private val AxisWidth = 30.dp
 
 /** Libellés de l'axe X selon la période (jours de semaine, numéros de jour, ou débuts de semaine). */

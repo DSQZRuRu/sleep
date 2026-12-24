@@ -1,6 +1,7 @@
 package com.somnia.ui.room
 
 import com.somnia.ui.components.InkShape
+import com.somnia.ui.components.inked
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,7 +72,7 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
             ResourceChip("✦", "${ui.stardust}", SomniaColors.Gold)
         }
         if (slot == DecorSlot.LANDSCAPE) androidx.compose.foundation.layout.Box(
-            Modifier.fillMaxWidth().aspectRatio(1.2f).clip(InkShape(28.dp)).border(2.dp, SomniaColors.tint(0.2f), InkShape(28.dp)),
+            Modifier.fillMaxWidth().aspectRatio(1.2f).inked(SomniaColors.Panel, 26.dp).padding(2.dp).clip(InkShape(25.dp)),
             contentAlignment = Alignment.BottomCenter,
         ) {
             com.somnia.ui.game.DreamScape(
@@ -100,8 +101,7 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
         if (!ui.room.owns(deal)) {
             Row(
                 Modifier.fillMaxWidth()
-                    .background(SomniaColors.PanelTop, InkShape(22.dp))
-                    .border(2.dp, SomniaColors.Gold, InkShape(22.dp))
+                    .inked(SomniaColors.PanelTop, 20.dp, shadow = 3.dp).clip(InkShape(20.dp))
                     .clickable { vm.selectSlot(deal.slot); vm.preview(deal) }
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -124,45 +124,47 @@ fun RoomScreen(vm: RoomViewModel, onBack: () -> Unit, onManageBed: () -> Unit) {
         }
         message?.let { Text(it, color = SomniaColors.Teal, style = MaterialTheme.typography.bodySmall) }
 
-        DecorCatalog.ofSlot(slot).forEach { item ->
-            val owned = ui.room.owns(item)
-            val installed = ui.room.layout[item.slot]?.id == item.id
-            val selected = preview?.id == item.id
-            val price = com.somnia.domain.game.DailyDeal.price(item, today)
-            val shape = InkShape(22.dp)
-            Column(
-                Modifier.fillMaxWidth()
-                    .background(SomniaColors.Panel, shape)
-                    .border(if (selected || installed) 2.dp else 1.dp,
-                        if (installed) SomniaColors.Teal else if (selected) SomniaColors.Lavender else SomniaColors.tint(0.2f), shape)
-                    .clickable { vm.preview(item) }
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        when {
-                            installed -> "Installé"
-                            owned -> "Possédé"
-                            else -> if (price < item.price) "🏷 ✦ $price" else "✦ $price"
-                        },
-                        style = MaterialTheme.typography.labelLarge,
-                        color = if (installed) SomniaColors.Teal else if (owned) SomniaColors.Muted else SomniaColors.Gold,
-                    )
+        DecorCatalog.ofSlot(slot).chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { item ->
+                    val owned = ui.room.owns(item)
+                    val installed = ui.room.layout[item.slot]?.id == item.id
+                    val selected = preview?.id == item.id
+                    val price = com.somnia.domain.game.DailyDeal.price(item, today)
+                    Column(
+                        Modifier.weight(1f)
+                            .inked(if (selected) SomniaColors.PanelTop else SomniaColors.Panel, 20.dp, shadow = 3.dp,
+                                line = if (installed) SomniaColors.Teal else if (selected) SomniaColors.Lavender else SomniaColors.Line)
+                            .clip(InkShape(20.dp)).clickable { vm.preview(item) }
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        DecorThumb(item, ui.stage, Modifier.fillMaxWidth())
+                        Text(item.name, style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            when {
+                                installed -> "✓ Installé"
+                                owned -> "Possédé"
+                                else -> if (price < item.price) "🏷 ✦ $price" else "✦ $price"
+                            },
+                            style = MaterialTheme.typography.labelLarge,
+                            color = if (installed) SomniaColors.Teal else if (owned) SomniaColors.Muted else SomniaColors.Gold,
+                        )
+                        decorBonusText(item)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted) }
+                        if (selected) {
+                            Text(item.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                            if (!installed) GameButton(
+                                if (owned) "Installer" else "Acheter",
+                                onClick = { vm.place(item) },
+                                enabled = owned || ui.stardust >= price,
+                                color = if (owned) SomniaColors.Lavender else SomniaColors.Gold,
+                                height = 46.dp,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
                 }
-                Text(item.description, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
-                decorBonusText(item)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Gold) }
-                if (selected && !installed) {
-                    GameButton(
-                        if (owned) "Installer" else "Acheter · ✦ $price",
-                        onClick = { vm.place(item) },
-                        enabled = owned || ui.stardust >= price,
-                        color = if (owned) SomniaColors.Lavender else SomniaColors.Gold,
-                        height = 48.dp,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             }
         }
         SomniaCard {

@@ -121,7 +121,7 @@ private fun scheme(c: Palette): ColorScheme {
     )
 }
 
-/** Police écrite à la main (Grandstander, SIL OFL 1.1 — licenses/Grandstander-OFL.txt) pour les titres et chiffres. */
+/** Police écrite à la main (Grandstander, SIL OFL 1.1 — licenses/Grandstander-OFL.txt) pour toute l'app. */
 val GameFont = FontFamily(
     Font(R.font.grandstander_500, FontWeight.Medium),
     Font(R.font.grandstander_600, FontWeight.SemiBold),
@@ -139,9 +139,13 @@ private val typography = Typography(
     titleLarge = base.titleLarge.copy(fontFamily = GameFont, fontWeight = FontWeight.SemiBold),
     titleMedium = base.titleMedium.copy(fontFamily = GameFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
     titleSmall = base.titleSmall.copy(fontFamily = GameFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
+    // Le texte courant partage la même écriture : une seule main tient le carnet.
+    bodyLarge = base.bodyLarge.copy(fontFamily = GameFont, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
+    bodyMedium = base.bodyMedium.copy(fontFamily = GameFont, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp),
+    bodySmall = base.bodySmall.copy(fontFamily = GameFont, fontWeight = FontWeight.Medium, letterSpacing = 0.1.sp, lineHeight = 17.sp),
     labelLarge = base.labelLarge.copy(fontFamily = GameFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp),
     labelMedium = base.labelMedium.copy(fontFamily = GameFont, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontFamily = GameFont, fontSize = 12.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Medium),
+    labelSmall = TextStyle(fontFamily = GameFont, fontSize = 12.sp, letterSpacing = 0.3.sp, fontWeight = FontWeight.Medium),
 )
 
 /** [night] : impose la palette sombre (suivi de nuit, réveil). */
