@@ -82,6 +82,9 @@ interface SleepDao {
     @Query("DELETE FROM epochs WHERE sessionId = :sessionId AND timestamp < :before")
     suspend fun deleteEpochsBefore(sessionId: Long, before: Long)
 
+    @Query("DELETE FROM epochs WHERE sessionId = :sessionId AND timestamp >= :from")
+    suspend fun deleteEpochsFrom(sessionId: Long, from: Long)
+
     @Query("SELECT * FROM epochs WHERE sessionId = :sessionId ORDER BY timestamp DESC LIMIT :limit")
     suspend fun lastEpochs(sessionId: Long, limit: Int): List<EpochEntity>
 }

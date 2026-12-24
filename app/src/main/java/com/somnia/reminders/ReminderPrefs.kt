@@ -73,6 +73,11 @@ class ReminderPrefs(context: Context) {
         get() = sp.getLong("watch_until", 0L)
         set(v) = sp.edit().putLong("watch_until", v).apply()
 
+    /** Dernière nuit terminée au lever probable plutôt qu'à l'arrêt du suivi (−1 si aucune). */
+    var riseTrimmed: Long
+        get() = sp.getLong("rise_trimmed", -1L)
+        set(v) = sp.edit().putLong("rise_trimmed", v).apply()
+
     /** L'écran était éteint lors de la vérification précédente (repli sans accès aux données d'utilisation). */
     var lastPollScreenOff: Boolean
         get() = sp.getBoolean("last_poll_off", false)

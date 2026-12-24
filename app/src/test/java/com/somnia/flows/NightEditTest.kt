@@ -81,6 +81,24 @@ class NightEditTest {
         assertTrue(c.gameRepository.reward(id)!!.creatures.any { it.id == rare.id })
     }
 
+    /** Levé vers 7 h, suivi arrêté deux heures plus tard : la nuit s'arrête au lever. */
+    @Test fun forgottenTrackingEndsAtTheRise() = runBlocking {
+        c.profileRepository.save(ProfileEntity(onboardingDone = true))
+        val end = System.currentTimeMillis()
+        val start = end - 600 * 60_000L
+        val id = c.database.sleepDao().insertSession(com.somnia.data.db.SleepSessionEntity(startTime = start, targetBedMin = Clock.minuteOfDay(start), targetWakeMin = 420))
+        c.database.sleepDao().insertEpochs(List(600) {
+            val m = when { it < 15 || it in 474..479 || it >= 597 -> 35f; it < 480 && it % 11 == 0 -> 8f; else -> 0f }
+            com.somnia.data.db.EpochEntity(sessionId = id, timestamp = start + it * 60_000L, motionCount = m)
+        })
+        c.nightProcessor.finalizeSensorSession(id, end, detectEarlierSleep = false)
+        val s = c.sleepRepository.session(id)!!
+        assertEquals(start + 480 * 60_000L, s.endTime)
+        assertEquals(480, c.sleepRepository.epochs(id).size)
+        assertTrue("sommeil ${s.totalSleepMin}", s.totalSleepMin in 440..462)
+        assertEquals(id, c.reminderPrefs.riseTrimmed)
+    }
+
     /** L'ancienne estimation du profond est corrigée sans toucher au reste ; une nuit modifiée est laissée intacte. */
     @Test fun pastDeepSleepIsRemeasuredOnce() = runBlocking {
         c.profileRepository.save(ProfileEntity(onboardingDone = true))

@@ -25,6 +25,8 @@ data class MorningUi(
     val rating: Int? = null,
     val factors: Set<SleepFactor> = emptySet(),
     val phoneNotOnBed: Boolean = false,
+    /** Fin ramenée au lever probable : le téléphone est resté sur le lit, suivi lancé. */
+    val riseTrimmed: Boolean = false,
     val fragment: String? = null,
     val dreamNote: String = "",
     /** Sommeil probable avant le lancement, en attente de confirmation (les récompenses attendent). */
@@ -93,6 +95,7 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
                 session = session, rewards = rewards, mood = CompanionLogic.mood(recent), rating = session?.morningRating,
                 factors = SleepFactor.parse(session?.factors.orEmpty()),
                 phoneNotOnBed = FactorInsights.phoneOffBed(epochs.map { it.toInput() }),
+                riseTrimmed = c.reminderPrefs.riseTrimmed == sessionId,
                 fragment = session?.takeIf { it.totalSleepMin >= 180 }?.let {
                     com.somnia.domain.game.DreamFragments.forNight(it.id, com.somnia.domain.game.RewardEngine.sleepType(it.toSummary()))
                 },

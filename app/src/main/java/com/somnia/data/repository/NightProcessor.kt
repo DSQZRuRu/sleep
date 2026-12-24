@@ -52,6 +52,8 @@ class NightProcessor(
     private val infusionFor: (Long) -> com.somnia.domain.game.Brew? = { null },
     /** Créature dont la trace était suivie le soir donné. */
     private val followedOn: (Long) -> String? = { null },
+    /** Nuit dont la fin a été ramenée au lever probable (suivi arrêté bien après). */
+    private val onRiseTrimmed: (Long) -> Unit = {},
 ) {
 
     private val sleepDao = db.sleepDao()
@@ -238,7 +240,7 @@ class NightProcessor(
         gameDao.deleteReward(s.id)
     }
 
-    private suspend fun finalizeInTransaction(sessionId: Long, endTime: Long, gap: SleepGapFinder.Gap?): Long? = db.withTransaction {
+    private suspend fun finalizeInTransaction(sessionId: Long, stoppedAt: Long, gap: SleepGapFinder.Gap?): Long? = db.withTransaction {
         val session0 = sleepDao.session(sessionId) ?: return@withTransaction null
         if (session0.processed) return@withTransaction sessionId
         val allEpochs = sleepDao.epochs(sessionId)
@@ -248,6 +250,14 @@ class NightProcessor(
         }
         var epochs = allEpochs
         var session = session0
+        var endTime = stoppedAt
+        // Levé sans arrêter le suivi : le téléphone resté seul sur le lit ne dort pas à votre place.
+        if (!session.isNap) com.somnia.domain.sleep.RiseDetector.riseIndex(epochs.map { it.toInput() })?.let { rise ->
+            endTime = epochs[rise].timestamp
+            sleepDao.deleteEpochsFrom(sessionId, endTime)
+            epochs = epochs.take(rise)
+            onRiseTrimmed(sessionId)
+        }
         if (session.autoStarted) {
             // Suivi automatique : la nuit commence au dernier usage du téléphone avant l'endormissement.
             val first = SleepStageClassifier.classify(epochs.map { it.toInput() })

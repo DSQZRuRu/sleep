@@ -1,8 +1,10 @@
 package com.somnia.domain
 
 import com.somnia.domain.sleep.EpochInput
+import com.somnia.domain.sleep.RiseDetector
 import com.somnia.domain.sleep.SleepStage
 import com.somnia.domain.sleep.SleepStageClassifier
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.ln
@@ -71,6 +73,39 @@ class RealisticNightTest {
             }
             assertTrue("agitation $rate, bruit $noise : $immediately/300", immediately <= 15)
         }
+    }
+
+    private fun left(minutes: Int) = List(minutes) { EpochInput(0L, 0f) } + List(3) { EpochInput(0L, 30f, phoneUsed = true) }
+
+    /** Lever oublié : retrouvé à quelques minutes près. */
+    @Test fun forgottenRiseIsFound() {
+        for ((rate, noise) in listOf(1f to 0f, 0.6f to 0f, 2f to 0f)) {
+            val found = (0 until 200).count { k ->
+                val rnd = Random(k)
+                RiseDetector.riseIndex(record(phases(rnd, 450), rnd, rate, noise) + left(80 + rnd.nextInt(120)))?.let { it in 445..452 } == true
+            }
+            assertTrue("agitation $rate : $found/200", found >= 180)
+        }
+    }
+
+    /** Une vraie grasse matinée n'est jamais raccourcie, même calme. */
+    @Test fun sleepersAreNotCutShort() {
+        for ((rate, noise) in profiles) {
+            val wrong = (0 until 500).count { k ->
+                val rnd = Random(k)
+                RiseDetector.riseIndex(record(phases(rnd, 560), rnd, rate, noise)) != null
+            }
+            assertTrue("agitation $rate, bruit $noise : $wrong/500", wrong <= 1)
+        }
+    }
+
+    /** Téléphone sur la table de nuit, consulté vers 5 h : le calme d'après ne prouve pas un lever. */
+    @Test fun phoneOnTheNightstandIsLeftAlone() {
+        val night = List(480) { EpochInput(0L, if (it in 330..333) 30f else 0f, phoneUsed = it in 331..332) }
+        assertNull(RiseDetector.riseIndex(night))
+        // Capteur coupé par le téléphone en milieu de nuit : pas un lever non plus.
+        val rnd = Random(3)
+        assertNull(RiseDetector.riseIndex(record(phases(rnd, 260), rnd, 1f, 0f) + left(300)))
     }
 
     @Test fun clearAwakeningRingsAtOnce() {

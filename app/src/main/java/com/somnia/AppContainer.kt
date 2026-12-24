@@ -30,7 +30,7 @@ class AppContainer(context: Context) {
     val nightProcessor = NightProcessor(
         database, { gamePrefs.activeEvent() }, { reminderPrefs.morningLightDay }, { usageDetector.sleepGapBefore(it) },
         { reminderPrefs.isExceptional(it) }, { teaPrefs.state.value.brews[it] },
-        { tracksPrefs.followed.value[it] },
+        { tracksPrefs.followed.value[it] }, { reminderPrefs.riseTrimmed = it },
     )
     val reminderScheduler = ReminderScheduler(appContext, reminderPrefs, profileRepository)
 }

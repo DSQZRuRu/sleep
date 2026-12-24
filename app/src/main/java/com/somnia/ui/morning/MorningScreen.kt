@@ -175,6 +175,10 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                 if (session.hasStages) com.somnia.ui.components.StageBar(session.lightMin, session.deepMin, session.awakeMin)
                 if (session.exceptional) Note("✦ Soirée exceptionnelle : série en pause, aucune pénalité de régularité.", SomniaColors.Gold)
                 if (session.autoStarted) Note("☾ Suivie automatiquement, dès que vous avez lâché le téléphone.")
+                if (ui.riseTrimmed) session.endTime?.let {
+                    Note("⏰ Nuit terminée à ${TimeMath.format(com.somnia.data.repository.Clock.minuteOfDay(it))} : le téléphone est resté seul sur le lit ensuite. " +
+                        "Vous dormiez encore ? Corrigez les heures depuis Stats, en ouvrant cette nuit.")
+                }
                 if (session.snoreMinutes > 0) Note("Sons réguliers (ronflements probables) : ${session.snoreMinutes} min")
                 if (ui.phoneNotOnBed) Note("Le capteur n'a presque rien senti : la nuit est comptée en durée seulement. " +
                     "Posez le téléphone sur le matelas, près de l'oreiller, pour voir vos phases.", SomniaColors.Awake)
