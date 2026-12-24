@@ -6,6 +6,7 @@ import com.somnia.AppContainer
 import com.somnia.data.db.ProfileEntity
 import com.somnia.data.repository.Clock
 import com.somnia.data.repository.ProfileRepository
+import com.somnia.data.repository.wakeTime
 import com.somnia.domain.sleep.FactorInsight
 import com.somnia.domain.sleep.FactorInsights
 import com.somnia.domain.sleep.FactorNight
