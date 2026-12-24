@@ -36,6 +36,8 @@ data class MorningUi(
     val sketches: Map<String, Pair<com.somnia.domain.game.SleepPose, Boolean>> = emptyMap(),
     /** Jeu de l'accueil qui s'ouvre grâce à cette nuit. */
     val unlock: com.somnia.domain.game.Unlock? = null,
+    /** Les moments de la nuit, racontés dans l'ordre. */
+    val story: List<com.somnia.domain.sleep.NightStory.Moment> = emptyList(),
     /** Trace suivie la veille au soir : créature, et est-elle venue ? */
     val track: Pair<com.somnia.domain.game.DreamCreature, Boolean>? = null,
 )
@@ -51,7 +53,8 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
             val session = c.sleepRepository.session(sessionId)
             val rewards = c.gameRepository.reward(sessionId)
             val recent = c.sleepRepository.history.first().take(3).map { it.score }.reversed()
-            val motion = c.sleepRepository.epochs(sessionId).map { it.motionCount }
+            val epochs = c.sleepRepository.epochs(sessionId)
+            val motion = epochs.map { it.motionCount }
             val layout = c.gameRepository.room.first().layout
             val care = c.gameRepository.state.first().companionCare
             val album = c.gameRepository.sketches.first()
@@ -66,6 +69,12 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
                 // Seulement pour la nuit la plus récente : rouvrir une vieille nuit ne réannonce rien.
                 unlock = if (nights.firstOrNull()?.id == sessionId && session?.startCandidate == null) com.somnia.domain.game.Unlock.justOpened(nights.size) else null,
                 track = followed?.let { f -> f to (rewards?.creatures.orEmpty().any { it.id == f.id }) },
+                story = if (session == null || session.isNap) emptyList() else com.somnia.domain.sleep.NightStory.of(
+                    epochs.map { com.somnia.domain.sleep.EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) },
+                    epochs.map { com.somnia.domain.sleep.SleepStage.fromCode(it.stage) },
+                    rewards?.creatures.orEmpty().map { it.id }.distinct(),
+                    measured = session.source == com.somnia.data.db.SessionSource.SENSORS,
+                ),
                 sketches = sketches,
                 session = session, rewards = rewards, mood = CompanionLogic.mood(recent), rating = session?.morningRating,
                 factors = SleepFactor.parse(session?.factors.orEmpty()),

@@ -203,6 +203,8 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                     color = SomniaColors.Muted, textAlign = TextAlign.Center)
             }
 
+            AnimatedVisibility(phase >= 4 && ui.story.isNotEmpty(), enter = fadeIn() + slideInVertically { it / 3 }) { NightStoryCard(ui.story) }
+
             AnimatedVisibility(phase >= 4, enter = fadeIn() + slideInVertically { it / 3 }) {
                 RewardCard(rewards, xpProgress = { xpAnim.value })
             }

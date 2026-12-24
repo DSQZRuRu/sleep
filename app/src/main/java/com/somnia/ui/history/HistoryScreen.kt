@@ -428,7 +428,7 @@ fun NightDetailScreen(vm: NightDetailViewModel, onBack: () -> Unit) {
                 if (!s.isNap) com.somnia.ui.components.ChipButton("Corriger les heures", onClick = { vm.clearEditError(); editing = true })
             }
         }
-        if (ui.stages.isNotEmpty()) {
+        if (ui.stages.isNotEmpty() && s.hasStages) {
             SomniaCard {
                 SectionLabel("Phases estimées")
                 Hypnogram(ui.stages, startLabel = TimeMath.format(Clock.minuteOfDay(s.startTime)),
