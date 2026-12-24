@@ -132,12 +132,16 @@ private fun NightMeadow(stage: CompanionStage, friends: List<DreamCreature>, now
             // Étoiles fixes, toujours aux mêmes endroits.
             for ((x, y, r) in listOf(Triple(.08f, .30f, 1.2f), Triple(.20f, .10f, 1.6f), Triple(.34f, .24f, 1f), Triple(.52f, .06f, 1.4f), Triple(.66f, .20f, 1f), Triple(.94f, .42f, 1.3f)))
                 drawCircle(Color(0xFF5C6655), r.dp.toPx(), Offset(x * w, y * h))
-            val hill = Path().apply {
-                moveTo(0f, h * .86f); cubicTo(w * .18f, h * .66f, w * .38f, h * .72f, w * .55f, h * .70f)
-                cubicTo(w * .75f, h * .68f, w * .88f, h * .72f, w, h * .84f); lineTo(w, h); lineTo(0f, h); close()
+            // La colline déborde des marges de l'écran : aucun bord coupé.
+            val out = 28.dp.toPx()
+            fun Path.crest() {
+                moveTo(-out, h * .90f); cubicTo(w * .18f, h * .66f, w * .38f, h * .72f, w * .55f, h * .70f)
+                cubicTo(w * .75f, h * .68f, w * .88f, h * .72f, w + out, h * .86f)
             }
+            val crest = Path().apply { crest() }
+            val hill = Path().apply { crest(); lineTo(w + out, h); lineTo(-out, h); close() }
             drawPath(hill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF14221C), Color.Black), h * .66f, h))
-            drawPath(hill, Color(0xFF26382F), style = Stroke(1.5.dp.toPx()))
+            drawPath(crest, Color(0xFF26382F), style = Stroke(1.5.dp.toPx()))
         }
         MoonView(MoonPhase.fraction(now), Modifier.align(Alignment.TopEnd).offset(x = (-28).dp, y = 4.dp).size(40.dp).alpha(0.45f))
         val spots = listOf(Alignment.BottomStart to 18.dp, Alignment.BottomEnd to (-18).dp, Alignment.BottomStart to 74.dp)

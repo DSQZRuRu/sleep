@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
@@ -140,7 +141,7 @@ class ScreenshotTest {
             tab("Nuit")
             compose.onAllNodesWithText("Décor")[0].performClick(); settle(); shot("${prefix}_5_room")
             for ((i, s) in listOf("Couette", "Veilleuse", "Tapis", "Tenue de Brumi").withIndex()) {
-                compose.onAllNodesWithText(s)[0].performClick(); settle(); shot("${prefix}_5${'b' + i}_decor")
+                compose.onAllNodesWithText(s)[0].performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); settle(); shot("${prefix}_5${'b' + i}_decor")
             }
         }
     }

@@ -31,7 +31,7 @@ import com.somnia.ui.theme.SomniaColors
 private fun frame(slot: DecorSlot) = when (slot) {
     DecorSlot.QUILT -> Triple(145f, 180f, 250f)
     DecorSlot.CURTAINS -> Triple(265f, 82f, 200f)
-    DecorSlot.LAMP -> Triple(75f, 92f, 150f)
+    DecorSlot.LAMP -> Triple(60f, 92f, 120f)
     DecorSlot.PLANT -> Triple(92f, 86f, 150f)
     DecorSlot.RUG -> Triple(285f, 190f, 150f)
     DecorSlot.MOBILE -> Triple(150f, 53f, 160f)
