@@ -215,6 +215,11 @@ class HomeViewModel(private val c: AppContainer) : ViewModel() {
         return i
     }
 
+    /** Jeux déjà ouverts ; null tant que l'historique n'est pas lu (rien ne clignote au lancement). */
+    val unlocked: StateFlow<Set<com.somnia.domain.game.Unlock>?> = c.sleepRepository.history
+        .map { h -> com.somnia.domain.game.Unlock.open(h.count { !it.isNap }) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     // ---------- Traces du soir ----------
     private val evening = MutableStateFlow(tonight())
     val tracks: StateFlow<TracksUi> = combine(c.tracksPrefs.followed, c.gameRepository.owned, evening) { f, list, day ->

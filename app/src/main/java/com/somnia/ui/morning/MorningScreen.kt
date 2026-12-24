@@ -214,6 +214,19 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                             }
                         }
                     }
+                    ui.unlock?.let { u ->
+                        SomniaCard(accent = SomniaColors.Gold) {
+                            SectionLabel("Nouveau sur l'accueil")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                com.somnia.ui.components.InkSymbol(u.symbol, SomniaColors.Gold, 44.dp)
+                                Spacer(Modifier.width(14.dp))
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(u.title, style = MaterialTheme.typography.titleMedium)
+                                    Text(u.text, style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
+                                }
+                            }
+                        }
+                    }
                     if (rewards.starUps.isNotEmpty()) {
                         SomniaCard(accent = SomniaColors.Gold) {
                             SectionLabel("Nouvelles étoiles")

@@ -34,6 +34,8 @@ data class MorningUi(
     val outfit: String? = null,
     /** Croquis de cette nuit, par créature ; `true` si la pose est nouvelle dans l'album. */
     val sketches: Map<String, Pair<com.somnia.domain.game.SleepPose, Boolean>> = emptyMap(),
+    /** Jeu de l'accueil qui s'ouvre grâce à cette nuit. */
+    val unlock: com.somnia.domain.game.Unlock? = null,
     /** Trace suivie la veille au soir : créature, et est-elle venue ? */
     val track: Pair<com.somnia.domain.game.DreamCreature, Boolean>? = null,
 )
@@ -59,7 +61,10 @@ class MorningViewModel(private val c: AppContainer, private val sessionId: Long)
             }
             val followed = session?.takeIf { !it.isNap }?.let { c.tracksPrefs.followed.value[Clock.nightDay(it.startTime)] }
                 ?.let { com.somnia.domain.game.DreamCreatureCatalog.byId(it) }
+            val nights = c.sleepRepository.history.first().filter { !it.isNap }
             _ui.value = MorningUi(
+                // Seulement pour la nuit la plus récente : rouvrir une vieille nuit ne réannonce rien.
+                unlock = if (nights.firstOrNull()?.id == sessionId && session?.startCandidate == null) com.somnia.domain.game.Unlock.justOpened(nights.size) else null,
                 track = followed?.let { f -> f to (rewards?.creatures.orEmpty().any { it.id == f.id }) },
                 sketches = sketches,
                 session = session, rewards = rewards, mood = CompanionLogic.mood(recent), rating = session?.morningRating,

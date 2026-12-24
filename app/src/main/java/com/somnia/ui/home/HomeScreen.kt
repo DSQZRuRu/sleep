@@ -43,6 +43,7 @@ import com.somnia.domain.game.CompanionLogic
 import com.somnia.domain.game.CreatureProgression
 import com.somnia.domain.game.DecorSlot
 import com.somnia.domain.game.EXCEPTIONAL_NIGHTS_PER_WEEK
+import com.somnia.domain.game.Unlock
 import com.somnia.domain.sleep.TimeMath
 import com.somnia.tracking.SleepTrackingService
 import com.somnia.tracking.TrackingState
@@ -76,6 +77,7 @@ fun HomeScreen(
     val lightDone by vm.morningLightDone.collectAsStateWithLifecycle()
     val quests by vm.quests.collectAsStateWithLifecycle()
     val tea by vm.tea.collectAsStateWithLifecycle()
+    val unlocked by vm.unlocked.collectAsStateWithLifecycle()
     val tracks by vm.tracks.collectAsStateWithLifecycle()
     val wheel by vm.wheelAvailable.collectAsStateWithLifecycle()
     val trackingLive by TrackingState.status.collectAsStateWithLifecycle()
@@ -100,14 +102,15 @@ fun HomeScreen(
 
     // Entre 5 h et midi, la nuit est finie et la suivante est encore loin.
     val eveningOpen = nowMin >= 12 * 60 || nowMin < 5 * 60
-    val left = listOf(
+    fun open(u: Unlock) = unlocked?.contains(u) == true
+    val left = listOfNotNull(
         RoundAction("📜", "Quêtes", questsReady.badge()) { sheet = Sheet.QUESTS },
         RoundAction("💌", "Pour vous", notes.badge()) { sheet = Sheet.JOURNAL },
-        RoundAction("🫖", "Tisane", tea.basket(now).values.sum().takeIf { it >= 6 }?.badge()) { vm.openTea(); sheet = Sheet.TEA },
+        RoundAction("🫖", "Tisane", tea.basket(now).values.sum().takeIf { it >= 6 }?.badge()) { vm.openTea(); sheet = Sheet.TEA }.takeIf { open(Unlock.TEA) },
         RoundAction("🏞️", "Décor", onClick = onOpenRoom),
     )
-    val right = listOf(
-        RoundAction("🐾", "Traces", if (tracks.followed != null && eveningOpen) "ON" else null) { vm.openTracks(); sheet = Sheet.TRACKS },
+    val right = listOfNotNull(
+        RoundAction("🐾", "Traces", if (tracks.followed != null && eveningOpen) "ON" else null) { vm.openTracks(); sheet = Sheet.TRACKS }.takeIf { open(Unlock.TRACKS) },
         RoundAction("🌙", "Rituel", onClick = onOpenRitual),
         RoundAction("☀️", "Sieste") { sheet = Sheet.NAP },
         RoundAction("👁", "Je veille", if (excTonight) "ON" else null) { if (excTonight) vm.setExceptionalTonight(false) else confirmExc = true },

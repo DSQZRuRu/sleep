@@ -57,4 +57,12 @@ class TracksTest {
         assertEquals(listOf(followed), Tracks.apply(listOf(followed), followed, night()))
         assertEquals(listOf(common), Tracks.apply(listOf(common), null, night()))
     }
+
+    @Test fun homeGamesOpenOneByOne() {
+        val U = com.somnia.domain.game.Unlock
+        assertTrue(U.open(0).isEmpty())
+        assertEquals(1, U.open(2).size)
+        assertEquals(com.somnia.domain.game.Unlock.TEA, U.justOpened(3))
+        assertEquals(null, U.justOpened(4))
+    }
 }
