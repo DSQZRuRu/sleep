@@ -150,7 +150,7 @@ class NightDetailViewModel(private val c: AppContainer, private val id: Long) : 
             val s = c.sleepRepository.session(id)
             val epochs = c.sleepRepository.epochs(id)
             val stages = epochs.map { SleepStage.fromCode(it.stage) }
-            val measured = s?.source == com.somnia.data.db.SessionSource.SENSORS && epochs.isNotEmpty()
+            val measured = epochs.isNotEmpty()
             _ui.value = NightDetailUi(
                 awakenings = if (!measured) emptyList() else com.somnia.domain.sleep.NightInsights.awakenings(
                     epochs.map { com.somnia.domain.sleep.EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) }, stages),

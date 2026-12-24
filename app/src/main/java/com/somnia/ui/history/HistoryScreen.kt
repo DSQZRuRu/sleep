@@ -452,7 +452,7 @@ fun NightDetailScreen(vm: NightDetailViewModel, onBack: () -> Unit) {
         ui.reliability?.let { rel ->
             SomniaCard {
                 SectionLabel("Réveils de la nuit")
-                if (ui.awakenings.isEmpty()) Text("Aucun réveil de plus d'une minute. Belle nuit d'une traite.")
+                if (ui.awakenings.isEmpty()) Text(if (rel == com.somnia.domain.sleep.Reliability.POOR) "Sans mouvement capté, les réveils et les phases ne peuvent pas être estimés." else "Aucun réveil de plus d'une minute. Belle nuit d'une traite.")
                 else {
                     ui.awakenings.sortedByDescending { it.minutes }.take(6).sortedBy { it.start }.forEach { w ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -80,4 +80,21 @@ class NightEditTest {
         assertTrue("${s.totalSleepMin} min", s.totalSleepMin in 420..540)
         assertTrue(c.gameRepository.reward(id)!!.creatures.any { it.id == rare.id })
     }
+
+    /** Téléphone sur la table de nuit : jamais de « sommeil profond » inventé. */
+    @Test fun phoneOnTheNightstandGivesAnEstimatedNight() = runBlocking {
+        c.profileRepository.save(ProfileEntity(onboardingDone = true, latencyMin = 15))
+        val end = System.currentTimeMillis()
+        val start = end - 8 * 3_600_000L
+        val dao = c.database.sleepDao()
+        val id = dao.insertSession(com.somnia.data.db.SleepSessionEntity(startTime = start, targetBedMin = Clock.minuteOfDay(start), targetWakeMin = 420))
+        dao.insertEpochs(List(480) { com.somnia.data.db.EpochEntity(sessionId = id, timestamp = start + it * 60_000L, motionCount = 0f, phoneUsed = it in 200..203) })
+        c.nightProcessor.finalizeSensorSession(id, end, detectEarlierSleep = false)
+        val s = c.sleepRepository.session(id)!!
+        assertEquals(0, s.deepMin)
+        assertEquals(com.somnia.data.db.SessionSource.PHONE_USAGE, s.source)
+        assertEquals(480 - 15 - 4, s.totalSleepMin)
+        assertTrue("score ${s.score}", s.score in 60..90)
+        assertEquals(0, c.profileRepository.get().nightsLearned)
+    }
 }

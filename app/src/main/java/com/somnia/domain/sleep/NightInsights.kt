@@ -71,6 +71,13 @@ object NightInsights {
     }
 
     /**
+     * Téléphone loin du lit : l'immobilité du capteur ne prouve pas un sommeil profond. On ne garde que
+     * « éveillé » (téléphone utilisé) et « endormi », avec au moins le temps d'endormissement habituel.
+     */
+    fun withoutPhases(stages: List<SleepStage>, latencyMin: Int): List<SleepStage> =
+        stages.mapIndexed { i, s -> if (i < latencyMin) SleepStage.AWAKE else if (s == SleepStage.DEEP) SleepStage.LIGHT else s }
+
+    /**
      * Phases d'une nuit dont on corrige les heures. Les minutes mesurées sont gardées ; celles ajoutées avant
      * commencent par l'endormissement habituel puis du sommeil léger, celles ajoutées après sont du sommeil léger.
      */

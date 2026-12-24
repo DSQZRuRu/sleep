@@ -169,15 +169,15 @@ fun MorningScreen(vm: MorningViewModel, sky: Map<com.somnia.domain.sleep.DayPhas
                         StatItem("Profond", TimeMath.formatDuration(session.deepMin), color = SomniaColors.Lavender)
                         StatItem("Endormi en", "${session.latencyMin} min")
                     } else {
-                        StatItem("Source", "Usage tél.")
+                        StatItem("Mesure", "Durée seule")
                     }
                 }
                 if (session.hasStages) com.somnia.ui.components.StageBar(session.lightMin, session.deepMin, session.awakeMin)
                 if (session.exceptional) Note("✦ Soirée exceptionnelle : série en pause, aucune pénalité de régularité.", SomniaColors.Gold)
                 if (session.autoStarted) Note("☾ Suivie automatiquement, dès que vous avez lâché le téléphone.")
                 if (session.snoreMinutes > 0) Note("Sons réguliers (ronflements probables) : ${session.snoreMinutes} min")
-                if (ui.phoneNotOnBed) Note("Le capteur n'a presque rien senti : posez le téléphone sur le matelas, près de l'oreiller, " +
-                    "pour des phases fiables.", SomniaColors.Awake)
+                if (ui.phoneNotOnBed) Note("Le capteur n'a presque rien senti : la nuit est comptée en durée seulement. " +
+                    "Posez le téléphone sur le matelas, près de l'oreiller, pour voir vos phases.", SomniaColors.Awake)
             }
         }
 

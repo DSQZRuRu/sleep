@@ -266,8 +266,14 @@ class NightProcessor(
                 session = session.copy(startTime = newStart)
             }
         }
-        val analysis = SleepStageClassifier.classify(
+        val sensed = SleepStageClassifier.classify(
             epochs.map { EpochInput(it.timestamp, it.motionCount, it.loudEvents, it.phoneUsed) }
+        )
+        // Téléphone posé ailleurs que sur le lit : nuit estimée (durée seulement), sans phases ni apprentissage.
+        val offBed = !session.isNap && sensed.totalSleepMin > 0 &&
+            com.somnia.domain.sleep.FactorInsights.phoneProbablyNotOnBed(epochs.map { it.motionCount })
+        val analysis = if (!offBed) sensed else NightMerger.statsOf(
+            com.somnia.domain.sleep.NightInsights.withoutPhases(sensed.stages, (profileDao.get()?.latencyMin ?: 15).coerceIn(5, 30))
         )
         sleepDao.updateEpochs(epochs.mapIndexed { i, e -> e.copy(stage = analysis.stages[i].code) })
 
@@ -276,9 +282,10 @@ class NightProcessor(
         val exceptional = isExceptional(Clock.nightDay(session.startTime))
         // Soirée exceptionnelle : l'heure de coucher n'est pas pénalisée.
         val deviation = if (exceptional) 0 else TimeMath.diff(Clock.minuteOfDay(session.startTime), session.targetBedMin)
-        val score = SleepScoreCalculator.score(analysis, deviation).total
+        val score = SleepScoreCalculator.score(analysis, deviation, hasStages = !offBed).total
 
         val updated = session.copy(
+            source = if (offBed) SessionSource.PHONE_USAGE else session.source,
             exceptional = exceptional,
             endTime = endTime,
             sleepOnset = onset,
@@ -311,7 +318,7 @@ class NightProcessor(
             return@withTransaction sessionId
         }
         sleepDao.updateSession(updated)
-        learnFromNight(analysis)
+        if (!offBed) learnFromNight(analysis)
         grantRewards(updated)
         sessionId
     }
@@ -368,7 +375,7 @@ class NightProcessor(
             latencyMin = latency,
             awakenings = awakenings,
             efficiency = efficiency,
-            score = SleepScoreCalculator.score(analysis, deviation).total,
+            score = SleepScoreCalculator.score(analysis, deviation, hasStages = s.source == SessionSource.SENSORS).total,
             startCandidate = null,
         )
         sleepDao.updateSession(extended)
