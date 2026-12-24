@@ -24,6 +24,7 @@ import kotlin.random.Random
 @Composable
 fun DreamSky(modifier: Modifier = Modifier) {
     val stars = remember { val r = Random(7); List(46) { Triple(r.nextFloat(), r.nextFloat() * 0.7f, 0.5f + r.nextFloat()) } }
+    val season = remember { seasonNow() }
     Canvas(modifier) {
         val day = SomniaColors.light
         val line = SomniaColors.Line
@@ -33,9 +34,15 @@ fun DreamSky(modifier: Modifier = Modifier) {
             cloud(size.width * 0.86f, size.height * 0.16f, size.width * 0.13f, Color(0xFFE6F0E2))
             cloud(size.width * 0.30f, size.height * 0.52f, size.width * 0.14f, Color(0xFFDCEADC))
         } else stars.forEach { (x, y, r) -> drawCircle(Color(0xFFE9DCB8).copy(alpha = 0.3f + 0.3f * (r - 0.5f)), r * 1.2f * density, Offset(x * size.width, y * size.height)) }
+        // Les collines du bas suivent la saison, comme le pré de l'accueil.
+        val hills = when (season) {
+            com.somnia.domain.game.Season.WINTER -> if (day) 0xFFC9DDD2 to 0xFFE9F0E4 else 0xFF3C5E5B to 0xFF5D7F79
+            com.somnia.domain.game.Season.AUTUMN -> if (day) 0xFFC9B984 to 0xFFCFA95E else 0xFF3E4C3A to 0xFF56573C
+            else -> if (day) 0xFFA9CBB0 to 0xFF8DBA8C else 0xFF28493F to 0xFF365C48
+        }
         for ((i, h) in listOf(Triple(0.90f, 0.03f, 0.2f), Triple(0.945f, 0.018f, 0.65f)).withIndex()) {
             val far = i == 0
-            drawPath(hillPath(size, h.first, h.second, h.third), if (day) Color(if (far) 0xFFA9CBB0 else 0xFF8DBA8C) else Color(if (far) 0xFF28493F else 0xFF365C48))
+            drawPath(hillPath(size, h.first, h.second, h.third), Color(if (far) hills.first else hills.second))
             drawPath(hillPath(size, h.first, h.second, h.third, open = true), line, style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round))
         }
     }
@@ -56,13 +63,15 @@ internal fun cloudPath(w: Float): Path {
 /** Colline : [y] hauteur moyenne et [amp] amplitude en fractions, [phase] décale la bosse ; [open] = la crête seule. */
 internal fun hillPath(size: Size, y: Float, amp: Float, phase: Float, open: Boolean = false): Path = Path().apply {
     val steps = 48
-    if (!open) moveTo(0f, size.height)
+    // Un peu sous le bord : sinon le lissage laisse voir un filet quand le paysage est remonté.
+    val bottom = size.height + 6f
+    if (!open) moveTo(0f, bottom)
     for (i in 0..steps) {
         val x = i / steps.toFloat()
         val py = hillY(x, y, amp, phase) * size.height
         if (open && i == 0) moveTo(0f, py) else lineTo(x * size.width, py)
     }
-    if (!open) { lineTo(size.width, size.height); close() }
+    if (!open) { lineTo(size.width, bottom); close() }
 }
 
 internal fun hillY(x: Float, y: Float, amp: Float, phase: Float): Float =

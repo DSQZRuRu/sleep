@@ -10,7 +10,7 @@ enum class SoundKind(val label: String, val emoji: String) {
     WAVES("Vagues", "🌊"),
     RAIN("Pluie", "🌧"),
     FIRE("Feu de bois", "🔥"),
-    PURR("Ronron de Brumi", "💤"),
+    PURR("Ronron", "💤"),
 }
 
 /** Synthèse des sons d'endormissement, échantillon par échantillon, entre -1 et 1. */

@@ -1,12 +1,17 @@
 package com.somnia.sound
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import com.somnia.domain.sound.SoundKind
-import com.somnia.ui.components.InkChip as FilterChip
+import com.somnia.ui.components.InkShape
+import com.somnia.ui.components.InkSymbol
+import com.somnia.ui.components.inked
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.material3.MaterialTheme
 import com.somnia.ui.components.InkText as Text
 import androidx.compose.material3.TextButton
@@ -30,16 +35,25 @@ fun SoundscapePicker(modifier: Modifier = Modifier, dim: Boolean = false) {
     val state by Soundscape.state.collectAsStateWithLifecycle()
     var minutes by remember { mutableIntStateOf(if (state.untilAsleep) Soundscape.UNTIL_ASLEEP else 30) }
     val muted = if (dim) com.somnia.ui.theme.NightColors.Muted.copy(alpha = 0.6f) else SomniaColors.Muted
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SoundKind.entries.forEach { k ->
-                FilterChip(
-                    selected = state.playing == k,
-                    onClick = { if (state.playing == k) Soundscape.stop() else Soundscape.play(k, minutes) },
-                    label = { Text("${k.emoji} ${k.label}") },
-                    accent = if (dim) Color(0xFF6B4A35) else SomniaColors.Lavender,
-                    onAccent = if (dim) com.somnia.ui.theme.NightColors.Moon else SomniaColors.OnAccent,
-                )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Tous les sons d'un coup d'œil, sans défilement caché.
+        SoundKind.entries.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { k ->
+                    val on = state.playing == k
+                    val ink = when { !on -> SomniaColors.Moon; dim -> com.somnia.ui.theme.NightColors.Moon; else -> SomniaColors.OnAccent }
+                    Column(
+                        Modifier.weight(1f)
+                            .inked(if (!on) SomniaColors.PanelTop else if (dim) Color(0xFF6B4A35) else SomniaColors.Lavender, 14.dp, border = 2.dp)
+                            .clip(InkShape(14.dp))
+                            .selectable(on, role = Role.Checkbox) { if (on) Soundscape.stop() else Soundscape.play(k, minutes) }
+                            .padding(horizontal = 4.dp, vertical = 9.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        InkSymbol(k.emoji, ink, 24.dp)
+                        Text(k.label, style = MaterialTheme.typography.labelMedium, color = ink, textAlign = TextAlign.Center, maxLines = 1)
+                    }
+                }
             }
         }
         // Durée : sélecteur segmenté qui tient toujours sur une ligne (les puces débordaient sur les petits écrans).

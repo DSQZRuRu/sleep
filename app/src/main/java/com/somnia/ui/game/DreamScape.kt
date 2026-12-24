@@ -167,7 +167,7 @@ fun seasonNow(): Season = java.time.LocalDate.now().let { Season.of(it.monthValu
 
 /** Couleur du sol selon la saison : givré l'hiver, doré l'automne. */
 private fun seasonGround(base: Color, season: Season, w: Map<DayPhase, Float>): Color = when (season) {
-    Season.WINTER -> lerp(base, Snow.at(w), 0.72f)
+    Season.WINTER -> lerp(base, Snow.at(w), 0.88f)
     Season.AUTUMN -> lerp(base, AutumnGround.at(w), 0.75f)
     else -> base
 }
