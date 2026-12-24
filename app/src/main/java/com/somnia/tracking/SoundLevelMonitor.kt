@@ -8,6 +8,7 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import androidx.core.content.ContextCompat
+import com.somnia.domain.sleep.SnoreDetector
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.sqrt
@@ -55,7 +56,9 @@ class SoundLevelMonitor(private val context: Context) {
                 record.startRecording()
                 while (running) {
                     val read = record.read(buffer, 0, buffer.size)
-                    if (read > 0) onBlock(buffer, read)
+                    // Micro repris par Android ou une autre app : on arrête au lieu de tourner à vide jusqu'au matin.
+                    if (read < 0) break
+                    if (read == 0) Thread.sleep(500) else onBlock(buffer, read)
                 }
             } catch (_: Exception) {
             } finally {
@@ -89,18 +92,7 @@ class SoundLevelMonitor(private val context: Context) {
         val avg = if (blocks > 0) (sumDb / blocks).toFloat() else 0f
         val events = eventTimes.toList()
         sumDb = 0.0; blocks = 0; eventTimes.clear()
-        SoundMinute(avg, events.size, isSnoreLike(events))
-    }
-
-    /** Ronflement probable : au moins 4 pics réguliers espacés de 2 à 7 secondes. */
-    private fun isSnoreLike(times: List<Long>): Boolean {
-        if (times.size < 4) return false
-        var regular = 0
-        for (i in 1 until times.size) {
-            val gap = times[i] - times[i - 1]
-            if (gap in 2_000..7_000) regular++
-        }
-        return regular >= 3
+        SoundMinute(avg, events.size, SnoreDetector.isSnoring(events))
     }
 
     companion object {
