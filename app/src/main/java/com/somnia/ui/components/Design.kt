@@ -186,8 +186,9 @@ fun <T> SegmentedPills(
             val on = value == selected
             val bg by androidx.compose.animation.animateColorAsState(if (on) accent else Color.Transparent, label = "seg")
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(bg)
-                    .selectable(on, role = Role.RadioButton) { onSelect(value) }.heightIn(min = 44.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                // Un mot long a un peu plus de place, pour ne pas être coupé en gros caractères.
+                Modifier.weight(label.length.coerceIn(7, 11).toFloat()).clip(RoundedCornerShape(50)).background(bg)
+                    .selectable(on, role = Role.RadioButton) { onSelect(value) }.heightIn(min = 44.dp).padding(horizontal = 2.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,

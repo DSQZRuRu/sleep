@@ -155,7 +155,7 @@ fun DurationChart(points: List<StatPoint>, avg: Int?, weekly: Boolean, selected:
         XAxis(points, weekly)
         Legend(
             listOfNotNull(
-                SomniaColors.BarGood to "7–9 h", (SomniaColors.BarMid to "à côté").takeIf { points.any { p -> p.sleepMin != null && p.sleepMin >= 360 && p.sleepMin !in 420..540 } },
+                SomniaColors.BarGood to "7–9 h", (SomniaColors.BarMid to "hors zone").takeIf { points.any { p -> p.sleepMin != null && p.sleepMin >= 360 && p.sleepMin !in 420..540 } },
                 (SomniaColors.BarLow to "moins de 6 h").takeIf { points.any { (it.sleepMin ?: 999) in 1..359 } },
                 (SomniaColors.GoldFill to "exceptionnelle").takeIf { points.any { it.exceptional } },
             ),

@@ -36,9 +36,10 @@ object StatsInsights {
             if (d > 0) strengths += StatsInsight("📈", "En progrès", "${TimeMath.formatDuration(d)} de sommeil en plus par nuit qu'à la période d'avant.", true)
             else tips += StatsInsight("📉", "Des nuits plus courtes", "${TimeMath.formatDuration(-d)} de moins par nuit qu'à la période d'avant.", false)
         }
-        need?.bestDuration?.let { strengths += StatsInsight("😊", "Votre bonne durée",
+        // Deux nuits ne font pas une habitude.
+        need?.bestDuration?.takeIf { it.nights >= 3 }?.let { strengths += StatsInsight("😊", "Votre bonne durée",
             "Vous vous sentez le mieux après ${TimeMath.formatDuration(it.fromMin)} à ${TimeMath.formatDuration(it.fromMin + 30)} de sommeil.", true) }
-        s.inRangePct?.takeIf { it >= 60 }?.let { strengths += StatsInsight("🎯", "Bonne durée", "$it % de vos nuits font entre 7 et 9 h.", true) }
+        s.inRangePct?.takeIf { it >= 60 }?.let { strengths += StatsInsight("🎯", "Dans la bonne zone", "$it % de vos nuits font entre 7 et 9 h.", true) }
 
         // Toujours une bonne nouvelle quand il y en a une : deux pistes au plus dans ce cas.
         val picked = tips.take(if (strengths.isEmpty()) MAX else MAX - 1)

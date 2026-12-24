@@ -150,12 +150,12 @@ private fun HeroCard(ui: HistoryUi, st: com.somnia.domain.sleep.SleepStatsResult
                     when {
                         st.nightsCount == 0 -> "Aucune nuit suivie sur cette période."
                         d == null -> "${st.nightsCount} nuit${if (st.nightsCount > 1) "s" else ""} suivie${if (st.nightsCount > 1) "s" else ""}"
-                        kotlin.math.abs(d) < 5 -> "Stable par rapport à avant"
+                        kotlin.math.abs(d) < 10 -> "Stable par rapport à avant"
                         d > 0 -> "▲ ${TimeMath.formatDuration(d)} de plus ${previousLabel(ui.period)}"
                         else -> "▼ ${TimeMath.formatDuration(-d)} de moins ${previousLabel(ui.period)}"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (d == null || kotlin.math.abs(d) < 5) SomniaColors.Muted else if (d > 0) SomniaColors.Teal else SomniaColors.Awake,
+                    color = if (d == null || kotlin.math.abs(d) < 10) SomniaColors.Muted else if (d > 0) SomniaColors.Teal else SomniaColors.Awake,
                 )
             }
             com.somnia.ui.components.CompanionView(ui.stage, ui.mood, Modifier.size(104.dp), outfit = ui.outfit)
