@@ -118,7 +118,7 @@ jobs:
           - forestNight snow autoSnowNight
           - morning morningSkip settings
           - morningPhone morningSmall
-          - small newUser
+          - small newUser autumnDay forestAutumn
           - tea detail map tracks lurk lurkNight garlandGlow garlandSpring garlandSummer
           - alarm alarmSmall wheel wheelSmall
           - ritual ritualSmall recap dreams

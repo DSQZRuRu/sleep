@@ -334,19 +334,22 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun lurk() = lurkAt("lurk", com.somnia.domain.sleep.DayPhase.DAY)
     @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun lurkNight() = lurkAt("lurk_night", com.somnia.domain.sleep.DayPhase.NIGHT)
 
-    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun garlandGlow() = lurkAt("garland_lueurs", com.somnia.domain.sleep.DayPhase.NIGHT, "lueurs")
-    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun garlandSpring() = lurkAt("garland_eveil", com.somnia.domain.sleep.DayPhase.DAY, "eveil")
-    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun garlandSummer() = lurkAt("garland_courtes", com.somnia.domain.sleep.DayPhase.DAY, "courtes")
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun garlandGlow() = lurkAt("garland_lueurs", com.somnia.domain.sleep.DayPhase.NIGHT, "lueurs", com.somnia.domain.game.Season.AUTUMN)
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun garlandSpring() = lurkAt("garland_eveil", com.somnia.domain.sleep.DayPhase.DAY, "eveil", com.somnia.domain.game.Season.SPRING)
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun garlandSummer() = lurkAt("garland_courtes", com.somnia.domain.sleep.DayPhase.DAY, "courtes", com.somnia.domain.game.Season.SUMMER)
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun autumnDay() = lurkAt("season_autumn", com.somnia.domain.sleep.DayPhase.DAY, null, com.somnia.domain.game.Season.AUTUMN)
+    @Test @Config(qualifiers = "w400dp-h500dp-xhdpi") fun forestAutumn() = lurkAt("season_forest_autumn", com.somnia.domain.sleep.DayPhase.DAY, null, com.somnia.domain.game.Season.AUTUMN, com.somnia.ui.game.Landscape.FOREST)
 
-    private fun lurkAt(name: String, phase: com.somnia.domain.sleep.DayPhase, event: String? = "givres") {
+    private fun lurkAt(name: String, phase: com.somnia.domain.sleep.DayPhase, event: String? = "givres",
+        season: com.somnia.domain.game.Season = com.somnia.domain.game.Season.WINTER, scape: com.somnia.ui.game.Landscape = com.somnia.ui.game.Landscape.MEADOW) {
         com.somnia.ui.theme.SomniaColors.light = phase == com.somnia.domain.sleep.DayPhase.DAY
         compose.mainClock.autoAdvance = false
         compose.setContent {
             SomniaTheme {
                 val shore = androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-                com.somnia.ui.game.DreamScape(mapOf(phase to 1f), com.somnia.ui.game.Landscape.MEADOW, Modifier.fillMaxSize(), shore)
+                com.somnia.ui.game.DreamScape(mapOf(phase to 1f), scape, Modifier.fillMaxSize(), shore, season)
                 com.somnia.ui.home.MeadowScene(com.somnia.domain.game.CompanionStage.YOUNG, com.somnia.domain.game.CompanionMood.CALM, emptyList(), 1, null,
-                    20 * 60, 7 * 60, 23 * 60, 0, "Bonsoir !", com.somnia.ui.game.Landscape.MEADOW, { shore.floatValue = it }, emptyList(), emptyList(), {}, {},
+                    20 * 60, 7 * 60, 23 * 60, 0, "Bonsoir !", scape, { shore.floatValue = it }, emptyList(), emptyList(), {}, {},
                     lurking = com.somnia.domain.game.DreamCreatureCatalog.byId("mousselin"), eventId = event)
             }
         }

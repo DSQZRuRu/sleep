@@ -32,9 +32,12 @@ import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
+import com.somnia.domain.game.Season
 import com.somnia.domain.sleep.DayPhase
 import com.somnia.domain.sleep.MoonPhase
 import kotlin.math.sin
@@ -97,7 +100,10 @@ enum class Landscape(val id: String, val nest: Pair<Long, Long>, val nestTop: Pa
  * le sol, pour que les personnages marchent toujours dessus quelle que soit la taille du panneau (0 = par défaut).
  */
 @Composable
-fun DreamScape(weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Modifier = Modifier, shore: FloatState? = null) {
+fun DreamScape(
+    weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Modifier = Modifier, shore: FloatState? = null,
+    season: Season = seasonNow(),
+) {
     val day = weights[DayPhase.DAY] ?: 0f
     val dawn = weights[DayPhase.DAWN] ?: 0f
     val dusk = weights[DayPhase.DUSK] ?: 0f
@@ -131,40 +137,119 @@ fun DreamScape(weights: Map<DayPhase, Float>, landscape: Landscape, modifier: Mo
             }
         })
         val low = when (landscape) {
-            Landscape.MEADOW -> Meadow; Landscape.BEACH -> Sand; Landscape.FOREST -> Moss; Landscape.SNOW -> Snow
-        }.at(weights)
+            Landscape.MEADOW -> seasonGround(Meadow.at(weights), season, weights)
+            Landscape.FOREST -> seasonGround(Moss.at(weights), season, weights)
+            Landscape.BEACH -> Sand.at(weights)
+            Landscape.SNOW -> Snow.at(weights)
+        }
         // Bas du sol découvert quand le paysage remonte.
         Box(Modifier.fillMaxSize().drawBehind { val d = lift(size.height); if (d > 0f) drawRect(low, Offset(0f, size.height - d - 1f), Size(size.width, d + 1f)) })
         Box(Modifier.fillMaxSize().graphicsLayer { translationY = -lift(size.height) }.drawWithCache {
             when (landscape) {
-                Landscape.MEADOW -> meadow(weights, dark, t)
+                Landscape.MEADOW -> meadow(weights, dark, t, season)
                 Landscape.BEACH -> beach(weights, dark, t)
-                Landscape.FOREST -> forest(weights, dark, t)
+                Landscape.FOREST -> forest(weights, dark, t, season)
                 Landscape.SNOW -> snow(weights, dark, t)
             }
         })
     }
 }
 
-private fun CacheDrawScope.meadow(w: Map<DayPhase, Float>, dark: Float, t: State<Float>): DrawResult {
+private val AutumnTree = Tones(0xFFC98A4E, 0xFFDD9147, 0xFF9C5834, 0xFF5C4634)
+private val AutumnTree2 = Tones(0xFFC9A652, 0xFFE3B852, 0xFFA9743A, 0xFF5E5538)
+private val AutumnGround = Tones(0xFFCDB06A, 0xFFCDB862, 0xFF9C7A46, 0xFF5B6142)
+private val SpringTree = Tones(0xFFE6B8AA, 0xFFF0BEC0, 0xFFBC807A, 0xFF63606A)
+private val SpringTree2 = Tones(0xFFF3DCC8, 0xFFFBEFE6, 0xFFD6A58E, 0xFF7A7F80)
+private val springPetals = listOf(Color(0xFFFFFAF0), Color(0xFFF0A9AE), Color(0xFFF2C45E), Color(0xFFE58A8A))
+private val fallenLeaves = listOf(Color(0xFFD9743A), Color(0xFFE0A63C), Color(0xFFB9503F), Color(0xFFC98A4E))
+
+fun seasonNow(): Season = java.time.LocalDate.now().let { Season.of(it.monthValue, it.dayOfMonth) }
+
+/** Couleur du sol selon la saison : givré l'hiver, doré l'automne. */
+private fun seasonGround(base: Color, season: Season, w: Map<DayPhase, Float>): Color = when (season) {
+    Season.WINTER -> lerp(base, Snow.at(w), 0.72f)
+    Season.AUTUMN -> lerp(base, AutumnGround.at(w), 0.75f)
+    else -> base
+}
+
+private class Falling(val x: Float, val y: Float, val size: Float, val speed: Int, val kind: Int)
+
+/** Ce qui tombe du ciel : flocons, feuilles ou pétales. La quantité varie d'un jour à l'autre. */
+private fun fallingFor(season: Season): List<Falling> {
+    val most = when (season) { Season.WINTER -> 46; Season.AUTUMN -> 11; Season.SPRING -> 12; Season.SUMMER -> return emptyList() }
+    val today = Random(java.time.LocalDate.now().toEpochDay()).nextFloat()
+    val rnd = Random(51)
+    return List((most * (0.45f + 0.55f * today)).toInt()) {
+        Falling(rnd.nextFloat(), rnd.nextFloat(), 0.6f + rnd.nextFloat() * 0.9f, 5 + rnd.nextInt(5), rnd.nextInt(4))
+    }
+}
+
+private fun DrawScope.drawFalling(items: List<Falling>, season: Season, t: Float, dark: Float, line: Color) {
+    for (f in items) {
+        // Vitesse entière sur la boucle : pas de saut quand l'animation recommence.
+        val y = ((f.y + t * f.speed) % 1f) * size.height
+        val sway = sin((t * f.speed * 3f + f.x) * 6.283f)
+        if (season == Season.WINTER) {
+            drawCircle(Color(0xFFFFFAF0).copy(alpha = 0.92f), f.size * 1.9.dp.toPx(), Offset((f.x + 0.02f * sway) * size.width, y))
+        } else {
+            val c = if (season == Season.AUTUMN) fallenLeaves[f.kind] else springPetals[1]
+            leaf(Offset((f.x + 0.05f * sway) * size.width, y), f.size * (if (season == Season.AUTUMN) 7 else 4).dp.toPx(), sway * 55f + f.kind * 40f,
+                lerp(c, line, 0.35f * dark), line, vein = season == Season.AUTUMN)
+        }
+    }
+}
+
+/** Feuille en amande cernée à l'encre, centrée sur [c]. */
+private fun DrawScope.leaf(c: Offset, r: Float, angle: Float, color: Color, line: Color, vein: Boolean) = rotate(angle, c) {
+    val p = Path().apply {
+        moveTo(c.x - r, c.y); quadraticTo(c.x, c.y - r * 0.95f, c.x + r, c.y); quadraticTo(c.x, c.y + r * 0.95f, c.x - r, c.y); close()
+    }
+    inkFill(p, color, line, 1.4.dp.toPx())
+    if (vein) drawLine(line, Offset(c.x - r * 1.35f, c.y), Offset(c.x + r * 0.35f, c.y), 1.2.dp.toPx(), StrokeCap.Round)
+}
+
+private fun CacheDrawScope.meadow(w: Map<DayPhase, Float>, dark: Float, t: State<Float>, season: Season): DrawResult {
     val far = ridge(size, 0.44f, 0.05f, 0.1f)
     val mid = ridge(size, 0.485f, 0.035f, 0.55f)
     val meadow = ridge(size, 0.53f, 0.022f, 0.3f)
-    val ground = Meadow.at(w); val line = inkLine(dark)
+    val winter = season == Season.WINTER
+    val ground = seasonGround(Meadow.at(w), season, w); val line = inkLine(dark)
     val rnd = Random(11)
     val tufts = List(46) { Offset(rnd.nextFloat(), 0.565f + 0.43f * rnd.nextFloat()) }
     val flowers = List(34) { Triple(rnd.nextFloat(), 0.56f + 0.42f * rnd.nextFloat(), rnd.nextInt(petals.size)) }
+    val falling = fallingFor(season)
     val crown = cloudPath(size.width * 0.085f)
-    val farColor = Far.at(w); val midColor = Mid.at(w); val treeColor = Tree.at(w); val grass = Grass.at(w)
+    val farColor = lerp(Far.at(w), SnowHill.at(w), if (winter) 0.6f else 0f)
+    val midColor = if (winter) lerp(Mid.at(w), SnowHill.at(w), 0.75f) else seasonGround(Mid.at(w), season, w)
+    val snowCap = PeakSnow.at(w); val shade = SnowShade.at(w)
+    val treeColors = when (season) {
+        Season.AUTUMN -> listOf(AutumnTree, AutumnTree2)
+        Season.SPRING -> listOf(SpringTree, SpringTree2)
+        else -> listOf(Tree)
+    }.map { it.at(w) }
+    val grass = if (winter) lerp(Grass.at(w), Snow.at(w), 0.35f) else Grass.at(w)
     return onDrawBehind {
         drawRidge(far, farColor, line, 2.dp.toPx())
-        for ((x, k) in treeSpots) drawTree(x, hillY(x, 0.485f, 0.035f, 0.55f), k, crown, treeColor, line)
+        treeSpots.forEachIndexed { i, (x, k) ->
+            drawTree(x, hillY(x, 0.485f, 0.035f, 0.55f), k, crown, treeColors[i % treeColors.size], line, snowCap.takeIf { winter })
+        }
         drawRidge(mid, midColor, line, 2.4.dp.toPx())
         drawRidge(meadow, ground, line, 3.dp.toPx())
         // Plus c'est proche, plus c'est grand : la prairie prend de la profondeur.
-        for (o in tufts) tuft(o.x * size.width, o.y * size.height, near(o.y, 0.5f, 2.2f) * 9.dp.toPx(), grass)
-        for ((x, y, c) in flowers) flower(x * size.width, y * size.height, near(y, 0.6f, 2f) * 5.dp.toPx(), petals[c], 1f - 0.45f * dark, line)
-        fireflies(dark, t.value)
+        if (winter) flowers.forEachIndexed { i, (x, y, _) -> if (i % 3 == 0) mound(x, y, shade) }
+        tufts.forEachIndexed { i, o -> if (!winter || i % 3 == 0) tuft(o.x * size.width, o.y * size.height, near(o.y, 0.5f, 2.2f) * 9.dp.toPx(), grass) }
+        flowers.forEachIndexed { i, (x, y, c) ->
+            val at = Offset(x * size.width, y * size.height)
+            val r = near(y, 0.6f, 2f) * 5.dp.toPx()
+            when {
+                // Quelques perce-neige seulement, les autres fleurs dorment.
+                winter -> if (i % 6 == 0) snowdrop(at.x, at.y, r * 2.2f, line, grass)
+                season == Season.AUTUMN && i % 4 != 0 -> leaf(at, r * 1.25f, i * 47f, lerp(fallenLeaves[c], line, 0.35f * dark), line, vein = true)
+                else -> flower(at.x, at.y, r, (if (season == Season.SPRING) springPetals else petals)[c], 1f - 0.45f * dark, line)
+            }
+        }
+        if (season == Season.SUMMER || season == Season.SPRING) fireflies(dark, t.value)
+        drawFalling(falling, season, t.value, dark, line)
     }
 }
 
@@ -218,15 +303,18 @@ private val PineNear = Tones(0xFF5C7F60, 0xFF4B8560, 0xFF4A4E39, 0xFF193530)
 private val Moss = Tones(0xFFA2AE68, 0xFF93B465, 0xFF7D7C48, 0xFF3B6448)
 private val Fern = Tones(0xFF6E7F42, 0xFF648A48, 0xFF58592F, 0xFF24463A)
 
-private fun CacheDrawScope.forest(w: Map<DayPhase, Float>, dark: Float, t: State<Float>): DrawResult {
+private fun CacheDrawScope.forest(w: Map<DayPhase, Float>, dark: Float, t: State<Float>, season: Season): DrawResult {
     val pine = pinePath(size.width * 0.10f)
     val line = inkLine(dark)
     val moss = ridge(size, 0.53f, 0.022f, 0.3f)
     // Sous-bois plein derrière chaque rangée : le ciel ne perce pas entre les troncs.
     val back = hillPath(size, 0.435f, 0.02f, 0.7f)
     val under = hillPath(size, 0.488f, 0.015f, 0.2f)
-    val ground = Moss.at(w)
-    val c1 = PineFar.at(w); val c2 = PineMid.at(w); val c3 = PineNear.at(w); val fern = Fern.at(w)
+    val winter = season == Season.WINTER
+    val ground = seasonGround(Moss.at(w), season, w)
+    val falling = fallingFor(season)
+    val snowCap = PeakSnow.at(w); val shade = SnowShade.at(w)
+    val c1 = PineFar.at(w); val c2 = PineMid.at(w); val c3 = PineNear.at(w); val fern = if (winter) lerp(Fern.at(w), Snow.at(w), 0.35f) else Fern.at(w)
     val rnd = Random(31)
     val row1 = List(13) { (it + rnd.nextFloat() * 0.6f) / 12.5f to 0.8f + 0.4f * rnd.nextFloat() }
     val row2 = List(9) { (it + rnd.nextFloat() * 0.5f) / 8.5f to 1.0f + 0.5f * rnd.nextFloat() }
@@ -236,15 +324,26 @@ private fun CacheDrawScope.forest(w: Map<DayPhase, Float>, dark: Float, t: State
     val tufts = List(50) { Offset(rnd.nextFloat(), 0.565f + 0.43f * rnd.nextFloat()) }
     return onDrawBehind {
         fun pines(row: List<Pair<Float, Float>>, y: Float, c: Color) = row.forEach { (x, k) ->
-            translate(x * size.width, y * size.height) { scale(k, k, Offset.Zero) { inkFill(pine, c, line, 2.2.dp.toPx() / k) } }
+            translate(x * size.width, y * size.height) {
+                scale(k, k, Offset.Zero) { inkFill(pine, c, line, 2.2.dp.toPx() / k) }
+                // L'hiver, la neige coiffe la cime.
+                if (winter) translate(0f, -size.width * 0.29f * k) {
+                    scale(k * 0.36f, k * 0.36f, Offset.Zero) { translate(0f, size.width * 0.29f) { drawPath(pine, snowCap) } }
+                }
+            }
         }
         pines(row1, 0.475f, c1); drawPath(back, c1)
         pines(row2, 0.515f, c2); drawPath(under, c2)
         pines(row3, 0.555f, c3)
         drawRidge(moss, ground, line, 3.dp.toPx())
-        for (o in tufts) tuft(o.x * size.width, o.y * size.height, near(o.y, 0.5f, 2.2f) * 11.dp.toPx(), fern)
-        for ((x, y, k) in shrooms) mushroom(x * size.width, y * size.height, near(y, 0.6f, 1.8f) * 9.dp.toPx(), k == 0, line)
-        fireflies(dark, t.value)
+        if (winter) for ((x, y, _) in shrooms) mound(x, y, shade)
+        tufts.forEachIndexed { i, o -> if (!winter || i % 3 == 0) tuft(o.x * size.width, o.y * size.height, near(o.y, 0.5f, 2.2f) * 11.dp.toPx(), fern) }
+        shrooms.forEachIndexed { i, (x, y, k) ->
+            // Rares l'hiver et au printemps, nombreux à l'automne.
+            if (season == Season.AUTUMN || season == Season.SUMMER || i % 3 == 0) mushroom(x * size.width, y * size.height, near(y, 0.6f, 1.8f) * 9.dp.toPx(), k == 0, line)
+        }
+        if (season == Season.SUMMER || season == Season.SPRING) fireflies(dark, t.value)
+        drawFalling(falling, season, t.value, dark, line)
     }
 }
 
@@ -353,6 +452,22 @@ private fun DrawScope.shell(x: Float, y: Float, r: Float, kind: Int, alpha: Floa
     }
 }
 
+/** Petit renflement de neige. */
+private fun DrawScope.mound(x: Float, y: Float, color: Color) {
+    val k = near(y, 0.6f, 1.6f)
+    drawOval(color, Offset(x * size.width - 15.dp.toPx() * k, y * size.height), Size(30.dp.toPx() * k, 6.dp.toPx() * k))
+}
+
+/** Perce-neige : une tige courbée et sa clochette blanche. */
+private fun DrawScope.snowdrop(x: Float, y: Float, h: Float, line: Color, stem: Color) {
+    val tip = Offset(x + h * 0.32f, y - h * 0.82f)
+    drawPath(Path().apply { moveTo(x, y); quadraticTo(x - h * 0.08f, y - h * 1.25f, tip.x, tip.y) }, lerp(stem, line, 0.35f), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round))
+    inkFill(Path().apply {
+        moveTo(tip.x, tip.y); quadraticTo(tip.x + h * 0.26f, tip.y + h * 0.10f, tip.x + h * 0.20f, tip.y + h * 0.42f)
+        quadraticTo(tip.x, tip.y + h * 0.32f, tip.x - h * 0.20f, tip.y + h * 0.42f); quadraticTo(tip.x - h * 0.26f, tip.y + h * 0.10f, tip.x, tip.y); close()
+    }, Color(0xFFFFFAF0), line, 1.5.dp.toPx())
+}
+
 private fun DrawScope.mushroom(x: Float, y: Float, r: Float, red: Boolean, line: Color) {
     val stroke = Stroke(1.8.dp.toPx(), join = StrokeJoin.Round)
     val foot = Offset(x - r * 0.28f, y - r * 0.9f); val footSize = Size(r * 0.56f, r)
@@ -412,13 +527,19 @@ private fun DrawScope.drawSun(dawn: Float, day: Float, dusk: Float, lift: Float,
     sun(dusk, 0.32f, 0.41f - lift / size.height, Color(0xFFF0B25A))
 }
 
-private fun DrawScope.drawTree(x: Float, y: Float, k: Float, crown: Path, color: Color, line: Color) {
+private fun DrawScope.drawTree(x: Float, y: Float, k: Float, crown: Path, color: Color, line: Color, snow: Color? = null) {
     val w = size.width * 0.085f * k
     val px = x * size.width; val py = y * size.height
     val foot = Offset(px - w * 0.09f, py - w * 0.9f); val trunk = Size(w * 0.18f, w * 1.3f)
     drawRoundRect(color, foot, trunk, CornerRadius(w * 0.08f))
     drawRoundRect(line, foot, trunk, CornerRadius(w * 0.08f), style = Stroke(1.8.dp.toPx()))
-    translate(px, py - w * 1.05f) { scale(k, k, Offset.Zero) { inkFill(crown, color, line, 2.dp.toPx() / k) } }
+    translate(px, py - w * 1.05f) {
+        scale(k, k, Offset.Zero) {
+            inkFill(crown, color, line, 2.dp.toPx() / k)
+            // La neige repose sur le dessus : la même forme, tassée vers le haut.
+            if (snow != null) clipPath(crown) { translate(0f, -size.width * 0.085f * 0.42f) { inkFill(crown, snow, line, 1.4.dp.toPx() / k) } }
+        }
+    }
 }
 
 private fun DrawScope.tuft(x: Float, y: Float, h: Float, color: Color) {
