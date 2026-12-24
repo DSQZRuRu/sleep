@@ -88,6 +88,19 @@ class JournalViewModel(private val c: AppContainer) : ViewModel() {
         viewModelScope.launch { c.gameRepository.addStardust(due.sumOf { it.stardust }) }
     }
 
+    /** Ciel de chaque mois, du mois en cours au plus ancien mois enregistré (deux ans au plus). */
+    val skies: StateFlow<List<com.somnia.domain.game.MonthSky.Sky>> = c.sleepRepository.history.map { history ->
+        val byMonth = history.filter { !it.isNap }
+            .groupBy { java.time.YearMonth.from(LocalDate.ofEpochDay(Clock.nightDay(it.startTime))) }
+        // Au petit matin du 1er, la nuit appartient encore au mois d'avant.
+        val now = java.time.YearMonth.now()
+        val oldest = byMonth.keys.minOrNull() ?: now
+        generateSequence(now) { it.minusMonths(1) }.takeWhile { it >= oldest }.take(24).map { m ->
+            com.somnia.domain.game.MonthSky.Sky(m.year, m.monthValue, m.lengthOfMonth(),
+                byMonth[m].orEmpty().groupBy { LocalDate.ofEpochDay(Clock.nightDay(it.startTime)).dayOfMonth }.mapValues { (_, n) -> n.maxOf { it.score } })
+        }.toList()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     data class PassUi(
         val month: Int = 0,
         val name: String = "",

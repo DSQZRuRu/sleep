@@ -155,6 +155,7 @@ class ScreenshotTest {
         seed()
         compose.mainClock.autoAdvance = false
         val now = System.currentTimeMillis()
+        com.somnia.ui.theme.SomniaColors.light = false // comme dans l'app : écran de nuit toujours sombre
         compose.setContent {
             SomniaTheme(night = true) {
                 com.somnia.ui.tracking.TrackingScreen(
