@@ -48,6 +48,19 @@ data class FactorInsight(
 object FactorInsights {
     const val MIN_EACH = 3
 
+    /**
+     * Écart de moyenne, ramené à 0 s'il ne dépasse pas nettement la variation habituelle d'une nuit à l'autre :
+     * avec trois nuits, 20 minutes de différence tiennent souvent du hasard.
+     */
+    private fun clearGap(a: List<Int>, b: List<Int>): Int {
+        fun squaredError(l: List<Int>): Double {
+            val m = l.average()
+            return l.sumOf { (it - m) * (it - m) } / (l.size - 1) / l.size
+        }
+        val gap = a.average() - b.average()
+        return if (abs(gap) < 1.7 * kotlin.math.sqrt(squaredError(a) + squaredError(b))) 0 else gap.roundToInt()
+    }
+
     fun compute(nights: List<FactorNight>): List<FactorInsight> = SleepFactor.entries.mapNotNull { f ->
         val with = nights.filter { f in it.factors }
         val without = nights.filter { f !in it.factors }
@@ -55,9 +68,9 @@ object FactorInsights {
         FactorInsight(
             factor = f,
             nightsWith = with.size,
-            latencyDelta = (with.map { it.latencyMin }.average() - without.map { it.latencyMin }.average()).roundToInt(),
-            sleepDelta = (with.map { it.totalSleepMin }.average() - without.map { it.totalSleepMin }.average()).roundToInt(),
-            scoreDelta = (with.map { it.score }.average() - without.map { it.score }.average()).roundToInt(),
+            latencyDelta = clearGap(with.map { it.latencyMin }, without.map { it.latencyMin }),
+            sleepDelta = clearGap(with.map { it.totalSleepMin }, without.map { it.totalSleepMin }),
+            scoreDelta = clearGap(with.map { it.score }, without.map { it.score }),
         )
     }.sortedByDescending { abs(it.sleepDelta) + abs(it.latencyDelta) * 2 + abs(it.scoreDelta) * 2 }
 

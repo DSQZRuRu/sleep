@@ -390,7 +390,7 @@ private fun RevealCard(ui: CoachUi) {
         SectionLabel("Ce que vos nuits révèlent")
         if (ui.insights.isEmpty()) {
             Text("Chaque matin, touchez ce qui s'est passé la veille : caféine, sport, écrans…", style = MaterialTheme.typography.bodyMedium, color = SomniaColors.Moon)
-            Text("Dès qu'une habitude compte ${FactorInsights.MIN_EACH} nuits avec et ${FactorInsights.MIN_EACH} sans, son effet sur votre sommeil apparaît ici. " +
+            Text("Dès qu'une habitude compte ${FactorInsights.MIN_EACH} nuits avec et ${FactorInsights.MIN_EACH} sans, son effet apparaît ici s'il est assez net pour ne pas être un hasard. " +
                 "Nuits renseignées\u00A0: ${ui.taggedNights}.", style = MaterialTheme.typography.bodySmall, color = SomniaColors.Muted)
         } else {
             ui.insights.take(5).forEach {
